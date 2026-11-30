@@ -448,3 +448,4 @@ Repo `souliya8470/sykhai-pos` (POS single-file SPA), POS v2.91 → v3.00. Market
 ### MS chat (N8N Automation 5) — packing page shows POS sale (2026-11-30, v9.09)
 - ແພັກເຄື່ອງ → ເກັບເຄື່ອງ: after scan, new card "🧾 ບິນ POS" lists products + quantities. Lookup `loadPosSaleForLabel(code)`: pos_transactions.shipping_label_ref (POS stores e.g. "O261722"; variants o/O/0/00/digits tried) → pos_transaction_versions (version_no = current_version_no) → pos_transaction_items → pos_products. Read-only, once per scan, no polling; failure never blocks saving. Not yet tested on the live page with a real scan (SQL path verified for bill 04635 / O261722: 2 items).
 - Needs: POS sale must have the label number typed/scanned in the customer/ref field (POS chat not involved).
+- v9.10 (2026-11-30): POS bill card on packing collect tab also shows product photo (pos_products.image_url, 56px thumbnail, tap = full size). Same read-only lookup.
