@@ -994,7 +994,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.08"; // v9.08 NEW (Tar 2026-11-26, handoff "Thai -> Lao poster conversion system"): two new sidebar pages for the Claude Thai->Lao worker (Canva Magic Layers). "📥 ຮູບໄທ" (#laoUpload): pick a product + upload Thai-text images (stored in bucket product-assets/raw_thai/<product_id>/, one row per image in the NEW table lao_convert_jobs with status queued), list of all jobs with status badges (queued/working/review/approved/redo/failed/paused), a queued job can be removed. "✅ ຮູບລາວ" (#laoReview): Thai original next to the Lao result for each job (filter by status, default review); ✅ approve = status approved + the image is inserted into edited_product_images (source canva-magic-layers, uploaded_by Claude, language lo) so it appears in 🖼️ ຮູບສິນຄ້າ; 🔁 redo = status redo + optional staff_note for the worker; ✏️ edit words = staff edit lao_texts then redo; link to the Canva design; banner when jobs are paused (Canva quota). New table lao_convert_jobs (RLS ms_staff/ms_ok(), same as edited_product_images). The worker itself (scheduled Claude task) and the edge function fetch-to-storage are NOT part of index.html. Loads when a page is opened and on 🔄 refreshAll() if already opened — no polling.
+const APP_VERSION = "9.09"; // v9.09 NEW (Tar 2026-11-30, packing page ເກັບເຄື່ອງ): after scanning a bill the card now also shows the POS sale (bill no, status, products + quantities, total) read from pos_transactions.shipping_label_ref -> pos_transaction_versions (current version) -> pos_transaction_items -> pos_products. Scan variants o/O/0/digits-only all match (POS stores e.g. "O261722"). Read-only, one lookup per scan, no polling. Packing record saving unchanged.
+// (previous text of this slot, kept) const APP_VERSION = "9.08"; // v9.08 NEW (Tar 2026-11-26, handoff "Thai -> Lao poster conversion system"): two new sidebar pages for the Claude Thai->Lao worker (Canva Magic Layers). "📥 ຮູບໄທ" (#laoUpload): pick a product + upload Thai-text images (stored in bucket product-assets/raw_thai/<product_id>/, one row per image in the NEW table lao_convert_jobs with status queued), list of all jobs with status badges (queued/working/review/approved/redo/failed/paused), a queued job can be removed. "✅ ຮູບລາວ" (#laoReview): Thai original next to the Lao result for each job (filter by status, default review); ✅ approve = status approved + the image is inserted into edited_product_images (source canva-magic-layers, uploaded_by Claude, language lo) so it appears in 🖼️ ຮູບສິນຄ້າ; 🔁 redo = status redo + optional staff_note for the worker; ✏️ edit words = staff edit lao_texts then redo; link to the Canva design; banner when jobs are paused (Canva quota). New table lao_convert_jobs (RLS ms_staff/ms_ok(), same as edited_product_images). The worker itself (scheduled Claude task) and the edge function fetch-to-storage are NOT part of index.html. Loads when a page is opened and on 🔄 refreshAll() if already opened — no polling.
 // (previous text of this slot, kept) const APP_VERSION = "9.07"; // v9.07 NEW (Tar 2026-11-26, "ໃຫ້ມີທີມງານ AI: ຖ່າຍ → ຕັດຕໍ່ → ທົດສອບແອັດ → ວິເຄາະ → ເອົາຜົນໄປໃຊ້ຮອບຕໍ່ໄປ" - stage 1+2 of the AI ad team): 🧪 tab, new card "🧠 ບົດຮຽນທີມວິເຄາະ" per product: shows the latest run of the NEW edge function ads-analyst (daily cron 03:17 UTC; summary, total spend/messages/cost per message vs the old baseline) and its lessons (table ad_lessons, status draft/approved/rejected, confidence low/medium/high). Tar presses ✅ ຍອມຮັບ / ❌ ປະຕິເສດ / ↩️ ຖອນ (adsLessonDecide, update of status only; RLS allows only that) and 🔄 ວິເຄາະດຽວນີ້ (adsAnalystRunNow = ads-analyst {product_key, force:true}). Approved lessons are listed as "📋 ໃບສັ່ງຖ່າຍ/ຂຽນຄັ້ງຕໍ່ໄປ" for the shoot/edit team, and ads-test-variants reads them when it writes the 3 caption angles (stage 2). Nothing here touches Facebook or budgets. loadAdsCoachData now also loads ad_lessons (120) and ad_analyst_runs (latest per product).
 // (previous text of this slot, kept) const APP_VERSION = "9.06"; // v9.06 CHANGE (Tar 2026-11-26, Ads Manager ad detail: "ຊື່ເພຈຂຽນວ່າ ເພຈຂອງທ່ານ ຮູບພຣີວິວຍັງນ້ອຍ ... ຢາກໃຫ້ດຶງຂໍ້ມູນແທ້ຕາມແຄມເປນ/ແອັດນັ້ນວ່າຍິງກັບເພຈໃດ ແລະ ໃຫ້ເປັນຂອງ Ad Manager ແທ້"): ads-manager-api v2 returns the REAL page (name + avatar) read from the ad creative (ad), promoted_object (ad set) or the ad sets (campaign), a large video/image picture, and a new action "preview" = Facebook's own preview iframe (GET /{ad}/previews). The ad detail now opens with the section "ພຣີວິວແທ້ຈາກ Facebook" (iframe, format select: mobile feed / desktop feed / Reels / Story / Instagram / Messenger); our own drawn post keeps below it with the real page name + avatar and a full-size picture. Ad set and campaign details show the page name + avatar. Not yet tested against live Facebook (sandbox cannot reach it).
 // (previous text of this slot, kept) const APP_VERSION = "9.05"; // v9.05 NEW (Tar 2026-11-25, screenshots of Facebook Ads Manager: "ໃຫ້ເປັນຄືກັບ Ads Manager ແຍກແຄມເປນ / Ad Set / Ad ຕິ໊ກເລືອກແລ້ວກອງຕໍ່ກັນ ... ກົດເຂົ້າໄປແກ້ໄຂເຫັນການຕັ້ງຄ່າທຸກຢ່າງ"): new sub-page "📑 Ads Manager" in ຄ່າໂຄສະນາ (#adSpend/adsmanager). 3 level tabs (ແຄມເປນ / ຊຸດໂຄສະນາ / ໂຄສະນາ) with the same metric columns as the old table; ticking campaigns filters the ad sets, ticking ad sets filters the ads (chips "ເລືອກແລ້ວ N ✕"); row buttons drill down; status toggle per row (update-ad-entity). Clicking a name / ✏️ opens a right-hand panel that reads the entity LIVE from Facebook (NEW edge function ads-manager-api v1, action detail) and lets you edit: names, budget, start/end time, bid strategy (ad set), age/gender/countries/excluded countries, placements, and for ads the caption / headline / CTA (new creative swapped onto the ad) with a Facebook-post preview. Greeting message / template is shown read-only. Old "🎯 ຈັດການແຄມເປນ" page untouched. Not yet tested against live Facebook (sandbox cannot reach it).
@@ -1665,7 +1666,8 @@ const APP_VERSION = "9.08"; // v9.08 NEW (Tar 2026-11-26, handoff "Thai -> Lao p
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.07"; // (v9.07 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.08"; // (v9.08 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.07"; // (v9.07 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.04"; // (v9.04 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.03"; // (v9.03 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.02"; // (v9.02 text kept in the history comment lines of APP_VERSION above)
@@ -1792,7 +1794,8 @@ const APP_VERSION_PREV = "9.07"; // (v9.07 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.06"; // (v9.06 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.07"; // (v9.07 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.06"; // (v9.06 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.03"; // (v9.03 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.02"; // (v9.02 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.01"; // (v9.01 text kept in the history comment lines above)
@@ -35168,8 +35171,46 @@ async function loadPackingLookup(code){
     showErrorToast("ຄົ້ນຫາໃບບິນບໍ່ສຳເລັດ: "+e.message);
     STATE.packingCollectLookup = { found:false };
   }
+  // v9.09: POS sale (products + quantities) for this bill. Failure here never blocks collecting.
+  try{
+    const pos = await loadPosSaleForLabel(trimmed);
+    STATE.packingCollectLookup = Object.assign({found:false}, STATE.packingCollectLookup, { pos });
+  }catch(e){
+    console.error("loadPosSaleForLabel failed:", e);
+    STATE.packingCollectLookup = Object.assign({found:false}, STATE.packingCollectLookup, { pos:{error:e.message} });
+  }
   STATE.packingCollectLoading = false;
   render();
+}
+// v9.09: scanned code -> POS sale. POS stores shipping_label_ref like "O261722" (letter O) while a
+// scanner/typing may give "o261722", "0261722" or "261722", so all variants are tried on the digits.
+async function loadPosSaleForLabel(code){
+  const digits = (code||"").replace(/\D/g,"").replace(/^0+/,"");
+  if(!digits) return null;
+  const refs = Array.from(new Set([(code||"").trim(), "O"+digits, "o"+digits, "0"+digits, "00"+digits, digits]));
+  const {data:txs, error:e1} = await sb.from("pos_transactions").select("id,transaction_no,status,created_at,current_version_no,shipping_label_ref")
+    .in("shipping_label_ref", refs).order("created_at",{ascending:false}).limit(5);
+  if(e1) throw e1;
+  if(!txs || !txs.length) return null;
+  const tx = txs.find(t=>t.status==="completed") || txs[0];
+  const {data:vers, error:e2} = await sb.from("pos_transaction_versions").select("id,total_amount_kip,note")
+    .eq("transaction_id", tx.id).eq("version_no", tx.current_version_no).limit(1);
+  if(e2) throw e2;
+  const ver = vers && vers[0];
+  let items = [];
+  if(ver){
+    const {data:its, error:e3} = await sb.from("pos_transaction_items").select("product_id,qty,price_at_sale,line_total").eq("version_id", ver.id);
+    if(e3) throw e3;
+    const ids = Array.from(new Set((its||[]).map(x=>x.product_id).filter(Boolean)));
+    let names = {};
+    if(ids.length){
+      const {data:ps, error:e4} = await sb.from("pos_products").select("id,name,barcode").in("id", ids);
+      if(e4) throw e4;
+      (ps||[]).forEach(p=>{ names[p.id] = p; });
+    }
+    items = (its||[]).map(x=>({ qty:Number(x.qty), name:(names[x.product_id]&&names[x.product_id].name)||"(ບໍ່ພົບຊື່)", barcode:(names[x.product_id]&&names[x.product_id].barcode)||"", line:x.line_total }));
+  }
+  return { transactionNo:tx.transaction_no, status:tx.status, total: ver ? ver.total_amount_kip : null, note: ver ? ver.note : "", items, multiple: txs.length>1 };
 }
 // v6.80 (Tar 2026-08-26, "ຕິດບິນ...1ສະແກນບາໂຄດ 2ອັບໂຫລດຮູບ ຫຼືຖ່າຍຮູບ(ບໍ່ບັງຄັບ)"): scanning
 // here used to submit instantly (no photo step at all). Now mirrors loadPackingLookup's
@@ -35398,6 +35439,18 @@ function renderPacking(){
         <p class="small-muted">ຊ່ອງນີ້ຕ້ອງຢູ່ໃນໂຟກັດ (cursor ກະພິບຢູ່) ຕອນສະແກນດ້ວຍເຄື່ອງສະແກນ</p>
       </div>
       ${STATE.packingCollectLoading ? `<div class="card"><p class="small-muted">⏳ ກຳລັງຄົ້ນຫາໃບບິນ...</p></div>` : ""}
+      ${f && !STATE.packingCollectLoading && f.pos && f.pos.items ? `
+        <div class="card" style="border:2px solid var(--sage-dark,#3a7d44);">
+          <h3 style="margin-top:0;">🧾 ບິນ POS ${esc(f.pos.transactionNo)} — ເກັບສິນຄ້າຕາມນີ້</h3>
+          ${f.pos.status!=="completed" ? `<p style="color:var(--danger);">⚠️ ສະຖານະບິນ: ${esc(f.pos.status)} (ບໍ່ແມ່ນ completed)</p>` : ""}
+          ${f.pos.multiple ? `<p class="small-muted">⚠️ ມີຫຼາຍບິນໃຊ້ເລກນີ້ — ສະແດງບິນຫຼ້າສຸດທີ່ completed</p>` : ""}
+          <table>
+            ${f.pos.items.map(it=>`<tr><td><b>${esc(it.name)}</b>${it.barcode?`<div class="small-muted">${esc(it.barcode)}</div>`:""}</td><td style="text-align:right;font-size:20px;"><b>× ${esc(it.qty)}</b></td></tr>`).join("") || `<tr><td class="small-muted">ບໍ່ມີລາຍການ</td></tr>`}
+          </table>
+          ${f.pos.total!=null ? `<p class="small-muted">ຍອດລວມ: ${fmt(f.pos.total)} ກີບ</p>` : ""}
+          ${f.pos.note ? `<p class="small-muted" style="white-space:pre-wrap;">ໝາຍເຫດ: ${esc(f.pos.note)}</p>` : ""}
+        </div>
+      ` : (f && !STATE.packingCollectLoading && f.pos && f.pos.error ? `<div class="card"><p class="small-muted">⚠️ ດຶງບິນ POS ບໍ່ໄດ້: ${esc(f.pos.error)}</p></div>` : "")}
       ${f && !STATE.packingCollectLoading ? (f.found ? `
         <div class="card">
           <h3 style="margin-top:0;">📋 ຂໍ້ມູນອໍເດີ — ${esc(STATE.packingCollectCodeInput)}</h3>
@@ -35413,7 +35466,7 @@ function renderPacking(){
         </div>
       ` : `
         <div class="card">
-          <p style="color:var(--danger);">⚠️ ບໍ່ພົບໃບບິນນີ້ໃນລະບົບ — ຍັງບັນທຶກການເກັບເຄື່ອງໄດ້ (ພຽງແຕ່ບໍ່ມີຂໍ້ມູນອໍເດີສະແດງ)</p>
+          ${f.pos&&f.pos.items ? `<p class="small-muted">ບໍ່ພົບໃນລະບົບໃບບິນຂົນສົ່ງ (ແຕ່ພົບບິນ POS ຂ້າງເທິງ)</p>` : `<p style="color:var(--danger);">⚠️ ບໍ່ພົບໃບບິນນີ້ໃນລະບົບ — ຍັງບັນທຶກການເກັບເຄື່ອງໄດ້ (ພຽງແຕ່ບໍ່ມີຂໍ້ມູນອໍເດີສະແດງ)</p>`}
         </div>
       `) : ""}
       <div class="card">
