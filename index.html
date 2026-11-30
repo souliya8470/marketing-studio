@@ -994,7 +994,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.10"; // v9.10 NEW (Tar 2026-11-30): the 🧾 POS bill card on the packing collect tab now shows each product's POS photo (pos_products.image_url) as a small thumbnail (56px, tap to open full size in a new tab) next to the name and quantity, so staff can match the item by sight. No image -> grey placeholder. Read-only, no polling.
+const APP_VERSION = "9.11"; // v9.11 CHANGE (Tar 2026-11-30): tapping a product photo in the 🧾 POS bill card on the packing collect tab now opens an in-page popup (large, not full screen) instead of a new browser tab; tap/click anywhere outside the photo, the ✖ button or Esc closes it and the bill details underneath stay as they were. Works on phone and computer; plain DOM overlay (no STATE/render change).
+// (previous text of this slot, kept) const APP_VERSION = "9.10"; // v9.10 NEW (Tar 2026-11-30): the 🧾 POS bill card on the packing collect tab now shows each product's POS photo (pos_products.image_url) as a small thumbnail (56px, tap to open full size in a new tab) next to the name and quantity, so staff can match the item by sight. No image -> grey placeholder. Read-only, no polling.
 // (previous text of this slot, kept) const APP_VERSION = "9.09"; // v9.09 NEW (Tar 2026-11-30, packing page ເກັບເຄື່ອງ): after scanning a bill the card now also shows the POS sale (bill no, status, products + quantities, total) read from pos_transactions.shipping_label_ref -> pos_transaction_versions (current version) -> pos_transaction_items -> pos_products. Scan variants o/O/0/digits-only all match (POS stores e.g. "O261722"). Read-only, one lookup per scan, no polling. Packing record saving unchanged.
 // (previous text of this slot, kept) const APP_VERSION = "9.08"; // v9.08 NEW (Tar 2026-11-26, handoff "Thai -> Lao poster conversion system"): two new sidebar pages for the Claude Thai->Lao worker (Canva Magic Layers). "📥 ຮູບໄທ" (#laoUpload): pick a product + upload Thai-text images (stored in bucket product-assets/raw_thai/<product_id>/, one row per image in the NEW table lao_convert_jobs with status queued), list of all jobs with status badges (queued/working/review/approved/redo/failed/paused), a queued job can be removed. "✅ ຮູບລາວ" (#laoReview): Thai original next to the Lao result for each job (filter by status, default review); ✅ approve = status approved + the image is inserted into edited_product_images (source canva-magic-layers, uploaded_by Claude, language lo) so it appears in 🖼️ ຮູບສິນຄ້າ; 🔁 redo = status redo + optional staff_note for the worker; ✏️ edit words = staff edit lao_texts then redo; link to the Canva design; banner when jobs are paused (Canva quota). New table lao_convert_jobs (RLS ms_staff/ms_ok(), same as edited_product_images). The worker itself (scheduled Claude task) and the edge function fetch-to-storage are NOT part of index.html. Loads when a page is opened and on 🔄 refreshAll() if already opened — no polling.
 // (previous text of this slot, kept) const APP_VERSION = "9.07"; // v9.07 NEW (Tar 2026-11-26, "ໃຫ້ມີທີມງານ AI: ຖ່າຍ → ຕັດຕໍ່ → ທົດສອບແອັດ → ວິເຄາະ → ເອົາຜົນໄປໃຊ້ຮອບຕໍ່ໄປ" - stage 1+2 of the AI ad team): 🧪 tab, new card "🧠 ບົດຮຽນທີມວິເຄາະ" per product: shows the latest run of the NEW edge function ads-analyst (daily cron 03:17 UTC; summary, total spend/messages/cost per message vs the old baseline) and its lessons (table ad_lessons, status draft/approved/rejected, confidence low/medium/high). Tar presses ✅ ຍອມຮັບ / ❌ ປະຕິເສດ / ↩️ ຖອນ (adsLessonDecide, update of status only; RLS allows only that) and 🔄 ວິເຄາະດຽວນີ້ (adsAnalystRunNow = ads-analyst {product_key, force:true}). Approved lessons are listed as "📋 ໃບສັ່ງຖ່າຍ/ຂຽນຄັ້ງຕໍ່ໄປ" for the shoot/edit team, and ads-test-variants reads them when it writes the 3 caption angles (stage 2). Nothing here touches Facebook or budgets. loadAdsCoachData now also loads ad_lessons (120) and ad_analyst_runs (latest per product).
@@ -1667,7 +1668,8 @@ const APP_VERSION = "9.10"; // v9.10 NEW (Tar 2026-11-30): the 🧾 POS bill car
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.09"; // (v9.09 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.10"; // (v9.10 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.09"; // (v9.09 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.08"; // (v9.08 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.07"; // (v9.07 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.04"; // (v9.04 text kept in the history comment lines of APP_VERSION above)
@@ -1796,7 +1798,8 @@ const APP_VERSION_PREV = "9.09"; // (v9.09 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.08"; // (v9.08 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.09"; // (v9.09 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.08"; // (v9.08 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.07"; // (v9.07 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.06"; // (v9.06 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.03"; // (v9.03 text kept in the history comment lines above)
@@ -35185,6 +35188,28 @@ async function loadPackingLookup(code){
   STATE.packingCollectLoading = false;
   render();
 }
+// v9.11: in-page photo popup (phone + computer). Click outside / ✖ / Esc closes; page underneath untouched.
+function openPosPhotoPopup(url){
+  try{
+    const old = document.getElementById("pos-photo-popup"); if(old) old.remove();
+    const ov = document.createElement("div");
+    ov.id = "pos-photo-popup";
+    ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:10000;display:flex;align-items:center;justify-content:center;padding:6vh 5vw;";
+    const img = document.createElement("img");
+    img.src = url; img.alt = "";
+    img.style.cssText = "max-width:88vw;max-height:80vh;object-fit:contain;background:#fff;border-radius:12px;box-shadow:0 8px 40px rgba(0,0,0,0.5);";
+    const x = document.createElement("button");
+    x.type = "button"; x.textContent = "✖";
+    x.style.cssText = "position:absolute;top:16px;right:16px;width:40px;height:40px;border-radius:50%;background:#fff;border:none;font-size:20px;cursor:pointer;";
+    const close = ()=>{ ov.remove(); document.removeEventListener("keydown", onKey); };
+    const onKey = (e)=>{ if(e.key==="Escape") close(); };
+    ov.addEventListener("click", close);
+    document.addEventListener("keydown", onKey);
+    ov.appendChild(img); ov.appendChild(x);
+    document.body.appendChild(ov);
+  }catch(e){ window.open(url, "_blank"); }
+  return false;
+}
 // v9.09: scanned code -> POS sale. POS stores shipping_label_ref like "O261722" (letter O) while a
 // scanner/typing may give "o261722", "0261722" or "261722", so all variants are tried on the digits.
 async function loadPosSaleForLabel(code){
@@ -35448,7 +35473,7 @@ function renderPacking(){
           ${f.pos.status!=="completed" ? `<p style="color:var(--danger);">⚠️ ສະຖານະບິນ: ${esc(f.pos.status)} (ບໍ່ແມ່ນ completed)</p>` : ""}
           ${f.pos.multiple ? `<p class="small-muted">⚠️ ມີຫຼາຍບິນໃຊ້ເລກນີ້ — ສະແດງບິນຫຼ້າສຸດທີ່ completed</p>` : ""}
           <table>
-            ${f.pos.items.map(it=>`<tr><td style="width:64px;">${it.image ? `<a href="${esc(it.image)}" target="_blank" rel="noopener"><img src="${esc(it.image)}" alt="" loading="lazy" style="width:56px;height:56px;object-fit:cover;border-radius:8px;display:block;"/></a>` : `<div style="width:56px;height:56px;border-radius:8px;background:#e6e1d6;"></div>`}</td><td><b>${esc(it.name)}</b>${it.barcode?`<div class="small-muted">${esc(it.barcode)}</div>`:""}</td><td style="text-align:right;font-size:20px;"><b>× ${esc(it.qty)}</b></td></tr>`).join("") || `<tr><td class="small-muted">ບໍ່ມີລາຍການ</td></tr>`}
+            ${f.pos.items.map(it=>`<tr><td style="width:64px;">${it.image ? `<a href="${esc(it.image)}" onclick="return openPosPhotoPopup(this.getAttribute('href'))"><img src="${esc(it.image)}" alt="" loading="lazy" style="width:56px;height:56px;object-fit:cover;border-radius:8px;display:block;"/></a>` : `<div style="width:56px;height:56px;border-radius:8px;background:#e6e1d6;"></div>`}</td><td><b>${esc(it.name)}</b>${it.barcode?`<div class="small-muted">${esc(it.barcode)}</div>`:""}</td><td style="text-align:right;font-size:20px;"><b>× ${esc(it.qty)}</b></td></tr>`).join("") || `<tr><td class="small-muted">ບໍ່ມີລາຍການ</td></tr>`}
           </table>
           ${f.pos.total!=null ? `<p class="small-muted">ຍອດລວມ: ${fmt(f.pos.total)} ກີບ</p>` : ""}
           ${f.pos.note ? `<p class="small-muted" style="white-space:pre-wrap;">ໝາຍເຫດ: ${esc(f.pos.note)}</p>` : ""}
