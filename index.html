@@ -994,7 +994,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.12"; // v9.12 CHANGE (Tar 2026-12-01): in the 🧾 POS bill card on the packing collect tab, a quantity greater than 1 is drawn inside a bold circle (like the pen-circled numbers on the paper bill) so staff notice it; quantity 1 stays plain "× 1". Display only.
+const APP_VERSION = "9.13"; // v9.13 NEW (Tar 2026-12-01): shipping label items. (1) Create-label form (normal format, "✏️ ພິມເອງ"): under the multi-line item textarea a "ຈຳນວນຕໍ່ແຖວ" panel shows one square number box per typed line; editing a box rewrites that line as "name x N" (a trailing "x N"/"×N" already typed is read into the box). (2) Printing/preview: any item line ending in "x N" with N>1 prints N inside a black circle (works for typed lines, online-store lines and the single-product " x qty" suffix). Lines like "=2" or numbers in the middle of text are never circled. Print-only styling; stored itemText is plain text as before.
+// (previous text of this slot, kept) const APP_VERSION = "9.12"; // v9.12 CHANGE (Tar 2026-12-01): in the 🧾 POS bill card on the packing collect tab, a quantity greater than 1 is drawn inside a bold circle (like the pen-circled numbers on the paper bill) so staff notice it; quantity 1 stays plain "× 1". Display only.
 // (previous text of this slot, kept) const APP_VERSION = "9.11"; // v9.11 CHANGE (Tar 2026-11-30): tapping a product photo in the 🧾 POS bill card on the packing collect tab now opens an in-page popup (large, not full screen) instead of a new browser tab; tap/click anywhere outside the photo, the ✖ button or Esc closes it and the bill details underneath stay as they were. Works on phone and computer; plain DOM overlay (no STATE/render change).
 // (previous text of this slot, kept) const APP_VERSION = "9.10"; // v9.10 NEW (Tar 2026-11-30): the 🧾 POS bill card on the packing collect tab now shows each product's POS photo (pos_products.image_url) as a small thumbnail (56px, tap to open full size in a new tab) next to the name and quantity, so staff can match the item by sight. No image -> grey placeholder. Read-only, no polling.
 // (previous text of this slot, kept) const APP_VERSION = "9.09"; // v9.09 NEW (Tar 2026-11-30, packing page ເກັບເຄື່ອງ): after scanning a bill the card now also shows the POS sale (bill no, status, products + quantities, total) read from pos_transactions.shipping_label_ref -> pos_transaction_versions (current version) -> pos_transaction_items -> pos_products. Scan variants o/O/0/digits-only all match (POS stores e.g. "O261722"). Read-only, one lookup per scan, no polling. Packing record saving unchanged.
@@ -1669,7 +1670,8 @@ const APP_VERSION = "9.12"; // v9.12 CHANGE (Tar 2026-12-01): in the 🧾 POS bi
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.11"; // (v9.11 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.12"; // (v9.12 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.11"; // (v9.11 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.10"; // (v9.10 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.09"; // (v9.09 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.08"; // (v9.08 text kept in the history comment lines of APP_VERSION above)
@@ -1800,7 +1802,8 @@ const APP_VERSION_PREV = "9.11"; // (v9.11 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.10"; // (v9.10 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.11"; // (v9.11 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.10"; // (v9.10 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.09"; // (v9.09 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.08"; // (v9.08 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.07"; // (v9.07 text kept in the history comment lines above)
@@ -34077,6 +34080,7 @@ function renderLabelCreateForm(d){
         ${!f.productId ? `
           <label>ຊື່ສິນຄ້າ (ພິມເອງ) — ພິມໄດ້ຫຼາຍລາຍການ/ຫຼາຍແຖວ</label>
           <textarea id="lf-custom-item" class="${errCls('item')}" placeholder="${errPh('item','ເຊັ່ນ:\\nກາເຟຜັກ 60 ຊອງ\\nຊາໃບຫມ່ອນ 1 ຖົງ')}" rows="3">${esc(f.customItemText)}</textarea>
+          <div id="lf-line-qty-panel">${renderLfLineQtyPanel(f.customItemText)}</div>
         ` : ""}
 
         <div class="grid-2">
@@ -34673,6 +34677,32 @@ function normalizeLabelTemplate(raw){
     }]
   }));
 }
+// v9.13: item lines "name x N" (N>1) print N inside a circle. Only a trailing x/× N counts.
+const ITEM_LINE_QTY_RE = /^(.*?)(?:\s+|^)[x×]\s*(\d{1,3})\s*$/i;
+function labelItemLinesHtml(text){
+  const html = String(text||"").split("\n").map(line=>{
+    const m = line.match(ITEM_LINE_QTY_RE);
+    if(m && Number(m[2])>1){
+      return esc(m[1]) + ' x <span style="display:inline-block;min-width:1.5em;height:1.5em;line-height:1.3em;box-sizing:border-box;padding:0 0.2em;border:0.16em solid #000;border-radius:50%;text-align:center;font-weight:700;">' + esc(String(Number(m[2]))) + '</span>';
+    }
+    return esc(line);
+  }).join("\n");
+  return '<span style="white-space:pre-wrap;">' + html + '</span>';
+}
+// v9.13: per-line quantity boxes under the typed-items textarea in the create-label form.
+function renderLfLineQtyPanel(text){
+  const lines = String(text||"").split("\n");
+  const rows = [];
+  lines.forEach((raw,i)=>{
+    if(!raw.trim()) return;
+    const m = raw.match(ITEM_LINE_QTY_RE);
+    const name = m ? m[1].trim() : raw.trim();
+    const qty = m ? Number(m[2]) : 1;
+    rows.push(`<div style="display:flex;align-items:center;gap:10px;margin:4px 0;"><input type="number" min="1" max="999" inputmode="numeric" data-lf-line="${i}" value="${qty}" style="width:64px;height:44px;text-align:center;font-size:18px;font-weight:700;border:2px solid var(--ink,#333);border-radius:6px;margin:0;"/><span style="flex:1;">${esc(name)}</span></div>`);
+  });
+  if(!rows.length) return "";
+  return `<label style="margin-top:8px;">ຈຳນວນຕໍ່ແຖວ (ຖ້າຫຼາຍກວ່າ 1 ຈະມີວົງມົນຕອນພິມ)</label>${rows.join("")}`;
+}
 function labelFieldValue(field, l, settings){
   switch(field){
     case "labelNumber": return String(l.labelNumber||"");
@@ -34713,7 +34743,7 @@ function renderLabelCell(cell, l, settings, opts){
     ? (isRealPrint
         ? `<div style="text-align:center; width:100%;"><svg id="label-barcode-${l.id}" style="${bcStatus==='ready'?'':'display:none;'}"></svg>${bcStatus==="loading"?'<div class="no-print barcode-loading-indicator" style="font-size:10px; color:#888;">⏳ ກຳລັງໂຫຼດ barcode...</div>':''}${bcStatus==="error"?`<div class="no-print barcode-error-indicator" style="font-size:10px; color:red;">⚠️ Barcode ອອກບໍ່ໄດ້ — ຢ່າພິມກ່ອນລອງໃໝ່<br/><button class="btn btn-sm btn-outline" data-retry-barcode="${l.id}" style="margin-top:6px;">🔄 ລອງໃໝ່</button></div>`:''}</div>`
         : `<div style="text-align:center; width:100%;">${renderFakeBarcodeSvg()}</div>`)
-    : `<div style="width:100%;">${esc(labelFieldValue(cell.field, l, settings))}</div>`;
+    : `<div style="width:100%;">${cell.field==="item" ? labelItemLinesHtml(labelFieldValue(cell.field, l, settings)) : esc(labelFieldValue(cell.field, l, settings))}</div>`;
   // A thin drag handle along the bottom edge of every editable cell — grabbing any cell
   // in a row lets you drag that row's height, since a row's cells always share one height.
   const resizeHandle = editable ? `<div class="tpl-row-resize-handle" data-row-id="${opts.rowId||''}" style="position:absolute; left:0; right:0; bottom:-3px; height:6px; cursor:ns-resize; z-index:5;" title="ລາກເພື່ອປັບຄວາມສູງແຖວ"></div>` : "";
@@ -35021,7 +35051,7 @@ function renderLabelInfoRows(l, settings){
       ${esc(l.address)}
     </div>
     <div class="label-row" style="font-size:14px; font-weight:600;">
-      ${esc(l.itemText)} ${(l.qty>1 && l.source!=="online_store")?`x ${l.qty}`:""}
+      ${labelItemLinesHtml((l.itemText||"") + ((l.qty>1 && l.source!=="online_store") ? " x "+l.qty : ""))}
     </div>
     ${l.note ? `<div class="label-row" style="font-size:13px;">ໝາຍເຫດ: ${esc(l.note)}</div>` : ""}
     <div class="label-row label-cod" style="display:flex; align-items:center; justify-content:space-between;">
@@ -38874,7 +38904,20 @@ function attachLabelsEvents(){
   });
 
   const lfCustomItem = document.getElementById("lf-custom-item");
-  if(lfCustomItem) lfCustomItem.addEventListener("input", ()=>{ STATE.labelForm.customItemText = lfCustomItem.value; if(STATE.labelFormErrors.item && lfCustomItem.value.trim()){ delete STATE.labelFormErrors.item; lfCustomItem.classList.remove("input-error"); } });
+  const lfLinePanel = document.getElementById("lf-line-qty-panel");
+  if(lfLinePanel) lfLinePanel.addEventListener("input", (ev)=>{
+    const inp = ev.target.closest && ev.target.closest("input[data-lf-line]");
+    if(!inp) return;
+    const idx = Number(inp.getAttribute("data-lf-line"));
+    const n = Math.max(1, Math.min(999, parseInt(inp.value,10)||1));
+    const lines = String(STATE.labelForm.customItemText||"").split("\n");
+    if(!lines[idx] && lines[idx]!=="") return;
+    const m = lines[idx].match(ITEM_LINE_QTY_RE);
+    lines[idx] = (m ? m[1].trim() : lines[idx].trim()) + " x " + n;
+    STATE.labelForm.customItemText = lines.join("\n");
+    if(lfCustomItem) lfCustomItem.value = STATE.labelForm.customItemText;
+  });
+  if(lfCustomItem) lfCustomItem.addEventListener("input", ()=>{ STATE.labelForm.customItemText = lfCustomItem.value; if(lfLinePanel) lfLinePanel.innerHTML = renderLfLineQtyPanel(lfCustomItem.value); if(STATE.labelFormErrors.item && lfCustomItem.value.trim()){ delete STATE.labelFormErrors.item; lfCustomItem.classList.remove("input-error"); } });
 
   const lfName = document.getElementById("lf-recipient-name");
   if(lfName) lfName.addEventListener("input", ()=>{ STATE.labelForm.recipientName = lfName.value; if(STATE.labelFormErrors.recipientName && lfName.value.trim()){ delete STATE.labelFormErrors.recipientName; lfName.classList.remove("input-error"); } });
