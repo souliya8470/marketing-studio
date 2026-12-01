@@ -457,3 +457,4 @@ Repo `souliya8470/sykhai-pos` (POS single-file SPA), POS v2.91 → v3.00. Market
 - Still as before: trigger hardcodes device bffff2c5a24de1294ad1gb and 100% (ignores gate_position_config auto_open_on_clockin_enabled/pct = true/20). Not changed — ask Tar.
 - Note: a clock-in with no GPS (user chose "save without location") no longer opens the gate.
 - 2026-12-01 later (migration `attendance_auto_open_gate_use_config_pct`): trigger now reads gate_position_config (device bffff2c5a24de1294ad1gb): skips if auto_open_on_clockin_enabled is false, otherwise targetPercent = auto_open_on_clockin_pct (now 20) instead of hardcoded 100. Not live-tested.
+- v9.12 (2026-12-01): qty > 1 in POS bill card is drawn in a red circle.
