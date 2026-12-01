@@ -450,3 +450,9 @@ Repo `souliya8470/sykhai-pos` (POS single-file SPA), POS v2.91 → v3.00. Market
 - Needs: POS sale must have the label number typed/scanned in the customer/ref field (POS chat not involved).
 - v9.10 (2026-11-30): POS bill card on packing collect tab also shows product photo (pos_products.image_url, 56px thumbnail, tap = full size). Same read-only lookup.
 - v9.11 (2026-11-30): POS photo in packing bill card opens an in-page popup (`openPosPhotoPopup`), click outside/✖/Esc closes; no new tab.
+
+### MS chat — gate auto-open now needs the clock-in to be inside the shop radius (2026-12-01, DB only, no index.html change)
+- Finding: Su clocked in 07:52 at ~750 m from the shop (radius 150) and the gate still opened 100%. Cause: DB trigger `trg_attendance_auto_open_gate` (AFTER INSERT on attendance, first non-manual clock-in of the day) called tuya-gate-auto-open with no location check (the client-side check in `triggerGateAutoOpenIfEligible` only covers the browser path).
+- Fix (migration `attendance_auto_open_gate_geofence`): trigger now returns without opening when shop_location is missing, clock_in_lat/lng is null, or haversine distance > shop_location.radius_m. Radius is set on the existing "📍 ພິກັດຮ້ານ" setting (now 150 m). Verified distance math on Su's row = 750 m; not live-tested with a real in-zone clock-in.
+- Still as before: trigger hardcodes device bffff2c5a24de1294ad1gb and 100% (ignores gate_position_config auto_open_on_clockin_enabled/pct = true/20). Not changed — ask Tar.
+- Note: a clock-in with no GPS (user chose "save without location") no longer opens the gate.
