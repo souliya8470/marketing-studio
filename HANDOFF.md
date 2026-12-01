@@ -459,3 +459,4 @@ Repo `souliya8470/sykhai-pos` (POS single-file SPA), POS v2.91 → v3.00. Market
 - 2026-12-01 later (migration `attendance_auto_open_gate_use_config_pct`): trigger now reads gate_position_config (device bffff2c5a24de1294ad1gb): skips if auto_open_on_clockin_enabled is false, otherwise targetPercent = auto_open_on_clockin_pct (now 20) instead of hardcoded 100. Not live-tested.
 - v9.12 (2026-12-01): qty > 1 in POS bill card is drawn in a red circle.
 - v9.13 (2026-12-01): create-label form (normal, ພິມເອງ) has per-line qty boxes (#lf-line-qty-panel) rewriting lines to 'name x N'; print/preview circles N>1 for lines ending 'x N' (labelItemLinesHtml, in renderLabelCell item field + legacy renderLabelInfoRows). Not tested on a real print. Not applied: waLabelForm (WhatsApp label form), quick format (free chat text).
+- v9.14 (2026-12-01): per-line qty boxes start empty (empty = line has no quantity, text untouched); typing N writes 'name x N', clearing removes it.

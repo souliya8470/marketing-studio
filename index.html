@@ -994,7 +994,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.13"; // v9.13 NEW (Tar 2026-12-01): shipping label items. (1) Create-label form (normal format, "✏️ ພິມເອງ"): under the multi-line item textarea a "ຈຳນວນຕໍ່ແຖວ" panel shows one square number box per typed line; editing a box rewrites that line as "name x N" (a trailing "x N"/"×N" already typed is read into the box). (2) Printing/preview: any item line ending in "x N" with N>1 prints N inside a black circle (works for typed lines, online-store lines and the single-product " x qty" suffix). Lines like "=2" or numbers in the middle of text are never circled. Print-only styling; stored itemText is plain text as before.
+const APP_VERSION = "9.14"; // v9.14 CHANGE (Tar 2026-12-01, label with a wrapped line like "ດາກອນບັດຊອງຂຽວກັບ=2 / ມຈ30,000"): the per-line quantity boxes added in v9.13 now start EMPTY for a line that has no "x N" (before they showed 1 for every line). An empty box means "this line has no quantity" and the line text is left untouched; typing a number writes "name x N" on that line, clearing the box removes the "x N" again. So a line that is only a price/note never gets a quantity or a circle.
+// (previous text of this slot, kept) const APP_VERSION = "9.13"; // v9.13 NEW (Tar 2026-12-01): shipping label items. (1) Create-label form (normal format, "✏️ ພິມເອງ"): under the multi-line item textarea a "ຈຳນວນຕໍ່ແຖວ" panel shows one square number box per typed line; editing a box rewrites that line as "name x N" (a trailing "x N"/"×N" already typed is read into the box). (2) Printing/preview: any item line ending in "x N" with N>1 prints N inside a black circle (works for typed lines, online-store lines and the single-product " x qty" suffix). Lines like "=2" or numbers in the middle of text are never circled. Print-only styling; stored itemText is plain text as before.
 // (previous text of this slot, kept) const APP_VERSION = "9.12"; // v9.12 CHANGE (Tar 2026-12-01): in the 🧾 POS bill card on the packing collect tab, a quantity greater than 1 is drawn inside a bold circle (like the pen-circled numbers on the paper bill) so staff notice it; quantity 1 stays plain "× 1". Display only.
 // (previous text of this slot, kept) const APP_VERSION = "9.11"; // v9.11 CHANGE (Tar 2026-11-30): tapping a product photo in the 🧾 POS bill card on the packing collect tab now opens an in-page popup (large, not full screen) instead of a new browser tab; tap/click anywhere outside the photo, the ✖ button or Esc closes it and the bill details underneath stay as they were. Works on phone and computer; plain DOM overlay (no STATE/render change).
 // (previous text of this slot, kept) const APP_VERSION = "9.10"; // v9.10 NEW (Tar 2026-11-30): the 🧾 POS bill card on the packing collect tab now shows each product's POS photo (pos_products.image_url) as a small thumbnail (56px, tap to open full size in a new tab) next to the name and quantity, so staff can match the item by sight. No image -> grey placeholder. Read-only, no polling.
@@ -1670,7 +1671,8 @@ const APP_VERSION = "9.13"; // v9.13 NEW (Tar 2026-12-01): shipping label items.
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.12"; // (v9.12 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.13"; // (v9.13 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.12"; // (v9.12 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.11"; // (v9.11 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.10"; // (v9.10 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.09"; // (v9.09 text kept in the history comment lines of APP_VERSION above)
@@ -1802,7 +1804,8 @@ const APP_VERSION_PREV = "9.12"; // (v9.12 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.11"; // (v9.11 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.12"; // (v9.12 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.11"; // (v9.11 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.10"; // (v9.10 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.09"; // (v9.09 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.08"; // (v9.08 text kept in the history comment lines above)
@@ -34697,11 +34700,11 @@ function renderLfLineQtyPanel(text){
     if(!raw.trim()) return;
     const m = raw.match(ITEM_LINE_QTY_RE);
     const name = m ? m[1].trim() : raw.trim();
-    const qty = m ? Number(m[2]) : 1;
-    rows.push(`<div style="display:flex;align-items:center;gap:10px;margin:4px 0;"><input type="number" min="1" max="999" inputmode="numeric" data-lf-line="${i}" value="${qty}" style="width:64px;height:44px;text-align:center;font-size:18px;font-weight:700;border:2px solid var(--ink,#333);border-radius:6px;margin:0;"/><span style="flex:1;">${esc(name)}</span></div>`);
+    const qty = m ? Number(m[2]) : "";
+    rows.push(`<div style="display:flex;align-items:center;gap:10px;margin:4px 0;"><input type="number" min="1" max="999" inputmode="numeric" data-lf-line="${i}" value="${qty}" placeholder="–" style="width:64px;height:44px;text-align:center;font-size:18px;font-weight:700;border:2px solid var(--ink,#333);border-radius:6px;margin:0;"/><span style="flex:1;">${esc(name)}</span></div>`);
   });
   if(!rows.length) return "";
-  return `<label style="margin-top:8px;">ຈຳນວນຕໍ່ແຖວ (ຖ້າຫຼາຍກວ່າ 1 ຈະມີວົງມົນຕອນພິມ)</label>${rows.join("")}`;
+  return `<label style="margin-top:8px;">ຈຳນວນຕໍ່ແຖວ (ເວັ້ນຫວ່າງໄດ້ ຖ້າແຖວນັ້ນບໍ່ແມ່ນສິນຄ້າ) — ຫຼາຍກວ່າ 1 ຈະມີວົງມົນຕອນພິມ</label>${rows.join("")}`;
 }
 function labelFieldValue(field, l, settings){
   switch(field){
@@ -38909,11 +38912,13 @@ function attachLabelsEvents(){
     const inp = ev.target.closest && ev.target.closest("input[data-lf-line]");
     if(!inp) return;
     const idx = Number(inp.getAttribute("data-lf-line"));
-    const n = Math.max(1, Math.min(999, parseInt(inp.value,10)||1));
+    const nRaw = parseInt(inp.value,10);
+    const n = isNaN(nRaw) ? 0 : Math.max(1, Math.min(999, nRaw)); // 0 = empty box = no quantity
     const lines = String(STATE.labelForm.customItemText||"").split("\n");
     if(!lines[idx] && lines[idx]!=="") return;
     const m = lines[idx].match(ITEM_LINE_QTY_RE);
-    lines[idx] = (m ? m[1].trim() : lines[idx].trim()) + " x " + n;
+    const baseTxt = m ? m[1].trim() : lines[idx].trim();
+    lines[idx] = n>0 ? baseTxt + " x " + n : baseTxt;
     STATE.labelForm.customItemText = lines.join("\n");
     if(lfCustomItem) lfCustomItem.value = STATE.labelForm.customItemText;
   });
