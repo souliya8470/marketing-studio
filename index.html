@@ -994,7 +994,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.15"; // v9.15 FIX (Tar 2026-12-03, month-end: many staff have no clock-out). Audit of `attendance` Nov 1-Dec 3: 10 staff-days without clock-out: 3 are double clock-in rows ~8 s apart (one row has the clock-out, the monthly grid showed the other), 1 both rows open (ALiSa 09/11), 1 clock-IN pressed at 17:37 (morning forgotten), 5 single rows whose clock-out never reached the DB (Oct: 8 more). Changes: (1) clock-out is now saved FIRST and only shown as done after the DB confirms exactly 1 updated row (was optimistic + no row-count check, so a killed request/RLS 0-row update looked successful); a pending copy is kept in localStorage and re-sent when the attendance page opens / network comes back; (2) staff see a red banner for their own past days that still have no clock-out; (3) clock-in after 12:00 asks for confirmation (usually someone who forgot the morning clock-in and meant clock-out); (4) monthly grid merges duplicate rows of the same day/person (earliest in, latest out) and shows a per-person count of days with in but no out. Data not changed.
+const APP_VERSION = "9.16"; // v9.16 NEW (Tar 2026-12-03, Kaiymuan-style live monitor): on the 🔴 Live CF page a new "📺 ໜ້າຈໍຕິດຕາມ Live" block (under the session card, can be hidden) shows (1) three big tiles: sales total (kip, active orders), pieces sold (reserved + handed-off items) and number of customers who CF'd; (2) a product table from cf_session_products: code, name, price, stock, sold, buyers, left, red = sold out, amber = 3 or fewer left, blue border = current product; (3) a feed of the latest comments the webhook/poll stored for this live (cf_ok / cf_no_product; the webhook stores only comments that parse as CF, so plain chatter is not listed). One extra light query (last 60 comments, 9 columns, no `raw`) joins the existing 8 s Live CF auto-refresh; no new timers. Nothing is written to the DB. Not loaded in a real browser with a live session (tested with mock data in headless Chromium).
+// (previous text of this slot, kept) const APP_VERSION = "9.15"; // v9.15 FIX (Tar 2026-12-03, month-end: many staff have no clock-out). Audit of `attendance` Nov 1-Dec 3: 10 staff-days without clock-out: 3 are double clock-in rows ~8 s apart (one row has the clock-out, the monthly grid showed the other), 1 both rows open (ALiSa 09/11), 1 clock-IN pressed at 17:37 (morning forgotten), 5 single rows whose clock-out never reached the DB (Oct: 8 more). Changes: (1) clock-out is now saved FIRST and only shown as done after the DB confirms exactly 1 updated row (was optimistic + no row-count check, so a killed request/RLS 0-row update looked successful); a pending copy is kept in localStorage and re-sent when the attendance page opens / network comes back; (2) staff see a red banner for their own past days that still have no clock-out; (3) clock-in after 12:00 asks for confirmation (usually someone who forgot the morning clock-in and meant clock-out); (4) monthly grid merges duplicate rows of the same day/person (earliest in, latest out) and shows a per-person count of days with in but no out. Data not changed.
 // (previous text of this slot, kept) const APP_VERSION = "9.14"; // v9.14 CHANGE (Tar 2026-12-01, label with a wrapped line like "ດາກອນບັດຊອງຂຽວກັບ=2 / ມຈ30,000"): the per-line quantity boxes added in v9.13 now start EMPTY for a line that has no "x N" (before they showed 1 for every line). An empty box means "this line has no quantity" and the line text is left untouched; typing a number writes "name x N" on that line, clearing the box removes the "x N" again. So a line that is only a price/note never gets a quantity or a circle.
 // (previous text of this slot, kept) const APP_VERSION = "9.13"; // v9.13 NEW (Tar 2026-12-01): shipping label items. (1) Create-label form (normal format, "✏️ ພິມເອງ"): under the multi-line item textarea a "ຈຳນວນຕໍ່ແຖວ" panel shows one square number box per typed line; editing a box rewrites that line as "name x N" (a trailing "x N"/"×N" already typed is read into the box). (2) Printing/preview: any item line ending in "x N" with N>1 prints N inside a black circle (works for typed lines, online-store lines and the single-product " x qty" suffix). Lines like "=2" or numbers in the middle of text are never circled. Print-only styling; stored itemText is plain text as before.
 // (previous text of this slot, kept) const APP_VERSION = "9.12"; // v9.12 CHANGE (Tar 2026-12-01): in the 🧾 POS bill card on the packing collect tab, a quantity greater than 1 is drawn inside a bold circle (like the pen-circled numbers on the paper bill) so staff notice it; quantity 1 stays plain "× 1". Display only.
@@ -1672,7 +1673,8 @@ const APP_VERSION = "9.15"; // v9.15 FIX (Tar 2026-12-03, month-end: many staff 
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.14"; // (v9.14 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.15"; // (v9.15 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.14"; // (v9.14 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.13"; // (v9.13 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.12"; // (v9.12 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.11"; // (v9.11 text kept in the history comment lines of APP_VERSION above)
@@ -1806,7 +1808,8 @@ const APP_VERSION_PREV = "9.14"; // (v9.14 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.13"; // (v9.13 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.14"; // (v9.14 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.13"; // (v9.13 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.12"; // (v9.12 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.11"; // (v9.11 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.10"; // (v9.10 text kept in the history comment lines above)
@@ -13414,7 +13417,7 @@ function attachOnlineOrdersEvents(){
    Schema + functions: live_cf_migration.sql (tables live_sessions, live_cf_orders, live_cf_items, live_comments). */
 function lcf(){
   if(!STATE.liveCf) STATE.liveCf = {
-    sessions:[], sessionId:"", orders:[], items:[], comments:[], currentProduct:null, lsp:[],
+    sessions:[], sessionId:"", orders:[], items:[], comments:[], feed:[], dashOpen:true, currentProduct:null, lsp:[],
     loading:false, tab:"open", drafts:{}, busy:{}, slip:{}, pages:[], videos:[], webhookInfo:null,
     productQuery:"", productResults:[], productTarget:"", assigningComment:"", showNew:false,
     realtime:false, newForm:{title:"", pageId:"", holdMinutes:120}
@@ -13452,19 +13455,22 @@ async function loadLiveCfSessions(keepSelection){
 async function loadLiveCfSessionData(silent){
   const L = lcf();
   const s = lcfSession();
-  if(!s){ L.orders=[]; L.items=[]; L.comments=[]; L.lsp=[]; L.currentProduct=null; if(!silent) render(); return; }
+  if(!s){ L.orders=[]; L.items=[]; L.comments=[]; L.feed=[]; L.lsp=[]; L.currentProduct=null; if(!silent) render(); return; }
   try{
-    const [oRes, iRes, cRes, lRes] = await Promise.all([
+    const [oRes, iRes, cRes, lRes, fRes] = await Promise.all([
       sb.from("live_cf_orders").select("*").eq("session_id", s.id).order("created_at",{ascending:true}),
       sb.from("live_cf_items").select("*").eq("session_id", s.id).order("created_at",{ascending:true}),
       sb.from("live_comments").select("*").eq("session_id", s.id).eq("parse_status","cf_no_product").is("cf_item_id", null).order("received_at",{ascending:false}).limit(100),
-      sb.rpc("cf_session_products", {p_session_id: s.id})
+      sb.rpc("cf_session_products", {p_session_id: s.id}),
+      // v9.16: latest comments for the live monitor feed (light columns only, no `raw`)
+      sb.from("live_comments").select("id,fb_user_id,fb_user_name,message,received_at,parse_status,product_code,qty").eq("session_id", s.id).order("received_at",{ascending:false}).limit(60)
     ]);
     if(oRes.error) throw oRes.error;
     if(iRes.error) throw iRes.error;
     if(cRes.error) throw cRes.error;
     if(lRes.error) throw lRes.error;
     L.orders = oRes.data||[]; L.items = iRes.data||[]; L.comments = cRes.data||[]; L.lsp = lRes.data||[];
+    L.feed = fRes.error ? (L.feed||[]) : (fRes.data||[]); // feed is optional: never block the page if it fails
     if(s.current_product_id){
       if(!L.currentProduct || L.currentProduct.id!==s.current_product_id){
         const {data} = await sb.from("pos_products").select("id,name,barcode,price_1,online_price_kip,stock_qty").eq("id", s.current_product_id).maybeSingle();
@@ -13538,6 +13544,7 @@ function lcfSig(){
       (L.orders||[]).map(o=>[o.id,o.status,o.updated_at,o.total_kip,o.payment_msg_status,o.payment_msg_sent_at,o.slip_url,o.slip_hint,o.chat_text,o.phone,o.province,o.district,o.address_detail,o.courier_id,o.customer_name]),
       (L.items||[]).map(i=>[i.id,i.status,i.qty]),
       (L.comments||[]).map(c=>c.id),
+      (L.feed||[]).map(c=>[c.id,c.parse_status]),
       (L.lsp||[]).map(r=>[r.id,r.code,r.stock_qty,r.reserved_all,r.live_reserved,r.live_handed,r.live_oos,r.buyers,r.is_current])
     ]);
   }catch(e){ return String(Math.random()); }
@@ -13645,8 +13652,74 @@ function renderLcfSession(s){
         <button class="btn btn-sm btn-outline" id="lcf-video-manual-save">ເຊື່ອມ</button></div>` : ""}
       ${L.webhookInfo ? `<div class="small-muted" style="margin-top:8px;">${L.webhookInfo}</div>` : ""}
     </div>
+    ${renderLcfDash(s)}
     ${renderLcfTabs()}
   `;
+}
+/* ---------- v9.16: live monitor (Kaiymuan-style) ---------- */
+function renderLcfDash(s){
+  const L = lcf();
+  if(!s) return "";
+  const head = `<div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; margin:0 0 8px;">
+      <b>📺 ໜ້າຈໍຕິດຕາມ Live</b>
+      <button class="btn btn-sm btn-outline" id="lcf-dash-toggle">${L.dashOpen?"ເຊື່ອງ":"ສະແດງ"}</button>
+    </div>`;
+  if(!L.dashOpen) return `<div class="card" style="margin-bottom:14px;">${head}</div>`;
+  const activeOrders = (L.orders||[]).filter(o=>o.status!=="cancelled" && o.status!=="expired");
+  const sales = activeOrders.reduce((a,o)=>a+(Number(o.total_kip)||0),0);
+  const pieces = (L.items||[]).filter(i=>i.status==="reserved" || i.status==="handed_off").reduce((a,i)=>a+(Number(i.qty)||0),0);
+  const customers = new Set(activeOrders.map(o=>o.fb_user_id||o.id)).size;
+  const tile = (label, value, bg) => `<div style="background:${bg}; color:#fff; border-radius:12px; padding:12px 14px;">
+      <div style="font-size:12px; opacity:.9;">${label}</div><div style="font-size:26px; font-weight:800; line-height:1.2;">${value}</div></div>`;
+  const rows = (L.lsp||[]).map(r=>{
+    const stock = Number(r.stock_qty)||0, reservedAll = Number(r.reserved_all)||0;
+    const left = Math.max(stock-reservedAll, 0);
+    const sold = (Number(r.live_reserved)||0) + (Number(r.live_handed)||0);
+    return {r, left, sold, buyers:Number(r.buyers)||0};
+  });
+  const table = rows.length ? `
+    <div style="overflow:auto; max-height:420px;">
+      <table style="width:100%; border-collapse:collapse; font-size:13px;">
+        <thead><tr style="text-align:left; position:sticky; top:0; background:var(--card-bg,#fff);">
+          <th style="padding:6px;">ລະຫັດ</th><th>ສິນຄ້າ</th><th style="text-align:right;">ລາຄາ</th>
+          <th style="text-align:right;">ສະຕັອກ</th><th style="text-align:right;">ຂາຍ</th><th style="text-align:right;">ຄົນ</th><th style="text-align:right;">ເຫຼືອ</th></tr></thead>
+        <tbody>${rows.map(x=>{
+          const out = x.left<=0, low = !out && x.left<=3;
+          const bg = out ? "#b3261e" : (low ? "#f5b041" : "transparent");
+          const fg = out ? "#fff" : "inherit";
+          const border = x.r.is_current ? "outline:2px solid #2d6cdf; outline-offset:-2px;" : "";
+          return `<tr style="background:${bg}; color:${fg}; ${border} border-bottom:1px solid var(--border,#eee);">
+            <td style="padding:6px; font-weight:800;">${esc(x.r.code)}${x.r.is_current?" 🎯":""}</td>
+            <td style="max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${esc(x.r.name)}">${esc(x.r.name)}</td>
+            <td style="text-align:right;">${fmt(x.r.price)}</td>
+            <td style="text-align:right;">${fmt(x.r.stock_qty)}</td>
+            <td style="text-align:right; font-weight:700;">${fmt(x.sold)}</td>
+            <td style="text-align:right;">${fmt(x.buyers)}</td>
+            <td style="text-align:right; font-weight:800;">${out?"ໝົດ":fmt(x.left)}</td></tr>`;
+        }).join("")}</tbody>
+      </table>
+    </div>` : `<div class="small-muted">ຍັງບໍ່ມີສິນຄ້າໃນ Live ນີ້</div>`;
+  const feed = (L.feed||[]).length ? (L.feed||[]).slice(0,40).map(c=>{
+    const ok = c.parse_status==="cf_ok", unk = c.parse_status==="cf_no_product";
+    const chip = ok ? `<span style="color:#1e8e3e; font-weight:700;">✅ ຈອງແລ້ວ</span>` : (unk ? `<span style="color:#b26a00; font-weight:700;">⚠️ ບໍ່ຮູ້ສິນຄ້າ</span>` : `<span class="small-muted">💬</span>`);
+    return `<div style="padding:6px 0; border-bottom:1px solid var(--border,#eee);">
+      <div style="display:flex; justify-content:space-between; gap:8px;"><b>${esc(c.fb_user_name||c.fb_user_id||"—")}</b><span class="small-muted">${esc(lcfTime(c.received_at))}</span></div>
+      <div>${esc(c.message||"")} ${c.product_code?`<span class="small-muted">· ${esc(c.product_code)}${Number(c.qty)>1?" ×"+esc(c.qty):""}</span>`:""} ${chip}</div></div>`;
+  }).join("") : `<div class="small-muted">ຍັງບໍ່ມີຄອມເມັ້ນ CF. (ລະບົບເກັບສະເພາະຄອມເມັ້ນທີ່ເປັນ CF/ລະຫັດສິນຄ້າ)</div>`;
+  return `
+    <div class="card" style="margin-bottom:14px;">
+      ${head}
+      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:12px;">
+        ${tile("ຍອດຂາຍ (ກີບ)", fmt(sales), "#2e7d5b")}
+        ${tile("ຊິ້ນທີ່ຂາຍໄດ້", fmt(pieces), "#e67e22")}
+        ${tile("ລູກຄ້າ CF (ຄົນ)", fmt(customers), "#2a8fbd")}
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:14px; align-items:start;">
+        <div><div class="small-muted" style="margin-bottom:4px;">ສິນຄ້າໃນ Live (ແດງ = ໝົດ, ເຫຼືອງ = ເຫຼືອ 3 ຫຼືໜ້ອຍກວ່າ, ກອບຟ້າ = ກຳລັງຂາຍ)</div>${table}</div>
+        <div><div class="small-muted" style="margin-bottom:4px;">ຄອມເມັ້ນຫຼ້າສຸດ (${fmt((L.feed||[]).length)})</div>
+          <div style="max-height:420px; overflow:auto;">${feed}</div></div>
+      </div>
+    </div>`;
 }
 function renderLcfProductList(s){
   const L = lcf(); const rows = L.lsp||[]; const ended = s.status==="ended";
@@ -14211,6 +14284,7 @@ function attachLiveCfEvents(){
     try{ await lcfUpdateSession({auto_send_payment: next}, next ? "🟢 ເປີດສົ່ງຍອດອັດຕະໂນມັດແລ້ວ" : "⚪ ປິດສົ່ງຍອດອັດຕະໂນມັດແລ້ວ (ຕ້ອງກົດສົ່ງເອງ)"); render(); }
     catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
   });
+  on("lcf-dash-toggle", ()=>{ L.dashOpen = !L.dashOpen; render(); });
   on("lcf-realtime", ()=>{ if(L.realtime) lcfStopRealtime(); else lcfStartRealtime(); render(); });
   on("lcf-end", async ()=>{
     if(!await customConfirm("ຈົບ Live ນີ້? (ຄອມເມັ້ນໃໝ່ຈະບໍ່ຖືກຮັບອີກ — ອໍເດີທີ່ຄ້າງຍັງຈັດການຕໍ່ໄດ້)", {danger:true})) return;
