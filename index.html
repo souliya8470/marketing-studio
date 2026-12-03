@@ -994,7 +994,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.14"; // v9.14 CHANGE (Tar 2026-12-01, label with a wrapped line like "ດາກອນບັດຊອງຂຽວກັບ=2 / ມຈ30,000"): the per-line quantity boxes added in v9.13 now start EMPTY for a line that has no "x N" (before they showed 1 for every line). An empty box means "this line has no quantity" and the line text is left untouched; typing a number writes "name x N" on that line, clearing the box removes the "x N" again. So a line that is only a price/note never gets a quantity or a circle.
+const APP_VERSION = "9.15"; // v9.15 FIX (Tar 2026-12-03, month-end: many staff have no clock-out). Audit of `attendance` Nov 1-Dec 3: 10 staff-days without clock-out: 3 are double clock-in rows ~8 s apart (one row has the clock-out, the monthly grid showed the other), 1 both rows open (ALiSa 09/11), 1 clock-IN pressed at 17:37 (morning forgotten), 5 single rows whose clock-out never reached the DB (Oct: 8 more). Changes: (1) clock-out is now saved FIRST and only shown as done after the DB confirms exactly 1 updated row (was optimistic + no row-count check, so a killed request/RLS 0-row update looked successful); a pending copy is kept in localStorage and re-sent when the attendance page opens / network comes back; (2) staff see a red banner for their own past days that still have no clock-out; (3) clock-in after 12:00 asks for confirmation (usually someone who forgot the morning clock-in and meant clock-out); (4) monthly grid merges duplicate rows of the same day/person (earliest in, latest out) and shows a per-person count of days with in but no out. Data not changed.
+// (previous text of this slot, kept) const APP_VERSION = "9.14"; // v9.14 CHANGE (Tar 2026-12-01, label with a wrapped line like "ດາກອນບັດຊອງຂຽວກັບ=2 / ມຈ30,000"): the per-line quantity boxes added in v9.13 now start EMPTY for a line that has no "x N" (before they showed 1 for every line). An empty box means "this line has no quantity" and the line text is left untouched; typing a number writes "name x N" on that line, clearing the box removes the "x N" again. So a line that is only a price/note never gets a quantity or a circle.
 // (previous text of this slot, kept) const APP_VERSION = "9.13"; // v9.13 NEW (Tar 2026-12-01): shipping label items. (1) Create-label form (normal format, "✏️ ພິມເອງ"): under the multi-line item textarea a "ຈຳນວນຕໍ່ແຖວ" panel shows one square number box per typed line; editing a box rewrites that line as "name x N" (a trailing "x N"/"×N" already typed is read into the box). (2) Printing/preview: any item line ending in "x N" with N>1 prints N inside a black circle (works for typed lines, online-store lines and the single-product " x qty" suffix). Lines like "=2" or numbers in the middle of text are never circled. Print-only styling; stored itemText is plain text as before.
 // (previous text of this slot, kept) const APP_VERSION = "9.12"; // v9.12 CHANGE (Tar 2026-12-01): in the 🧾 POS bill card on the packing collect tab, a quantity greater than 1 is drawn inside a bold circle (like the pen-circled numbers on the paper bill) so staff notice it; quantity 1 stays plain "× 1". Display only.
 // (previous text of this slot, kept) const APP_VERSION = "9.11"; // v9.11 CHANGE (Tar 2026-11-30): tapping a product photo in the 🧾 POS bill card on the packing collect tab now opens an in-page popup (large, not full screen) instead of a new browser tab; tap/click anywhere outside the photo, the ✖ button or Esc closes it and the bill details underneath stay as they were. Works on phone and computer; plain DOM overlay (no STATE/render change).
@@ -1671,7 +1672,8 @@ const APP_VERSION = "9.14"; // v9.14 CHANGE (Tar 2026-12-01, label with a wrappe
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.13"; // (v9.13 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.14"; // (v9.14 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.13"; // (v9.13 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.12"; // (v9.12 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.11"; // (v9.11 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.10"; // (v9.10 text kept in the history comment lines of APP_VERSION above)
@@ -1804,7 +1806,8 @@ const APP_VERSION_PREV = "9.13"; // (v9.13 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.12"; // (v9.12 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.13"; // (v9.13 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.12"; // (v9.12 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.11"; // (v9.11 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.10"; // (v9.10 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.09"; // (v9.09 text kept in the history comment lines above)
@@ -4499,6 +4502,31 @@ async function refreshMyAttendance(){
   }catch(e){ return false; }
 }
 async function dbClockIn(rec){ const {error} = await sb.from("attendance").insert({id:rec.id, adminname:rec.adminName, clock_in:rec.clockIn, clock_out:null, date:rec.date, clock_in_lat:rec.clockInLat, clock_in_lng:rec.clockInLng, clock_in_accuracy:rec.clockInAccuracy}); return error; }
+// v9.15: verified clock-out + pending queue. A plain update() that matches 0 rows (RLS / stale id) returns NO error,
+// and the old optimistic UI showed "done" before the DB answered, so a killed request (phone locked right after the tap)
+// left the row open forever. Now: update(...).select("id") must return exactly the row; pending copy lives in localStorage.
+const PENDING_CLOCKOUT_KEY = "ms_pending_clockout";
+function pendingClockOutLoad(){ try{ return JSON.parse(localStorage.getItem(PENDING_CLOCKOUT_KEY)||"[]")||[]; }catch(e){ return []; } }
+function pendingClockOutSave(list){ try{ localStorage.setItem(PENDING_CLOCKOUT_KEY, JSON.stringify(list)); }catch(e){} }
+async function dbClockOutVerified(id, clockOut, lat, lng, accuracy){
+  const {data, error} = await sb.from("attendance").update({clock_out:clockOut, clock_out_lat:lat, clock_out_lng:lng, clock_out_accuracy:accuracy}).eq("id", id).select("id");
+  if(error) return error;
+  if(!data || data.length===0) return {message:"ບໍ່ມີແຖວຖືກບັນທຶກ (ສິດຖືກປະຕິເສດ ຫຼື ເຂົ້າສູ່ລະບົບໝົດອາຍຸ)"};
+  return null;
+}
+async function flushPendingClockOuts(){
+  const list = pendingClockOutLoad();
+  if(!list.length) return 0;
+  const left = []; let done = 0;
+  for(const p of list){
+    let err = null;
+    try{ err = await dbClockOutVerified(p.id, p.clockOut, p.lat, p.lng, p.acc); }catch(e){ err = e; }
+    if(err) left.push(p); else done++;
+  }
+  pendingClockOutSave(left);
+  return done;
+}
+if(!window.__pendingClockOutOnline){ window.__pendingClockOutOnline = true; window.addEventListener("online", ()=>{ flushPendingClockOuts().then(n=>{ if(n && typeof refreshMyAttendance==="function") refreshMyAttendance().then(()=>{ if(STATE.page==="attendance") render(); }); }); }); }
 async function dbClockOut(id, clockOut, lat, lng, accuracy){ const {error} = await sb.from("attendance").update({clock_out:clockOut, clock_out_lat:lat, clock_out_lng:lng, clock_out_accuracy:accuracy}).eq("id", id); return error; }
 async function dbDeleteAttendance(id, label){ const {data, error} = await sb.from("attendance").delete().eq("id", id).select(); if(error) throw error; logDeletion("attendance", id, label, data&&data[0]); }
 // v4.55: ຫົວໜ້າ (owner) ເປັນຄົນຕື່ມ/ແກ້ໄຂເວລາເຂົ້າ-ອອກໃຫ້ພະນັກງານທີ່ມາວຽກແຕ່ລືມກົດລົງໂມງ —
@@ -30324,7 +30352,7 @@ function navigateToPage(pageId, opts){
   // renderAttendanceSummary) — normally already loaded at boot for the owner, but load it here
   // too as a safety net in case that step didn't run (e.g. a very old session restored).
   if(STATE.page==="attendance" && isOwner() && (STATE.usersList||[]).length===0) loadUsersList();
-  if(STATE.page==="attendance") refreshMyAttendance().then(ok=>{ if(ok && STATE.page==="attendance") render(); }); // v8.63
+  if(STATE.page==="attendance") flushPendingClockOuts().catch(()=>0).then(()=>refreshMyAttendance()).then(ok=>{ if(ok && STATE.page==="attendance") render(); }); // v8.63 + v9.15 (flush pending clock-outs first)
 }
 
 async function loadLoginHistory(){
@@ -36741,6 +36769,12 @@ function renderAttendance(){
     </div>
     ` : ""}
 
+    ${(()=>{ // v9.15: own past days still without a clock-out
+      if(owner) return "";
+      const open = d.attendance.filter(a=>a.adminName===me && a.clockIn && !a.clockOut && a.date!==todayStr());
+      if(!open.length) return "";
+      return `<div class="card" style="border:2px solid var(--danger);"><p style="color:var(--danger);font-weight:700;margin:0 0 6px;">⚠️ ມື້ເກົ່າທີ່ຍັງບໍ່ມີໂມງເລີກວຽກ:</p><p style="margin:0 0 6px;">${open.map(a=>esc(a.date)).join(", ")}</p><p class="small-muted" style="margin:0;">ກະລຸນາແຈ້ງຫົວໜ້າເພື່ອເພີ່ມໂມງເລີກວຽກໃຫ້ຖືກຕ້ອງ</p></div>`;
+    })()}
     ${!owner ? `
     <!-- CLOCK CARD -->
     <div class="card attendance-clock-card" style="text-align:center; padding:28px 18px;">
@@ -36870,8 +36904,24 @@ function renderAttendanceMonthlyGrid(d){
   ])].filter(name => MONTHLY_REPORT_STAFF_WHITELIST.includes(String(name||"").toLowerCase())).sort();
   // Build a quick lookup: "DD/MM/YYYY"+adminName -> record
   const byDateAndName = {};
+  // v9.15: several rows for one person/day (double tap on clock-in) are merged: earliest in, the row that has a clock-out.
   d.attendance.forEach(a=>{
-    byDateAndName[a.date+"|"+a.adminName] = a;
+    const k = a.date+"|"+a.adminName;
+    const ex = byDateAndName[k];
+    if(!ex){ byDateAndName[k] = a; return; }
+    const aIn = a.clockIn ? new Date(a.clockIn).getTime() : Infinity, eIn = ex.clockIn ? new Date(ex.clockIn).getTime() : Infinity;
+    const base = aIn < eIn ? a : ex, other = base===a ? ex : a;
+    let merged = base;
+    if(!base.clockOut && other.clockOut){
+      merged = {...base, clockOut:other.clockOut, clockOutLat:other.clockOutLat, clockOutLng:other.clockOutLng, clockOutAccuracy:other.clockOutAccuracy};
+    }
+    byDateAndName[k] = merged;
+  });
+  const missingOutByName = {};
+  Object.values(byDateAndName).forEach(r=>{
+    if(!r.clockIn || r.clockOut || r.date===todayStr()) return;
+    if(!String(r.date).endsWith("/"+String(monthStr).padStart(2,"0")+"/"+year)) return;
+    missingOutByName[r.adminName] = (missingOutByName[r.adminName]||0)+1;
   });
   const monthLabelLao = ["ມັງກອນ","ກຸມພາ","ມີນາ","ເມສາ","ພຶດສະພາ","ມິຖຸນາ","ກໍລະກົດ","ສິງຫາ","ກັນຍາ","ຕຸລາ","ພະຈິກ","ທັນວາ"][month-1]||"";
   return `
@@ -36881,6 +36931,7 @@ function renderAttendanceMonthlyGrid(d){
         <input type="month" id="attendance-monthly-picker" value="${esc(ym)}" style="width:auto; margin-bottom:0;"/>
       </div>
       ${employees.length===0 ? `<p class="small-muted">ຍັງບໍ່ມີພະນັກງານ</p>` : `
+      ${Object.keys(missingOutByName).length ? `<p style="color:var(--danger);font-size:13px;margin:0 0 8px;">⚠️ ວັນທີ່ມີໂມງເຂົ້າ ແຕ່ບໍ່ມີໂມງອອກ: ${Object.entries(missingOutByName).map(([n,c])=>esc(n)+" "+c+" ວັນ").join(" · ")} (ຄລິກຊ່ອງ "-" ເພື່ອເພີ່ມເອງ)</p>` : ""}
       <div id="attendance-monthly-table-wrap" style="overflow:auto; max-height:70vh; -webkit-overflow-scrolling:touch; border:1px solid #E9E3D3; border-radius:8px;">
         <table id="attendance-monthly-table" style="border-collapse:separate; border-spacing:0;">
           <thead>
@@ -39652,6 +39703,10 @@ function attachAttendanceEvents(){
 
   const clockInBtn = document.getElementById("btn-clock-in");
   if(clockInBtn) clockInBtn.addEventListener("click", async ()=>{
+    if(new Date().getHours() >= 12){ // v9.15: afternoon "clock in" is usually a forgotten morning clock-in
+      const okLate = await customConfirm("ຕອນນີ້ເກີນ 12:00 ແລ້ວ ແລະ ມື້ນີ້ຍັງບໍ່ມີໂມງເຂົ້າວຽກ.\nຖ້າເຈົ້າລືມລົງໂມງເຂົ້າຕອນເຊົ້າ ແລະ ຢາກເລີກວຽກ ໃຫ້ກົດ \"ຍົກເລີກ\" ແລ້ວແຈ້ງຫົວໜ້າ.\nຕ້ອງການບັນທຶກ \"ເຂົ້າວຽກ\" ຕອນນີ້ແທ້ບໍ?", {okLabel:"ບັນທຶກເຂົ້າວຽກ", cancelLabel:"ຍົກເລີກ"});
+      if(!okLate) return;
+    }
     clockInBtn.disabled = true;
     clockInBtn.textContent = "ກຳລັງຫາຕຳແໜ່ງ...";
     let loc = await getLocationWithFallback();
@@ -39751,25 +39806,23 @@ function attachAttendanceEvents(){
       ? STATE.data.attendance.find(a=>a.adminName===me && !a.clockOut)
       : STATE.data.attendance.find(a=>a.adminName===me && a.date===todayStr() && !a.clockOut);
     if(!rec){ render(); return; }
-    const prevClockOut = rec.clockOut, prevLat = rec.clockOutLat, prevLng = rec.clockOutLng, prevAcc = rec.clockOutAccuracy;
     const now = new Date().toISOString();
     const accuracyRounded = loc.accuracy!=null ? Math.round(loc.accuracy) : null;
-    rec.clockOut = now;
-    rec.clockOutLat = loc.lat;
-    rec.clockOutLng = loc.lng;
-    rec.clockOutAccuracy = accuracyRounded;
+    // v9.15: keep a pending copy first, save, and only show "done" after the DB confirmed the row.
+    const pend = pendingClockOutLoad().filter(p=>p.id!==rec.id);
+    pend.push({id:rec.id, clockOut:now, lat:loc.lat, lng:loc.lng, acc:accuracyRounded});
+    pendingClockOutSave(pend);
+    let saveErr = null;
+    try{ saveErr = await dbClockOutVerified(rec.id, now, loc.lat, loc.lng, accuracyRounded); }catch(e){ saveErr = e; }
+    if(saveErr){
+      clockOutBtn.disabled = false;
+      clockOutBtn.textContent = "🔴 ເລີກວຽກ";
+      customAlert("⚠️ ຍັງບໍ່ໄດ້ບັນທຶກເລີກວຽກ! (" + (saveErr.message||saveErr) + ")\nກະລຸນາກວດອິນເຕີເນັດ ແລ້ວກົດ \"ເລີກວຽກ\" ອີກຄັ້ງ. ຢ່າປິດໜ້າຈົນກວ່າຈະເຫັນເຄື່ອງໝາຍ ✅.");
+      return;
+    }
+    pendingClockOutSave(pendingClockOutLoad().filter(p=>p.id!==rec.id));
+    rec.clockOut = now; rec.clockOutLat = loc.lat; rec.clockOutLng = loc.lng; rec.clockOutAccuracy = accuracyRounded;
     render();
-    dbClockOut(rec.id, now, loc.lat, loc.lng, accuracyRounded).then(error=>{
-      if(error){
-        rec.clockOut = prevClockOut; rec.clockOutLat = prevLat; rec.clockOutLng = prevLng; rec.clockOutAccuracy = prevAcc;
-        render();
-        customAlert("ບັນທຶກເລີກວຽກບໍ່ສຳເລັດ (ຖານຂໍ້ມູນປະຕິເສດ): " + (error.message||error));
-      }
-    }).catch(e=>{
-      rec.clockOut = prevClockOut; rec.clockOutLat = prevLat; rec.clockOutLng = prevLng; rec.clockOutAccuracy = prevAcc;
-      render();
-      customAlert("ບັນທຶກເລີກວຽກບໍ່ສຳເລັດ: " + (e?.message||e));
-    });
   });
 
   attachDatePresetFilter("attendance-date", "attendanceDateMode", "attendanceDateFrom", "attendanceDateTo");
