@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="lo">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ທົດລອງ Live Comments Stream</title>
+<style>
+  :root{--bg:#fff;--fg:#1c1e21;--mut:#65676b;--line:#dadde1;--ok:#0a7d33;--bad:#c62828;--acc:#1b74e8}
+  @media (prefers-color-scheme:dark){:root{--bg:#18191a;--fg:#e4e6eb;--mut:#b0b3b8;--line:#3a3b3c;--ok:#4cd07d;--bad:#ff6b6b;--acc:#6aa8ff}}
+  body{margin:0;padding:16px;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,"Noto Sans Lao",sans-serif;max-width:720px}
+  h1{font-size:20px;margin:0 0 8px}
+  label{display:block;margin:10px 0 2px;font-weight:600}
+  input{width:100%;box-sizing:border-box;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit}
+  button{margin:12px 8px 0 0;padding:9px 16px;border:0;border-radius:6px;background:var(--acc);color:#fff;font:inherit;cursor:pointer}
+  button.sec{background:transparent;color:var(--fg);border:1px solid var(--line)}
+  #st{margin:12px 0;font-weight:600}
+  #st.ok{color:var(--ok)} #st.bad{color:var(--bad)}
+  #stats{color:var(--mut);margin-bottom:8px}
+  ol{list-style:none;padding:0;margin:0}
+  li{padding:6px 0;border-top:1px solid var(--line);word-break:break-word}
+  li small{color:var(--mut);display:block}
+  .help{color:var(--mut);font-size:14px}
+</style>
+</head>
+<body>
+<h1>ທົດລອງດຶງຄອມເມັ້ນ Live ແບບທັນທີ</h1>
+<p class="help">ໃຊ້ທົດລອງວ່າ Facebook ສົ່ງຄອມເມັ້ນມາໄວປານໃດ (ບໍ່ບັນທຶກຫຍັງລົງລະບົບ).</p>
+
+<label for="vid">ເລກ Video ID ຂອງ Live</label>
+<input id="vid" placeholder="ເຊັ່ນ 1234567890123456" autocomplete="off">
+<label for="tok">Page Access Token</label>
+<input id="tok" type="password" placeholder="ວາງ token ຂອງເພຈ" autocomplete="off">
+<button id="go">ເລີ່ມ</button><button id="stop" class="sec">ຢຸດ</button>
+
+<div id="st">ຍັງບໍ່ເລີ່ມ</div>
+<div id="stats"></div>
+<ol id="list"></ol>
+
+<script>
+(function(){
+  var es=null, n=0, lagSum=0, lagMax=0, first=0;
+  var $=function(id){return document.getElementById(id)};
+  function setSt(t,c){var e=$("st");e.textContent=t;e.className=c||""}
+  function esc(s){return String(s==null?"":s)}
+  function stop(){ if(es){es.close();es=null} setSt("ຢຸດແລ້ວ") }
+  function start(){
+    stop();
+    var vid=$("vid").value.trim(), tok=$("tok").value.trim();
+    if(!vid||!tok){setSt("ໃສ່ Video ID ແລະ token ກ່ອນ","bad");return}
+    n=0;lagSum=0;lagMax=0;$("list").innerHTML="";$("stats").textContent="";
+    var url="https://streaming-graph.facebook.com/"+encodeURIComponent(vid)+"/live_comments?access_token="+encodeURIComponent(tok)+"&comment_rate=ten_per_second&fields=from{name,id},message,created_time";
+    setSt("ກຳລັງເຊື່ອມຕໍ່...");
+    es=new EventSource(url);
+    es.onopen=function(){setSt("ເຊື່ອມຕໍ່ໄດ້ແລ້ວ ✅ ລໍຄອມເມັ້ນ...","ok")};
+    es.onerror=function(){setSt("ເຊື່ອມຕໍ່ບໍ່ໄດ້ ຫຼືຖືກຕັດ ❌ (ກວດ token / Video ID / ສິດ). ລະບົບຈະລອງໃໝ່ເອງ","bad")};
+    es.onmessage=function(ev){
+      var d; try{d=JSON.parse(ev.data)}catch(e){return}
+      if(!d||(!d.message&&!d.id))return;
+      n++;
+      var created=d.created_time?Date.parse(d.created_time):NaN;
+      var lag=isNaN(created)?null:Math.max(0,(Date.now()-created)/1000);
+      if(lag!=null){lagSum+=lag;if(lag>lagMax)lagMax=lag}
+      var li=document.createElement("li");
+      var who=(d.from&&d.from.name)||"(ບໍ່ມີຊື່)";
+      li.textContent=who+": "+esc(d.message);
+      var sm=document.createElement("small");
+      sm.textContent=(lag!=null?"ຊ້າ "+lag.toFixed(1)+" ວິນາທີ · ":"")+new Date().toLocaleTimeString();
+      li.appendChild(sm);
+      $("list").insertBefore(li,$("list").firstChild);
+      $("stats").textContent="ໄດ້ "+n+" ຄອມເມັ້ນ · ຊ້າສະເລ່ຍ "+(lagSum/n).toFixed(1)+" ວິນາທີ · ຊ້າສູງສຸດ "+lagMax.toFixed(1)+" ວິນາທີ";
+    };
+  }
+  $("go").onclick=start; $("stop").onclick=stop;
+})();
+</script>
+</body>
+</html>
