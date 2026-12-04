@@ -527,3 +527,13 @@ Repo `souliya8470/sykhai-pos` (POS single-file SPA), POS v2.91 → v3.00. Market
 - Fix: removed the `created_at` filter in the cron command (via `cron.alter_job`) and in the edge function (v3 deployed). The 40-minute comment window still bounds the work.
 - Verified: the cream question was classified `ask_code`, hint "ຄຣີມ", no candidate codes (test session has bags only, no cream); `A77` classified chatter.
 - No `index.html` change, no version bump. The authoritative function copy is in Supabase.
+
+### v9.20 — own recorded voice for Live CF alerts (2026-12-04)
+- Why: Chrome has no Lao voice. Tar records short Lao clips himself; the app plays them back to back.
+- UI: Live CF setup page -> button "🎙️ ອັດສຽງຂອງຂ້ອຍ" opens a panel: 8 phrases (v_askcode, v_maybe, v_or, v_nocode, v_question, v_item, v_out, v_left), letter clips `c_<letter>` (only "A" plus any letter seen in the session's product codes; all current codes are A + number), digit clips `d_0..d_9` (numbers are read digit by digit). Record / play / re-record / delete, two test buttons.
+- DB (migrations live_voice_clips, live_voice_clips_trim): table `live_voice_clips(key, mime, audio_b64, duration_ms, trim_start_ms, trim_end_ms, updated_at)`, RLS on, anon/authenticated SELECT only; writes only through RPC `live_voice_save` / `live_voice_delete` (security definer, key regex + size cap 700k chars base64).
+- Loaded once per page load when sound is on or the panel is opened (no polling; failure not retried in a loop). Playback = WebAudio buffers scheduled back to back with the stored trim offsets.
+- Fallback: if any needed clip is missing, old behaviour (beep + browser voice / on-screen text).
+- Limitation: product names and free-text questions are not read (only "look at the screen" clips). Possible later add-on: Gemini TTS (supports Lao per Google docs, not tested).
+- Tested with node vm stubs (key composition, fallback, trim math, save RPC args, panel rows). NOT yet tested with a real microphone in Chrome.
+- Note: anyone holding the anon key could overwrite clips via the RPC (low impact, same open model as the other live tables).

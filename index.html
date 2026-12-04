@@ -994,7 +994,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.19"; // v9.19 FIX (Tar 2026-12-04, "ເປັນຫຍັງການດຶງຂໍ້ຄວາມແບບ real time ຄືຍັງບໍ່ມີ"): the first real Facebook test showed the webhook now files a comment about 3 s after it is written (edge fb-live-webhook v5 reads the text from Graph because Meta sends it without text), but the Live CF screen stayed on the old 4 comments. Causes + fixes: (1) the 8 s auto-refresh treated a focused closed <select> (the Live picker) as "typing" and froze; now only INPUT/TEXTAREA count. (2) a hidden browser tab pauses the timer; now a visibilitychange handler refreshes the moment the tab is shown again. (3) Supabase Realtime now also pushes live_comments and live_comment_ai INSERTs (DB: both tables added to publication supabase_realtime) and is ON by default for an open Live (the "ອັບເດດສົດ" button in the setup view still turns it off, L.rtOff); a push reloads the data after 600 ms and never wipes a text box being typed in (L.dirty redraws later). No other behaviour change.
+const APP_VERSION = "9.20"; // v9.20 NEW (Tar 2026-12-04, "ຖ້າຂ້ອຍອັດສຽງຂອງຂ້ອຍເອງ ແລ້ວໃຫ້ລະບົບເປີດສຽງທີ່ອັດໄວ້" / "ເຮັດເລີຍ"): Chrome has no Lao voice, so the Live CF alerts and AI customer questions can now be spoken in Tar's OWN recorded voice. New 🎙️ button "ອັດສຽງຂອງຂ້ອຍ" on the Live CF setup page opens a panel with a script of short lines to read (8 phrases, the code letter A, digits 0-9) with record / play / re-record / delete per line. Clips are recorded with MediaRecorder (opus), silence at both ends is detected and stored as trim offsets, and they are saved in the new table live_voice_clips through RPC live_voice_save / live_voice_delete (read-only for anon/authenticated, RLS on). They are loaded once per page load (no polling, a few KB each). When sound is on, a new AI question or a sold-out / low-stock alert plays the clips back to back with WebAudio (e.g. "ມີລູກຄ້າຖາມຫາລະຫັດສິນຄ້າ" + "ອາດແມ່ນ" + A + 4); if any needed clip is missing it falls back to the old beep + browser voice. Two test buttons in the panel play a sample sentence. No other behaviour changed.
+// (previous text of this slot, kept) const APP_VERSION = "9.19"; // v9.19 FIX (Tar 2026-12-04, "ເປັນຫຍັງການດຶງຂໍ້ຄວາມແບບ real time ຄືຍັງບໍ່ມີ"): the first real Facebook test showed the webhook now files a comment about 3 s after it is written (edge fb-live-webhook v5 reads the text from Graph because Meta sends it without text), but the Live CF screen stayed on the old 4 comments. Causes + fixes: (1) the 8 s auto-refresh treated a focused closed <select> (the Live picker) as "typing" and froze; now only INPUT/TEXTAREA count. (2) a hidden browser tab pauses the timer; now a visibilitychange handler refreshes the moment the tab is shown again. (3) Supabase Realtime now also pushes live_comments and live_comment_ai INSERTs (DB: both tables added to publication supabase_realtime) and is ON by default for an open Live (the "ອັບເດດສົດ" button in the setup view still turns it off, L.rtOff); a push reloads the data after 600 ms and never wipes a text box being typed in (L.dirty redraws later). No other behaviour change.
 // (previous text of this slot, kept) const APP_VERSION = "9.18"; // v9.18 CHANGE (Tar 2026-12-04, "ຢາກໃຫ້ແຍກຄົນລະໜ້າ ຕັ້ງຄ່າສິນຄ້າ/ລະຫັດ ກັບໜ້າຕິດຕາມຍອດເງິນ/ລູກຄ້າ CF"): the 🔴 Live CF page is split into two views with a switch at the top: ⚙️ ຕັ້ງຄ່າ Live (session picker, Page/Video ID, hold minutes, product list + codes, current product, webhook check, auto-send, end Live) and 📺 ຕິດຕາມ Live (session picker with Video ID status, sold-out/low alerts, sales/pieces/customers tiles, AI customer questions + sound toggle, product table, live comment feed, then the slip/order tabs). The chosen view is remembered per device in localStorage (lcf_view, try/catch). The monitor is always open (the old hide/show button is gone). Alerts, sound and AI read-aloud still run on every view because they ride on loadLiveCfSessionData. Display/structure only: no new queries, no polling change, no SQL/edge change.
 // (previous text of this slot, kept) const APP_VERSION = "9.17"; // v9.17 NEW (Tar 2026-12-04, "ແກ້ທັງເຟສ 1 ແລະເຟສ 2"): Live CF page. (1) PHASE 1 sold-out sound: when a product of the Live goes from available to 0 left (left = stock - reserved_all, same number as the product table) the page shows a red banner + toast, plays a beep and speaks "ສິນຄ້າ A1 ໝົດແລ້ວ" (Lao voice if the browser has one, otherwise English "A1 sold out"); same with amber "low" alert when it drops to 3 or fewer. Compared against the previous load of the same session (first load = baseline only, no alert). Browsers block sound until a click, so the card has a "🔊 ເປີດສຽງ" button (choice remembered per device in localStorage, try/catch). With sound on, the 8 s auto refresh keeps running in a hidden tab / while typing (it loads but does not re-render when typing), so alerts are not missed. (2) PHASE 2 customer questions: new card "🎧 ຄຳຖາມລູກຄ້າ (AI)" in the live monitor. Edge function cf-comment-ai (pg_cron every 15 s, only when there are unprocessed chat comments) classifies the non-order comments with Claude (haiku tool_use): ask_code = "which product/code was that cream?" (customer missed the CF), question = other non-price question, price = only price (stored, not shown), chatter. For ask_code the AI picks up to 3 codes among products already shown in this Live (new log table live_product_log filled by DB trigger trg_live_log_current_product whenever current_product_id changes, plus products with orders, plus the current one). Results are in table live_comment_ai (anon can SELECT and UPDATE dismissed_at only). The Lao sentence is a fixed template built in the edge function (the model never writes Lao). The card lists each question with buttons "➕ ຈອງ A10 ໃຫ້ລູກຄ້າ" (reuses cf_assign_comment: books the item for that customer without waiting for a new CF comment) and "✓ ອ່ານແລ້ວ" (sets dismissed_at). NEW questions that arrive after the page was opened are read aloud once per device (max 3 per refresh); the backlog on first load is only listed. A Lao voice exists only in some browsers (Microsoft Edge has online Lao neural voices); without it you get a beep + the on-screen card. (3) Live feed empty-state text no longer says only CF comments are kept (webhook v2 / pancake poll v5 store all comments). One extra light query joins the existing 8 s Live CF refresh (live_comment_ai, optional, error ignored); no new timers. Not tested in a real browser with a real live (headless mock test only).
 // (previous text of this slot, kept) const APP_VERSION = "9.16"; // v9.16 NEW (Tar 2026-12-03, Kaiymuan-style live monitor): on the 🔴 Live CF page a new "📺 ໜ້າຈໍຕິດຕາມ Live" block (under the session card, can be hidden) shows (1) three big tiles: sales total (kip, active orders), pieces sold (reserved + handed-off items) and number of customers who CF'd; (2) a product table from cf_session_products: code, name, price, stock, sold, buyers, left, red = sold out, amber = 3 or fewer left, blue border = current product; (3) a feed of the latest comments the webhook/poll stored for this live (cf_ok / cf_no_product; the webhook stores only comments that parse as CF, so plain chatter is not listed). One extra light query (last 60 comments, 9 columns, no `raw`) joins the existing 8 s Live CF auto-refresh; no new timers. Nothing is written to the DB. Not loaded in a real browser with a live session (tested with mock data in headless Chromium).
@@ -1676,7 +1677,8 @@ const APP_VERSION = "9.19"; // v9.19 FIX (Tar 2026-12-04, "ເປັນຫຍັ
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.18"; // (v9.18 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.19"; // (v9.19 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.18"; // (v9.18 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.17"; // (v9.17 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.16"; // (v9.16 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.15"; // (v9.15 text kept in the history comment lines of APP_VERSION above)
@@ -1814,7 +1816,8 @@ const APP_VERSION_PREV = "9.18"; // (v9.18 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.17"; // (v9.17 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.18"; // (v9.18 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.17"; // (v9.17 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.16"; // (v9.16 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.15"; // (v9.15 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.14"; // (v9.14 text kept in the history comment lines above)
@@ -13488,6 +13491,7 @@ async function loadLiveCfSessionData(silent){
     L.feed = fRes.error ? (L.feed||[]) : (fRes.data||[]); // feed is optional: never block the page if it fails
     L.ai = aRes.error ? (L.ai||[]) : (aRes.data||[]);
     try{ lcfCheckAlerts(); lcfSpeakNewAi(); }catch(e2){ console.error("lcf alerts failed:", e2); }
+    if(lcfSoundEnabled() && !lcfVoice.loaded) lcfVoiceLoad(); // v9.20: own recorded voice, loaded once per page load
     if(s.current_product_id){
       if(!L.currentProduct || L.currentProduct.id!==s.current_product_id){
         const {data} = await sb.from("pos_products").select("id,name,barcode,price_1,online_price_kip,stock_qty").eq("id", s.current_product_id).maybeSingle();
@@ -13685,6 +13689,7 @@ function renderLcfSession(s){
         ${s.status!=="ended" ? `<button class="btn btn-sm btn-outline" id="lcf-find-video">🔍 ຫາ Live ຈາກເພຈ</button>` : ""}
         ${s.fb_video_id ? `<button class="btn btn-sm btn-outline" id="lcf-backfill">📥 ດຶງຄອມເມັ້ນຍ້ອນຫຼັງ</button>` : ""}
         <button class="btn btn-sm btn-outline" id="lcf-webhook-check">🔌 ກວດ Webhook</button>
+        <button class="btn btn-sm ${lcfVoice.open?"":"btn-outline"}" id="lcf-voice-open">🎙️ ອັດສຽງຂອງຂ້ອຍ</button>
         <button class="btn btn-sm btn-outline" id="lcf-autosend">${s.auto_send_payment===false?"⚪ 🤖 ສົ່ງຍອດອັດຕະໂນມັດ: ປິດ (ກົດເປີດ)":"🟢 🤖 ສົ່ງຍອດອັດຕະໂນມັດ: ເປີດ (ກົດປິດ)"}</button>
         <button class="btn btn-sm btn-outline" id="lcf-realtime">${L.realtime?"🟢 ອັບເດດສົດ: ເປີດ (ກົດປິດ)":"⚪ ເປີດອັບເດດສົດ"}</button>
         ${s.status!=="ended" ? `<button class="btn btn-sm btn-outline" id="lcf-end" style="color:var(--danger); border-color:var(--danger);">⏹️ ຈົບ Live</button>` : ""}
@@ -13700,6 +13705,7 @@ function renderLcfSession(s){
         <span class="small-muted">ຫຼືວາງລິ້ງ Live / Video ID ເອງ:</span><input type="text" id="lcf-video-manual" placeholder="https://www.facebook.com/.../videos/123..." style="max-width:320px; flex:1;">
         <button class="btn btn-sm btn-outline" id="lcf-video-manual-save">ເຊື່ອມ</button></div>` : ""}
       ${L.webhookInfo ? `<div class="small-muted" style="margin-top:8px;">${L.webhookInfo}</div>` : ""}
+      ${lcfVoice.open ? renderLcfVoicePanel() : ""}
     </div>
   `;
 }
@@ -13755,6 +13761,229 @@ function lcfSay(laoText, enText){
 }
 try{ if(window.speechSynthesis) speechSynthesis.addEventListener("voiceschanged", ()=>{ if(STATE && STATE.page==="liveCf") render(); }); }catch(e){}
 
+/* ---------- v9.20: Tar's own recorded voice ----------
+   Tar records short Lao clips once (🎙️ panel on the setup page). The clips live in table live_voice_clips (base64 opus, a few KB each,
+   written only through RPC live_voice_save / live_voice_delete) and are loaded ONCE per page load (no polling). Alerts and AI questions are
+   spoken by playing the clips one after the other with WebAudio (silence trimmed at record time). If a needed clip is missing, the old
+   behaviour (beep + browser voice) is used instead. */
+const LCF_VOICE_PHRASES = [
+  {key:"v_askcode",  text:"ມີລູກຄ້າຖາມຫາລະຫັດສິນຄ້າ",            when:"ເມື່ອ AI ຮູ້ວ່າລູກຄ້າຖາມຫາລະຫັດ (ແລ້ວຈະຕໍ່ດ້ວຍ \"ອາດແມ່ນ\" + ລະຫັດ)"},
+  {key:"v_maybe",    text:"ອາດແມ່ນ",                           when:"ກ່ອນອ່ານລະຫັດທີ່ AI ເດົາ"},
+  {key:"v_or",       text:"ຫຼື",                               when:"ລະຫວ່າງສອງລະຫັດ ເຊັ່ນ A4 ຫຼື A2"},
+  {key:"v_nocode",   text:"ມີລູກຄ້າຖາມຫາສິນຄ້າ ເບິ່ງໃນໜ້າຈໍ",     when:"ເມື່ອ AI ຫາລະຫັດບໍ່ເຫັນ"},
+  {key:"v_question", text:"ມີຄຳຖາມຈາກລູກຄ້າ ເບິ່ງໃນໜ້າຈໍ",        when:"ຄຳຖາມອື່ນໆ (ບໍ່ແມ່ນເລື່ອງລະຫັດ)"},
+  {key:"v_item",     text:"ສິນຄ້າ",                            when:"ນຳໜ້າລະຫັດ ເມື່ອແຈ້ງສິນຄ້າໝົດ / ເຫຼືອໜ້ອຍ"},
+  {key:"v_out",      text:"ໝົດແລ້ວ",                           when:"ຫຼັງລະຫັດ ເມື່ອສິນຄ້າໝົດ (ເຊັ່ນ ສິນຄ້າ A5 ໝົດແລ້ວ)"},
+  {key:"v_left",     text:"ເຫຼືອ",                             when:"ກ່ອນເລກ ເມື່ອສິນຄ້າເຫຼືອໜ້ອຍ (ເຊັ່ນ ສິນຄ້າ A5 ເຫຼືອ ສາມ)"}
+];
+const LCF_DIGITS = [["0","ສູນ"],["1","ໜຶ່ງ"],["2","ສອງ"],["3","ສາມ"],["4","ສີ່"],["5","ຫ້າ"],["6","ຫົກ"],["7","ເຈັດ"],["8","ແປດ"],["9","ເກົ້າ"]];
+const LCF_LETTER_HINT = {a:"ເອ", b:"ບີ", c:"ຊີ", d:"ດີ", e:"ອີ", f:"ເອັຟ"};
+const lcfVoice = {clips:{}, loaded:false, loading:false, rec:null, recKey:"", busy:"", open:false, endAt:0};
+
+function lcfCtx(){
+  const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return null;
+  lcfAudioCtx = lcfAudioCtx || new AC();
+  return lcfAudioCtx;
+}
+function lcfB64ToBuf(b64){ const bin = atob(b64); const u = new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i] = bin.charCodeAt(i); return u.buffer; }
+function lcfBlobToB64(blob){
+  return new Promise((res,rej)=>{ const fr = new FileReader(); fr.onload = ()=>{ const s = String(fr.result||""); res(s.slice(s.indexOf(",")+1)); }; fr.onerror = ()=>rej(fr.error||new Error("read failed")); fr.readAsDataURL(blob); });
+}
+function lcfDecode(ab){
+  const ctx = lcfCtx();
+  return new Promise((res,rej)=>{ try{ if(!ctx) throw new Error("no audio"); const p = ctx.decodeAudioData(ab, res, rej); if(p && p.catch) p.catch(rej); }catch(e){ rej(e); } });
+}
+async function lcfVoiceDecodeAll(){
+  for(const k of Object.keys(lcfVoice.clips)){
+    const c = lcfVoice.clips[k]; if(c.buf) continue;
+    try{ c.buf = await lcfDecode(lcfB64ToBuf(c.b64)); }catch(e){ c.buf = null; }
+  }
+}
+// Loads all clips once per page load (a few KB each). A failure is not retried in a loop.
+async function lcfVoiceLoad(){
+  if(lcfVoice.loading || lcfVoice.loaded) return;
+  lcfVoice.loading = true;
+  try{
+    const {data, error} = await sb.from("live_voice_clips").select("key,mime,audio_b64,duration_ms,trim_start_ms,trim_end_ms");
+    if(error) throw error;
+    const m = {};
+    (data||[]).forEach(r=>{ m[r.key] = {mime:r.mime, b64:r.audio_b64, dur:r.duration_ms, ts:r.trim_start_ms||0, te:r.trim_end_ms, buf:null}; });
+    lcfVoice.clips = m;
+    await lcfVoiceDecodeAll();
+  }catch(e){ console.error("lcf voice load failed:", e); }
+  lcfVoice.loaded = true; lcfVoice.loading = false;
+  try{
+    const a = document.activeElement;
+    if(STATE && STATE.page==="liveCf" && !(a && /^(INPUT|TEXTAREA)$/.test(a.tagName))) render();
+  }catch(e){}
+}
+function lcfVoiceHave(keys){ return !!keys && keys.length>0 && keys.every(k=>lcfVoice.clips[k] && lcfVoice.clips[k].buf); }
+// Plays the clips of `keys` one after the other. Returns false when a clip is missing (caller then falls back to beep / browser voice).
+function lcfVoicePlay(keys, delaySec, force){
+  if((!force && !lcfSoundEnabled()) || !lcfVoiceHave(keys)) return false;
+  try{
+    const ctx = lcfCtx(); if(!ctx) return false;
+    if(ctx.state==="suspended") ctx.resume();
+    const now = ctx.currentTime;
+    let t = Math.max(now + (delaySec||0), lcfVoice.endAt + 0.35);
+    if(t - now > 14) return true; // too much backlog: drop it (the card is still on screen)
+    keys.forEach(k=>{
+      const c = lcfVoice.clips[k], b = c.buf;
+      const off = Math.min((c.ts||0)/1000, Math.max(b.duration-0.05, 0));
+      const endS = c.te ? Math.min(c.te/1000, b.duration) : b.duration;
+      const dur = Math.max(endS - off, 0.05);
+      const src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination);
+      src.start(t, off, dur);
+      t += dur + 0.04;
+    });
+    lcfVoice.endAt = t;
+    return true;
+  }catch(e){ console.error("lcf voice play failed:", e); return false; }
+}
+// "A12" -> ["c_a","d_1","d_2"]; null when a character has no clip type
+function lcfCodeKeys(code){
+  const out = [];
+  for(const ch of String(code||"").toUpperCase()){
+    if(/[A-Z]/.test(ch)) out.push("c_"+ch.toLowerCase());
+    else if(/[0-9]/.test(ch)) out.push("d_"+ch);
+    else return null;
+  }
+  return out.length ? out : null;
+}
+function lcfVoiceKeysForAi(a){
+  if(a.kind==="question") return ["v_question"];
+  if(a.kind!=="ask_code") return null;
+  const codes = (Array.isArray(a.candidates)?a.candidates:[]).slice(0,2).map(k=>lcfCodeKeys(k.code));
+  if(!codes.length || codes.some(c=>!c)) return codes.length ? null : ["v_nocode"];
+  let keys = ["v_askcode","v_maybe",...codes[0]];
+  if(codes[1]) keys = keys.concat(["v_or"], codes[1]);
+  return keys;
+}
+function lcfVoiceKeysForStock(kind, code, left){
+  const ck = lcfCodeKeys(code); if(!ck) return null;
+  if(kind==="out") return ["v_item",...ck,"v_out"];
+  const dk = String(left).split("").map(ch=>"d_"+ch);
+  return /^[0-9]+$/.test(String(left)) ? ["v_item",...ck,"v_left",...dk] : null;
+}
+function lcfVoiceOrSay(keys, delaySec, laoText, enText){
+  if(lcfVoicePlay(keys, delaySec)) return;
+  lcfSay(laoText, enText);
+}
+function lcfVoiceLetters(){
+  const set = new Set(["a"]);
+  ((lcf().lsp)||[]).forEach(r=>{ const m = String(r.code||"").toUpperCase().match(/[A-Z]/g); (m||[]).forEach(ch=>set.add(ch.toLowerCase())); });
+  return [...set].sort();
+}
+function lcfVoiceRows(){
+  const rows = [];
+  LCF_VOICE_PHRASES.forEach(p=>rows.push({group:"p", key:p.key, big:p.text, hint:p.when}));
+  lcfVoiceLetters().forEach(ch=>rows.push({group:"l", key:"c_"+ch, big:ch.toUpperCase(), hint:"ຕົວອັກສອນໃນລະຫັດ"+(LCF_LETTER_HINT[ch]?" — ອ່ານວ່າ \""+LCF_LETTER_HINT[ch]+"\"":"")}));
+  LCF_DIGITS.forEach(([d,w])=>rows.push({group:"d", key:"d_"+d, big:d, hint:"ເລກ — ອ່ານວ່າ \""+w+"\""}));
+  return rows;
+}
+function renderLcfVoicePanel(){
+  const V = lcfVoice;
+  const rows = lcfVoiceRows();
+  const done = rows.filter(r=>V.clips[r.key]).length;
+  const recording = !!V.rec;
+  const titles = {p:"1) ປະໂຫຍກ", l:"2) ຕົວອັກສອນ", d:"3) ເລກ (ອ່ານເລກລະຕົວ ເຊັ່ນ 825 = ແປດ ສອງ ຫ້າ)"};
+  let lastGroup = "";
+  const body = rows.map(r=>{
+    const head = r.group!==lastGroup ? `<div style="margin:12px 0 4px; font-weight:700;">${titles[r.group]}</div>` : "";
+    lastGroup = r.group;
+    const has = !!V.clips[r.key];
+    const isRec = recording && V.recKey===r.key;
+    const isBusy = V.busy===r.key;
+    return head + `<div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:8px 0; border-bottom:1px solid var(--border,#eee);">
+      <div style="flex:1; min-width:220px;">
+        <div style="font-size:20px; font-weight:700;">${esc(r.big)}</div>
+        <div class="small-muted">${esc(r.hint)}</div>
+      </div>
+      <div style="width:28px; text-align:center;">${isBusy?"⏳":(has?"✅":"⚪")}</div>
+      <button class="btn btn-sm ${isRec?"":"btn-outline"}" data-vc-rec="${esc(r.key)}" ${(recording&&!isRec)||isBusy?"disabled":""} style="${isRec?"background:#c62828; border-color:#c62828; color:#fff;":""}">${isRec?"⏹️ ຢຸດ":(has?"🎙️ ອັດໃໝ່":"🎙️ ອັດ")}</button>
+      <button class="btn btn-sm btn-outline" data-vc-play="${esc(r.key)}" ${has&&!recording?"":"disabled"}>▶️ ຟັງ</button>
+      <button class="btn btn-sm btn-outline" data-vc-del="${esc(r.key)}" ${has&&!recording?"":"disabled"}>🗑️</button>
+    </div>`;
+  }).join("");
+  return `<div style="margin-top:12px; padding:12px; border:1px solid var(--border,#ddd); border-radius:10px;">
+    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;">
+      <b>🎙️ ສຽງຂອງຂ້ອຍ <span class="small-muted">(ອັດແລ້ວ ${fmt(done)} / ${fmt(rows.length)})</span></b>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn btn-sm btn-outline" id="lcf-voice-test1">▶️ ທົດລອງ: ລູກຄ້າຖາມຫາ A4 ຫຼື A2</button>
+        <button class="btn btn-sm btn-outline" id="lcf-voice-test2">▶️ ທົດລອງ: ສິນຄ້າ A5 ໝົດແລ້ວ</button>
+      </div>
+    </div>
+    <div class="small-muted" style="margin:6px 0;">ວິທີໃຊ້: ກົດ 🎙️ ອັດ → ອ່ານຂໍ້ຄວາມຕົວໃຫຍ່ → ກົດ ⏹️ ຢຸດ (ຫຼືລໍຖ້າ 9 ວິນາທີ ມັນຢຸດເອງ). ກົດ ▶️ ຟັງ ເພື່ອກວດ. ອ່ານສັ້ນໆ ຊັດໆ ບໍ່ຕ້ອງລໍຖ້າກ່ອນເວົ້າ — ລະບົບຕັດຊ່ວງງຽບອອກໃຫ້. ຄລິບທີ່ຍັງບໍ່ໄດ້ອັດ ລະບົບຈະໃຊ້ສຽງ beep ແທນ. ຕ້ອງເປີດ 🔊 ສຽງ ໃນໜ້າຕິດຕາມ Live ດ້ວຍ.</div>
+    ${V.loaded ? body : `<div class="small-muted">ກຳລັງໂຫຼດ…</div>`}
+  </div>`;
+}
+async function lcfVoiceRecToggle(key){
+  const V = lcfVoice;
+  if(V.rec){ try{ V.rec.stop(); }catch(e){} return; }
+  if(!navigator.mediaDevices || !window.MediaRecorder){ showToast("⚠️ browser ນີ້ອັດສຽງບໍ່ໄດ້ — ໃຊ້ Chrome ຫຼື Edge", "error"); return; }
+  let stream;
+  try{ stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true}}); }
+  catch(e){ showToast("⚠️ ບໍ່ໄດ້ຮັບອະນຸຍາດໃຊ້ໄມໂຄຣໂຟນ — ກົດຮູບກະແຈຢູ່ແຖບທີ່ຢູ່ ແລ້ວອະນຸຍາດໄມໂຄຣໂຟນ", "error"); return; }
+  const types = ["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus"];
+  const mt = types.find(t=>MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || "";
+  const chunks = [];
+  let rec;
+  try{ rec = mt ? new MediaRecorder(stream, {mimeType:mt}) : new MediaRecorder(stream); }
+  catch(e){ try{ stream.getTracks().forEach(t=>t.stop()); }catch(e2){} showToast("⚠️ ເລີ່ມອັດສຽງບໍ່ໄດ້", "error"); return; }
+  V.rec = rec; V.recKey = key;
+  const autoStop = setTimeout(()=>{ try{ if(rec.state==="recording") rec.stop(); }catch(e){} }, 9000);
+  rec.ondataavailable = e=>{ if(e.data && e.data.size) chunks.push(e.data); };
+  rec.onstop = async ()=>{
+    clearTimeout(autoStop);
+    try{ stream.getTracks().forEach(t=>t.stop()); }catch(e){}
+    V.rec = null; V.recKey = "";
+    await lcfVoiceSave(key, new Blob(chunks, {type: rec.mimeType || mt || "audio/webm"}));
+  };
+  rec.start();
+  render();
+}
+async function lcfVoiceSave(key, blob){
+  const V = lcfVoice;
+  V.busy = key; render();
+  try{
+    const ab = await blob.arrayBuffer();
+    let buf = null;
+    try{ buf = await lcfDecode(ab.slice(0)); }catch(e){}
+    if(!buf) throw new Error("browser ນີ້ຖອດສຽງທີ່ອັດບໍ່ໄດ້ — ລອງໃຊ້ Chrome");
+    const d = buf.getChannelData(0);
+    let peak = 0; for(let i=0;i<d.length;i+=8){ const v = Math.abs(d[i]); if(v>peak) peak = v; }
+    if(peak < 0.01) throw new Error("ບໍ່ໄດ້ຍິນສຽງ — ລອງອັດໃໝ່ ເວົ້າໃກ້ໄມຄ໌ຂຶ້ນ");
+    const th = Math.max(peak*0.08, 0.008);
+    let i0 = 0; while(i0<d.length && Math.abs(d[i0])<th) i0++;
+    let i1 = d.length-1; while(i1>i0 && Math.abs(d[i1])<th) i1--;
+    const dur = Math.round(buf.duration*1000);
+    const ts = Math.max(Math.round(i0/buf.sampleRate*1000)-60, 0);
+    const te = Math.min(Math.round(i1/buf.sampleRate*1000)+140, dur);
+    const mime = String(blob.type||"audio/webm").split(";")[0];
+    const b64 = await lcfBlobToB64(blob);
+    const {error} = await sb.rpc("live_voice_save", {p_key:key, p_mime:mime, p_b64:b64, p_duration_ms:dur, p_trim_start_ms:ts, p_trim_end_ms:te});
+    if(error) throw error;
+    V.clips[key] = {mime, b64, dur, ts, te, buf};
+    showToast("✅ ບັນທຶກສຽງແລ້ວ");
+  }catch(e){ showToast("⚠️ "+(e && e.message && !e.code ? e.message : lcfErr(e)), "error"); }
+  V.busy = ""; render();
+}
+async function lcfVoiceDelete(key){
+  if(!await customConfirm("ລຶບສຽງທີ່ອັດໄວ້ອັນນີ້?", {danger:true})) return;
+  try{
+    const {error} = await sb.rpc("live_voice_delete", {p_key:key});
+    if(error) throw error;
+    delete lcfVoice.clips[key];
+    showToast("🗑️ ລຶບແລ້ວ");
+  }catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
+  render();
+}
+function lcfVoiceTest(keys){
+  const miss = keys.filter(k=>!(lcfVoice.clips[k] && lcfVoice.clips[k].buf));
+  if(miss.length){ showToast("ຍັງຂາດຄລິບ: "+[...new Set(miss)].map(k=>k.replace(/^c_/,"").replace(/^d_/,"").replace(/^v_/,"")).join(", "), "error"); return; }
+  lcfVoicePlay(keys, 0, true);
+}
+
 // Sold-out / low-stock alert: compares "left" (stock - reserved_all, same as the product table) with the previous load.
 function lcfCheckAlerts(){
   const L = lcf();
@@ -13777,10 +14006,10 @@ function lcfCheckAlerts(){
     if(L.alerts.length>10) L.alerts.length = 10;
     if(kind==="out"){
       showToast("⛔ "+r.code+" ໝົດແລ້ວ — "+r.name, "error");
-      lcfBeep("out"); lcfSay("ສິນຄ້າ "+r.code+" ໝົດແລ້ວ", r.code+" sold out");
+      lcfBeep("out"); lcfVoiceOrSay(lcfVoiceKeysForStock("out", r.code), .75, "ສິນຄ້າ "+r.code+" ໝົດແລ້ວ", r.code+" sold out");
     } else {
       showToast("⚠️ "+r.code+" ເຫຼືອ "+now+" ອັນ");
-      lcfBeep("low"); lcfSay(r.code+" ເຫຼືອ "+now+" ອັນ", r.code+", "+now+" left");
+      lcfBeep("low"); lcfVoiceOrSay(lcfVoiceKeysForStock("low", r.code, now), .45, r.code+" ເຫຼືອ "+now+" ອັນ", r.code+", "+now+" left");
     }
   });
   L.prevLeft = cur;
@@ -13795,7 +14024,7 @@ function lcfSpeakNewAi(){
   const s = lcfSession(); if(!s || s.status==="ended") return;
   fresh.slice(0,3).forEach(a=>{
     lcfBeep("ask");
-    if(a.speak_text) lcfSay(a.speak_text, null);
+    if(!lcfVoicePlay(lcfVoiceKeysForAi(a), .45) && a.speak_text) lcfSay(a.speak_text, null);
   });
 }
 function renderLcfAlerts(){
@@ -13809,8 +14038,9 @@ function renderLcfAi(s){
   const ended = s.status==="ended";
   const on = lcfSoundEnabled();
   const v = lcfLaoVoice();
+  const vcN = Object.keys(lcfVoice.clips).length;
   const note = on
-    ? (v ? "ສຽງອ່ານ: "+esc(v.name) : "⚠️ ບໍ່ພົບສຽງລາວໃນ browser ນີ້ — ແນະນຳໃຫ້ເປີດໜ້ານີ້ໃນ Microsoft Edge. ຕອນນີ້ມີສຽງ beep ແລະຂໍ້ຄວາມໃນໜ້າຈໍ")
+    ? (vcN ? "🎙️ ສຽງອ່ານ: ສຽງທີ່ເຈົ້າອັດໄວ້ ("+fmt(vcN)+" ຄລິບ). ຖ້າຄລິບບໍ່ຄົບ ລະບົບຈະໃຊ້ສຽງ beep + ຂໍ້ຄວາມໃນໜ້າຈໍແທນ" : v ? "ສຽງອ່ານ: "+esc(v.name) : "⚠️ ບໍ່ພົບສຽງລາວໃນ browser ນີ້ — ແນະນຳໃຫ້ເປີດໜ້ານີ້ໃນ Microsoft Edge. ຕອນນີ້ມີສຽງ beep ແລະຂໍ້ຄວາມໃນໜ້າຈໍ")
     : "ກົດປຸ່ມເພື່ອເປີດສຽງແຈ້ງເຕືອນ (ສິນຄ້າໝົດ / ຄຳຖາມລູກຄ້າ)";
   const items = L.ai||[];
   const cards = items.length ? items.map(a=>{
@@ -14491,9 +14721,16 @@ function attachLiveCfEvents(){
   on("lcf-dash-toggle", ()=>{ L.dashOpen = !L.dashOpen; render(); });
   on("lcf-view-setup", ()=>{ L.view = "setup"; lcfSetViewPref("setup"); render(); });
   on("lcf-view-monitor", ()=>{ L.view = "monitor"; lcfSetViewPref("monitor"); render(); });
+  on("lcf-voice-open", ()=>{ lcfVoice.open = !lcfVoice.open; if(lcfVoice.open) lcfVoiceLoad(); render(); });
+  on("lcf-voice-test1", ()=>lcfVoiceTest(["v_askcode","v_maybe","c_a","d_4","v_or","c_a","d_2"]));
+  on("lcf-voice-test2", ()=>lcfVoiceTest(["v_item","c_a","d_5","v_out"]));
+  document.querySelectorAll("[data-vc-rec]").forEach(el=>el.addEventListener("click", ()=>lcfVoiceRecToggle(el.getAttribute("data-vc-rec"))));
+  document.querySelectorAll("[data-vc-play]").forEach(el=>el.addEventListener("click", ()=>lcfVoiceTest([el.getAttribute("data-vc-play")])));
+  document.querySelectorAll("[data-vc-del]").forEach(el=>el.addEventListener("click", ()=>lcfVoiceDelete(el.getAttribute("data-vc-del"))));
   on("lcf-sound-toggle", ()=>{
     const next = !lcfSoundEnabled();
     lcfSetSoundPref(next);
+    if(next) lcfVoiceLoad();
     if(next){ lcfBeep("ask"); lcfSay("ທົດລອງສຽງ ເປີດສຽງແລ້ວ", "Sound on"); showToast("🔊 ເປີດສຽງແລ້ວ"); }
     else { try{ speechSynthesis.cancel(); }catch(e){} lcfSpeakQueue.length = 0; lcfSpeaking = false; showToast("🔇 ປິດສຽງແລ້ວ"); }
     render();
