@@ -994,7 +994,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.16"; // v9.16 NEW (Tar 2026-12-03, Kaiymuan-style live monitor): on the 🔴 Live CF page a new "📺 ໜ້າຈໍຕິດຕາມ Live" block (under the session card, can be hidden) shows (1) three big tiles: sales total (kip, active orders), pieces sold (reserved + handed-off items) and number of customers who CF'd; (2) a product table from cf_session_products: code, name, price, stock, sold, buyers, left, red = sold out, amber = 3 or fewer left, blue border = current product; (3) a feed of the latest comments the webhook/poll stored for this live (cf_ok / cf_no_product; the webhook stores only comments that parse as CF, so plain chatter is not listed). One extra light query (last 60 comments, 9 columns, no `raw`) joins the existing 8 s Live CF auto-refresh; no new timers. Nothing is written to the DB. Not loaded in a real browser with a live session (tested with mock data in headless Chromium).
+const APP_VERSION = "9.17"; // v9.17 NEW (Tar 2026-12-04, "ແກ້ທັງເຟສ 1 ແລະເຟສ 2"): Live CF page. (1) PHASE 1 sold-out sound: when a product of the Live goes from available to 0 left (left = stock - reserved_all, same number as the product table) the page shows a red banner + toast, plays a beep and speaks "ສິນຄ້າ A1 ໝົດແລ້ວ" (Lao voice if the browser has one, otherwise English "A1 sold out"); same with amber "low" alert when it drops to 3 or fewer. Compared against the previous load of the same session (first load = baseline only, no alert). Browsers block sound until a click, so the card has a "🔊 ເປີດສຽງ" button (choice remembered per device in localStorage, try/catch). With sound on, the 8 s auto refresh keeps running in a hidden tab / while typing (it loads but does not re-render when typing), so alerts are not missed. (2) PHASE 2 customer questions: new card "🎧 ຄຳຖາມລູກຄ້າ (AI)" in the live monitor. Edge function cf-comment-ai (pg_cron every 15 s, only when there are unprocessed chat comments) classifies the non-order comments with Claude (haiku tool_use): ask_code = "which product/code was that cream?" (customer missed the CF), question = other non-price question, price = only price (stored, not shown), chatter. For ask_code the AI picks up to 3 codes among products already shown in this Live (new log table live_product_log filled by DB trigger trg_live_log_current_product whenever current_product_id changes, plus products with orders, plus the current one). Results are in table live_comment_ai (anon can SELECT and UPDATE dismissed_at only). The Lao sentence is a fixed template built in the edge function (the model never writes Lao). The card lists each question with buttons "➕ ຈອງ A10 ໃຫ້ລູກຄ້າ" (reuses cf_assign_comment: books the item for that customer without waiting for a new CF comment) and "✓ ອ່ານແລ້ວ" (sets dismissed_at). NEW questions that arrive after the page was opened are read aloud once per device (max 3 per refresh); the backlog on first load is only listed. A Lao voice exists only in some browsers (Microsoft Edge has online Lao neural voices); without it you get a beep + the on-screen card. (3) Live feed empty-state text no longer says only CF comments are kept (webhook v2 / pancake poll v5 store all comments). One extra light query joins the existing 8 s Live CF refresh (live_comment_ai, optional, error ignored); no new timers. Not tested in a real browser with a real live (headless mock test only).
+// (previous text of this slot, kept) const APP_VERSION = "9.16"; // v9.16 NEW (Tar 2026-12-03, Kaiymuan-style live monitor): on the 🔴 Live CF page a new "📺 ໜ້າຈໍຕິດຕາມ Live" block (under the session card, can be hidden) shows (1) three big tiles: sales total (kip, active orders), pieces sold (reserved + handed-off items) and number of customers who CF'd; (2) a product table from cf_session_products: code, name, price, stock, sold, buyers, left, red = sold out, amber = 3 or fewer left, blue border = current product; (3) a feed of the latest comments the webhook/poll stored for this live (cf_ok / cf_no_product; the webhook stores only comments that parse as CF, so plain chatter is not listed). One extra light query (last 60 comments, 9 columns, no `raw`) joins the existing 8 s Live CF auto-refresh; no new timers. Nothing is written to the DB. Not loaded in a real browser with a live session (tested with mock data in headless Chromium).
 // (previous text of this slot, kept) const APP_VERSION = "9.15"; // v9.15 FIX (Tar 2026-12-03, month-end: many staff have no clock-out). Audit of `attendance` Nov 1-Dec 3: 10 staff-days without clock-out: 3 are double clock-in rows ~8 s apart (one row has the clock-out, the monthly grid showed the other), 1 both rows open (ALiSa 09/11), 1 clock-IN pressed at 17:37 (morning forgotten), 5 single rows whose clock-out never reached the DB (Oct: 8 more). Changes: (1) clock-out is now saved FIRST and only shown as done after the DB confirms exactly 1 updated row (was optimistic + no row-count check, so a killed request/RLS 0-row update looked successful); a pending copy is kept in localStorage and re-sent when the attendance page opens / network comes back; (2) staff see a red banner for their own past days that still have no clock-out; (3) clock-in after 12:00 asks for confirmation (usually someone who forgot the morning clock-in and meant clock-out); (4) monthly grid merges duplicate rows of the same day/person (earliest in, latest out) and shows a per-person count of days with in but no out. Data not changed.
 // (previous text of this slot, kept) const APP_VERSION = "9.14"; // v9.14 CHANGE (Tar 2026-12-01, label with a wrapped line like "ດາກອນບັດຊອງຂຽວກັບ=2 / ມຈ30,000"): the per-line quantity boxes added in v9.13 now start EMPTY for a line that has no "x N" (before they showed 1 for every line). An empty box means "this line has no quantity" and the line text is left untouched; typing a number writes "name x N" on that line, clearing the box removes the "x N" again. So a line that is only a price/note never gets a quantity or a circle.
 // (previous text of this slot, kept) const APP_VERSION = "9.13"; // v9.13 NEW (Tar 2026-12-01): shipping label items. (1) Create-label form (normal format, "✏️ ພິມເອງ"): under the multi-line item textarea a "ຈຳນວນຕໍ່ແຖວ" panel shows one square number box per typed line; editing a box rewrites that line as "name x N" (a trailing "x N"/"×N" already typed is read into the box). (2) Printing/preview: any item line ending in "x N" with N>1 prints N inside a black circle (works for typed lines, online-store lines and the single-product " x qty" suffix). Lines like "=2" or numbers in the middle of text are never circled. Print-only styling; stored itemText is plain text as before.
@@ -1673,7 +1674,8 @@ const APP_VERSION = "9.16"; // v9.16 NEW (Tar 2026-12-03, Kaiymuan-style live mo
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.15"; // (v9.15 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.16"; // (v9.16 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.15"; // (v9.15 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.14"; // (v9.14 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.13"; // (v9.13 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.12"; // (v9.12 text kept in the history comment lines of APP_VERSION above)
@@ -1808,7 +1810,8 @@ const APP_VERSION_PREV = "9.15"; // (v9.15 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.14"; // (v9.14 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.15"; // (v9.15 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.14"; // (v9.14 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.13"; // (v9.13 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.12"; // (v9.12 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.11"; // (v9.11 text kept in the history comment lines above)
@@ -13417,7 +13420,7 @@ function attachOnlineOrdersEvents(){
    Schema + functions: live_cf_migration.sql (tables live_sessions, live_cf_orders, live_cf_items, live_comments). */
 function lcf(){
   if(!STATE.liveCf) STATE.liveCf = {
-    sessions:[], sessionId:"", orders:[], items:[], comments:[], feed:[], dashOpen:true, currentProduct:null, lsp:[],
+    sessions:[], sessionId:"", orders:[], items:[], comments:[], feed:[], ai:[], alerts:[], prevLeft:null, prevLeftSession:"", aiSeen:null, dashOpen:true, currentProduct:null, lsp:[],
     loading:false, tab:"open", drafts:{}, busy:{}, slip:{}, pages:[], videos:[], webhookInfo:null,
     productQuery:"", productResults:[], productTarget:"", assigningComment:"", showNew:false,
     realtime:false, newForm:{title:"", pageId:"", holdMinutes:120}
@@ -13457,13 +13460,15 @@ async function loadLiveCfSessionData(silent){
   const s = lcfSession();
   if(!s){ L.orders=[]; L.items=[]; L.comments=[]; L.feed=[]; L.lsp=[]; L.currentProduct=null; if(!silent) render(); return; }
   try{
-    const [oRes, iRes, cRes, lRes, fRes] = await Promise.all([
+    const [oRes, iRes, cRes, lRes, fRes, aRes] = await Promise.all([
       sb.from("live_cf_orders").select("*").eq("session_id", s.id).order("created_at",{ascending:true}),
       sb.from("live_cf_items").select("*").eq("session_id", s.id).order("created_at",{ascending:true}),
       sb.from("live_comments").select("*").eq("session_id", s.id).eq("parse_status","cf_no_product").is("cf_item_id", null).order("received_at",{ascending:false}).limit(100),
       sb.rpc("cf_session_products", {p_session_id: s.id}),
       // v9.16: latest comments for the live monitor feed (light columns only, no `raw`)
-      sb.from("live_comments").select("id,fb_user_id,fb_user_name,message,received_at,parse_status,product_code,qty").eq("session_id", s.id).order("received_at",{ascending:false}).limit(60)
+      sb.from("live_comments").select("id,fb_user_id,fb_user_name,message,received_at,parse_status,product_code,qty").eq("session_id", s.id).order("received_at",{ascending:false}).limit(60),
+      // v9.17: customer questions picked out by the AI (edge cf-comment-ai); optional, never blocks the page
+      sb.from("live_comment_ai").select("comment_id,kind,product_hint,candidates,speak_text,created_at,comment:live_comments(id,fb_user_id,fb_user_name,message,received_at,cf_item_id)").eq("session_id", s.id).is("dismissed_at", null).in("kind",["ask_code","question"]).order("created_at",{ascending:false}).limit(30)
     ]);
     if(oRes.error) throw oRes.error;
     if(iRes.error) throw iRes.error;
@@ -13471,6 +13476,8 @@ async function loadLiveCfSessionData(silent){
     if(lRes.error) throw lRes.error;
     L.orders = oRes.data||[]; L.items = iRes.data||[]; L.comments = cRes.data||[]; L.lsp = lRes.data||[];
     L.feed = fRes.error ? (L.feed||[]) : (fRes.data||[]); // feed is optional: never block the page if it fails
+    L.ai = aRes.error ? (L.ai||[]) : (aRes.data||[]);
+    try{ lcfCheckAlerts(); lcfSpeakNewAi(); }catch(e2){ console.error("lcf alerts failed:", e2); }
     if(s.current_product_id){
       if(!L.currentProduct || L.currentProduct.id!==s.current_product_id){
         const {data} = await sb.from("pos_products").select("id,name,barcode,price_1,online_price_kip,stock_qty").eq("id", s.current_product_id).maybeSingle();
@@ -13545,23 +13552,25 @@ function lcfSig(){
       (L.items||[]).map(i=>[i.id,i.status,i.qty]),
       (L.comments||[]).map(c=>c.id),
       (L.feed||[]).map(c=>[c.id,c.parse_status]),
+      (L.ai||[]).map(a=>a.comment_id), (L.alerts||[]).length,
       (L.lsp||[]).map(r=>[r.id,r.code,r.stock_qty,r.reserved_all,r.live_reserved,r.live_handed,r.live_oos,r.buyers,r.is_current])
     ]);
   }catch(e){ return String(Math.random()); }
 }
 let lcfAutoTimer = null, lcfAutoBusy = false;
 function lcfAutoTick(){
-  if(STATE.page!=="liveCf" || document.hidden || lcfAutoBusy) return;
+  if(STATE.page!=="liveCf" || (document.hidden && !lcfSoundEnabled()) || lcfAutoBusy) return;
   const L = lcf();
   if(!L.sessionId || L.loading) return;
   const s = lcfSession(); if(!s || s.status==="ended") return;
   if(Object.values(L.busy||{}).some(Boolean)) return;
   const a = document.activeElement;
-  if(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return; // don't wipe what the user is typing
+  const typing = !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+  if(typing && !lcfSoundEnabled()) return; // don't wipe what the user is typing (v9.17: with sound on we still load so alerts are not missed, but never re-render)
   lcfAutoBusy = true;
   const before = lcfSig();
   loadLiveCfSessionData(true).then(()=>{
-    if(STATE.page==="liveCf" && lcfSig()!==before) render();
+    if(!typing && !document.hidden && STATE.page==="liveCf" && lcfSig()!==before) render();
   }).catch(()=>{}).finally(()=>{ lcfAutoBusy = false; });
 }
 function lcfStartAutoRefresh(){
@@ -13656,6 +13665,162 @@ function renderLcfSession(s){
     ${renderLcfTabs()}
   `;
 }
+/* ---------- v9.17: sound alerts, read-aloud, AI customer questions ---------- */
+// Sound needs one click per browser ("🔊 ເປີດສຽງ") because browsers block audio/speech before a user gesture.
+// The choice is remembered per device (localStorage, wrapped in try/catch). Nothing here polls: it rides on loadLiveCfSessionData.
+let lcfAudioCtx = null, lcfSpeaking = false;
+const lcfSpeakQueue = [];
+function lcfSoundEnabled(){ try{ return localStorage.getItem("lcf_sound")==="1"; }catch(e){ return false; } }
+function lcfSetSoundPref(v){ try{ localStorage.setItem("lcf_sound", v?"1":"0"); }catch(e){} }
+function lcfBeep(kind){
+  if(!lcfSoundEnabled()) return;
+  try{
+    const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return;
+    lcfAudioCtx = lcfAudioCtx || new AC();
+    if(lcfAudioCtx.state==="suspended") lcfAudioCtx.resume();
+    const t0 = lcfAudioCtx.currentTime;
+    const seq = kind==="out" ? [[880,0],[660,.2],[440,.4]] : (kind==="ask" ? [[740,0],[988,.16]] : [[660,0],[660,.22]]);
+    seq.forEach(([f,dt])=>{
+      const o = lcfAudioCtx.createOscillator(), g = lcfAudioCtx.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      g.gain.setValueAtTime(.0001, t0+dt); g.gain.exponentialRampToValueAtTime(.4, t0+dt+.02); g.gain.exponentialRampToValueAtTime(.0001, t0+dt+.17);
+      o.connect(g); g.connect(lcfAudioCtx.destination); o.start(t0+dt); o.stop(t0+dt+.19);
+    });
+  }catch(e){}
+}
+// A Lao voice only exists in some browsers (Microsoft Edge ships online "Lao" neural voices); otherwise null.
+function lcfLaoVoice(){
+  try{ const vs = window.speechSynthesis ? speechSynthesis.getVoices() : []; return vs.find(v=>/^lo([-_]|$)/i.test(v.lang)) || null; }catch(e){ return null; }
+}
+function lcfSayNext(){
+  if(lcfSpeaking) return;
+  const it = lcfSpeakQueue.shift(); if(!it) return;
+  lcfSpeaking = true;
+  try{
+    const u = new SpeechSynthesisUtterance(it.text);
+    if(it.voice){ u.voice = it.voice; u.lang = it.voice.lang; } else u.lang = it.lang;
+    u.onend = u.onerror = ()=>{ lcfSpeaking = false; lcfSayNext(); };
+    speechSynthesis.speak(u);
+  }catch(e){ lcfSpeaking = false; }
+}
+// laoText is read with a Lao voice when one exists; otherwise enText (if given) is read with the default English voice.
+function lcfSay(laoText, enText){
+  if(!lcfSoundEnabled() || !window.speechSynthesis) return;
+  const v = lcfLaoVoice();
+  let item = null;
+  if(v && laoText) item = {text:String(laoText), voice:v, lang:v.lang};
+  else if(enText) item = {text:String(enText), voice:null, lang:"en-US"};
+  if(!item) return;
+  lcfSpeakQueue.push(item);
+  while(lcfSpeakQueue.length>4) lcfSpeakQueue.shift(); // never build a long backlog
+  lcfSayNext();
+}
+try{ if(window.speechSynthesis) speechSynthesis.addEventListener("voiceschanged", ()=>{ if(STATE && STATE.page==="liveCf") render(); }); }catch(e){}
+
+// Sold-out / low-stock alert: compares "left" (stock - reserved_all, same as the product table) with the previous load.
+function lcfCheckAlerts(){
+  const L = lcf();
+  const cur = {}, meta = {};
+  (L.lsp||[]).forEach(r=>{
+    cur[r.product_id] = Math.max((Number(r.stock_qty)||0)-(Number(r.reserved_all)||0), 0);
+    meta[r.product_id] = r;
+  });
+  if(!L.prevLeft || L.prevLeftSession!==L.sessionId){ L.prevLeft = cur; L.prevLeftSession = L.sessionId; return; } // first load: baseline only
+  const s = lcfSession();
+  const active = s && s.status!=="ended";
+  Object.keys(cur).forEach(pid=>{
+    const before = L.prevLeft[pid]; if(before===undefined || !active) return;
+    const now = cur[pid], r = meta[pid];
+    let kind = "";
+    if(before>0 && now===0) kind = "out";
+    else if(before>3 && now>0 && now<=3) kind = "low";
+    if(!kind) return;
+    L.alerts.unshift({t:Date.now(), kind, code:r.code, name:r.name, left:now});
+    if(L.alerts.length>10) L.alerts.length = 10;
+    if(kind==="out"){
+      showToast("⛔ "+r.code+" ໝົດແລ້ວ — "+r.name, "error");
+      lcfBeep("out"); lcfSay("ສິນຄ້າ "+r.code+" ໝົດແລ້ວ", r.code+" sold out");
+    } else {
+      showToast("⚠️ "+r.code+" ເຫຼືອ "+now+" ອັນ");
+      lcfBeep("low"); lcfSay(r.code+" ເຫຼືອ "+now+" ອັນ", r.code+", "+now+" left");
+    }
+  });
+  L.prevLeft = cur;
+}
+// Reads NEW AI questions aloud once per device; the backlog present on first load is only shown, not read.
+function lcfSpeakNewAi(){
+  const L = lcf();
+  const list = L.ai||[];
+  if(!L.aiSeen || L.aiSeenSession!==L.sessionId){ L.aiSeen = new Set(list.map(a=>a.comment_id)); L.aiSeenSession = L.sessionId; return; }
+  const fresh = list.filter(a=>!L.aiSeen.has(a.comment_id)).reverse(); // oldest first
+  fresh.forEach(a=>L.aiSeen.add(a.comment_id));
+  const s = lcfSession(); if(!s || s.status==="ended") return;
+  fresh.slice(0,3).forEach(a=>{
+    lcfBeep("ask");
+    if(a.speak_text) lcfSay(a.speak_text, null);
+  });
+}
+function renderLcfAlerts(){
+  const L = lcf();
+  const recent = (L.alerts||[]).filter(a=>Date.now()-a.t < 10*60000).slice(0,3);
+  if(!recent.length) return "";
+  return `<div style="margin-bottom:10px;">${recent.map(a=>`<div style="padding:8px 12px; margin-bottom:4px; border-radius:8px; font-weight:700; color:#fff; background:${a.kind==="out"?"#c62828":"#e67e22"};">${a.kind==="out"?"⛔ "+esc(a.code)+" ໝົດແລ້ວ":"⚠️ "+esc(a.code)+" ເຫຼືອ "+fmt(a.left)+" ອັນ"} <span style="font-weight:400;">· ${esc(a.name||"")}</span></div>`).join("")}</div>`;
+}
+function renderLcfAi(s){
+  const L = lcf();
+  const ended = s.status==="ended";
+  const on = lcfSoundEnabled();
+  const v = lcfLaoVoice();
+  const note = on
+    ? (v ? "ສຽງອ່ານ: "+esc(v.name) : "⚠️ ບໍ່ພົບສຽງລາວໃນ browser ນີ້ — ແນະນຳໃຫ້ເປີດໜ້ານີ້ໃນ Microsoft Edge. ຕອນນີ້ມີສຽງ beep ແລະຂໍ້ຄວາມໃນໜ້າຈໍ")
+    : "ກົດປຸ່ມເພື່ອເປີດສຽງແຈ້ງເຕືອນ (ສິນຄ້າໝົດ / ຄຳຖາມລູກຄ້າ)";
+  const items = L.ai||[];
+  const cards = items.length ? items.map(a=>{
+    const c = a.comment || {};
+    const cands = Array.isArray(a.candidates) ? a.candidates : [];
+    const isCode = a.kind==="ask_code";
+    return `<div style="padding:8px 0; border-bottom:1px solid var(--border,#eee);">
+      <div style="display:flex; justify-content:space-between; gap:8px;"><b>${isCode?"🔎":"❓"} ${esc(c.fb_user_name||c.fb_user_id||"—")}</b><span class="small-muted">${esc(lcfTime(c.received_at||a.created_at))}</span></div>
+      <div>${esc(c.message||"")}</div>
+      ${isCode ? `<div class="small-muted">ຊອກຫາ: ${esc(a.product_hint||"—")}</div>` : ""}
+      <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">
+        ${isCode ? (cands.length ? cands.map(k=>`<button class="btn btn-sm" ${ended||c.cf_item_id?"disabled":""} data-ai-assign="${esc(a.comment_id)}|${esc(k.product_id)}" title="${esc(k.name||"")}">➕ ຈອງ ${esc(k.code)} ໃຫ້ລູກຄ້າ <span style="font-weight:400;">· ${esc((k.name||"").slice(0,24))}${k.left!=null?" · ເຫຼືອ "+fmt(k.left):""}</span></button>`).join("") : `<span class="small-muted">AI ຫາສິນຄ້າທີ່ກົງບໍ່ເຫັນ</span>`) : ""}
+        <button class="btn btn-sm btn-outline" data-ai-dismiss="${esc(a.comment_id)}">✓ ອ່ານແລ້ວ</button>
+      </div></div>`;
+  }).join("") : `<div class="small-muted">ຍັງບໍ່ມີຄຳຖາມ (AI ຄັດຄຳຖາມໃຫ້ທຸກໆ 15-45 ວິນາທີ)</div>`;
+  return `<div style="margin-bottom:14px; padding:10px; border:1px solid var(--border,#ddd); border-radius:10px;">
+    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; margin-bottom:6px;">
+      <b>🎧 ຄຳຖາມລູກຄ້າ (AI) <span class="small-muted">(${fmt(items.length)})</span></b>
+      <button class="btn btn-sm ${on?"":"btn-outline"}" id="lcf-sound-toggle">${on?"🔊 ສຽງເປີດຢູ່ (ກົດເພື່ອປິດ)":"🔇 ກົດເພື່ອເປີດສຽງ"}</button>
+    </div>
+    <div class="small-muted" style="margin-bottom:6px;">${note}</div>
+    <div style="max-height:320px; overflow:auto;">${cards}</div>
+  </div>`;
+}
+async function lcfAiDismiss(commentId){
+  const L = lcf();
+  try{
+    const {error} = await sb.from("live_comment_ai").update({dismissed_at:new Date().toISOString()}).eq("comment_id", commentId);
+    if(error) throw error;
+    L.ai = (L.ai||[]).filter(a=>a.comment_id!==commentId);
+  }catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
+  render();
+}
+async function lcfAiAssign(commentId, productId){
+  const L = lcf();
+  try{
+    const res = await lcfRpc("cf_assign_comment", {p_comment_id: commentId, p_product_id: productId, p_qty: 1});
+    if(res.status==="cf_ok"){
+      showToast("✅ ຈອງໃຫ້ລູກຄ້າແລ້ວ");
+      await sb.from("live_comment_ai").update({dismissed_at:new Date().toISOString()}).eq("comment_id", commentId);
+      L.ai = (L.ai||[]).filter(a=>a.comment_id!==commentId);
+    } else if(res.status==="cf_oos") showToast("⚠️ ສະຕັອກບໍ່ພໍ — ບັນທຶກເປັນ 'ສະຕັອກບໍ່ພໍ'", "error");
+    else if(res.status==="already_assigned") showToast("ຄອມເມັ້ນນີ້ຈອງແລ້ວ");
+    else showToast("ຜົນ: "+res.status);
+    await loadLiveCfSessionData(true);
+  }catch(e){ showToast("⚠️ ບໍ່ສຳເລັດ: "+lcfErr(e), "error"); }
+  render();
+}
 /* ---------- v9.16: live monitor (Kaiymuan-style) ---------- */
 function renderLcfDash(s){
   const L = lcf();
@@ -13705,15 +13870,17 @@ function renderLcfDash(s){
     return `<div style="padding:6px 0; border-bottom:1px solid var(--border,#eee);">
       <div style="display:flex; justify-content:space-between; gap:8px;"><b>${esc(c.fb_user_name||c.fb_user_id||"—")}</b><span class="small-muted">${esc(lcfTime(c.received_at))}</span></div>
       <div>${esc(c.message||"")} ${c.product_code?`<span class="small-muted">· ${esc(c.product_code)}${Number(c.qty)>1?" ×"+esc(c.qty):""}</span>`:""} ${chip}</div></div>`;
-  }).join("") : `<div class="small-muted">ຍັງບໍ່ມີຄອມເມັ້ນ CF. (ລະບົບເກັບສະເພາະຄອມເມັ້ນທີ່ເປັນ CF/ລະຫັດສິນຄ້າ)</div>`;
+  }).join("") : `<div class="small-muted">ຍັງບໍ່ມີຄອມເມັ້ນ. (ລະບົບເກັບທຸກຄອມເມັ້ນຂອງ Live ນີ້)</div>`;
   return `
     <div class="card" style="margin-bottom:14px;">
       ${head}
+      ${renderLcfAlerts()}
       <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:12px;">
         ${tile("ຍອດຂາຍ (ກີບ)", fmt(sales), "#2e7d5b")}
         ${tile("ຊິ້ນທີ່ຂາຍໄດ້", fmt(pieces), "#e67e22")}
         ${tile("ລູກຄ້າ CF (ຄົນ)", fmt(customers), "#2a8fbd")}
       </div>
+      ${renderLcfAi(s)}
       <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:14px; align-items:start;">
         <div><div class="small-muted" style="margin-bottom:4px;">ສິນຄ້າໃນ Live (ແດງ = ໝົດ, ເຫຼືອງ = ເຫຼືອ 3 ຫຼືໜ້ອຍກວ່າ, ກອບຟ້າ = ກຳລັງຂາຍ)</div>${table}</div>
         <div><div class="small-muted" style="margin-bottom:4px;">ຄອມເມັ້ນຫຼ້າສຸດ (${fmt((L.feed||[]).length)})</div>
@@ -14285,6 +14452,15 @@ function attachLiveCfEvents(){
     catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
   });
   on("lcf-dash-toggle", ()=>{ L.dashOpen = !L.dashOpen; render(); });
+  on("lcf-sound-toggle", ()=>{
+    const next = !lcfSoundEnabled();
+    lcfSetSoundPref(next);
+    if(next){ lcfBeep("ask"); lcfSay("ທົດລອງສຽງ ເປີດສຽງແລ້ວ", "Sound on"); showToast("🔊 ເປີດສຽງແລ້ວ"); }
+    else { try{ speechSynthesis.cancel(); }catch(e){} lcfSpeakQueue.length = 0; lcfSpeaking = false; showToast("🔇 ປິດສຽງແລ້ວ"); }
+    render();
+  });
+  document.querySelectorAll("[data-ai-assign]").forEach(el=>el.addEventListener("click", ()=>{ const [cid, pid] = el.getAttribute("data-ai-assign").split("|"); lcfAiAssign(cid, pid); }));
+  document.querySelectorAll("[data-ai-dismiss]").forEach(el=>el.addEventListener("click", ()=>lcfAiDismiss(el.getAttribute("data-ai-dismiss"))));
   on("lcf-realtime", ()=>{ if(L.realtime) lcfStopRealtime(); else lcfStartRealtime(); render(); });
   on("lcf-end", async ()=>{
     if(!await customConfirm("ຈົບ Live ນີ້? (ຄອມເມັ້ນໃໝ່ຈະບໍ່ຖືກຮັບອີກ — ອໍເດີທີ່ຄ້າງຍັງຈັດການຕໍ່ໄດ້)", {danger:true})) return;
