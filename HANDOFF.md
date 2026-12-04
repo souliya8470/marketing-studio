@@ -521,3 +521,9 @@ Repo `souliya8470/sykhai-pos` (POS single-file SPA), POS v2.91 → v3.00. Market
 - DB: `alter publication supabase_realtime add table live_comments, live_comment_ai`.
 - index.html v9.19: screen did not update because (1) a focused <select> counted as typing, (2) hidden tab paused the timer, (3) realtime was opt-in and did not include live_comments. Fixed: only INPUT/TEXTAREA count as typing; visibilitychange refresh; realtime on by default incl. comments + AI questions.
 - Test session "ລອງໄລ້" (f63712a5…) still points at post 984166891141780 with auto_send_payment=false. Restore/clean up after the tests (see previous note).
+
+### cf-comment-ai v3 (Live CF, AI questions) — 2026-12-04
+- Cause of the empty "🎧 ຄຳຖາມລູກຄ້າ (AI)" box: both the cron (jobid 34) and the function skipped sessions with `created_at` older than 3 days (test session "ລອງໄລ້" was created 2026-10-11).
+- Fix: removed the `created_at` filter in the cron command (via `cron.alter_job`) and in the edge function (v3 deployed). The 40-minute comment window still bounds the work.
+- Verified: the cream question was classified `ask_code`, hint "ຄຣີມ", no candidate codes (test session has bags only, no cream); `A77` classified chatter.
+- No `index.html` change, no version bump. The authoritative function copy is in Supabase.
