@@ -514,3 +514,10 @@ Repo `souliya8470/sykhai-pos` (POS single-file SPA), POS v2.91 → v3.00. Market
 ### Live CF — v9.18 two views (2026-12-04, Claude)
 - index.html v9.18: Live CF page split into ⚙️ ຕັ້ງຄ່າ (session picker, Page/Video ID, hold minutes, product list + codes, webhook check, auto-send, end Live) and 📺 ຕິດຕາມ (alerts, tiles, AI questions + sound, product table, live comments, slip/order tabs). Switch at the top; choice remembered per device (localStorage `lcf_view`). Monitor is always open (hide/show button removed). No query/SQL/edge change.
 - Checked: node --check on the main script; vm render test of both views with stubs. NOT yet seen in a real browser.
+
+### Live CF — first real webhook test + v9.19 (2026-12-04, Claude)
+- FINDING: Meta's `feed` comment webhook arrives WITHOUT the comment text (`has_message:false`; only comment_id/post_id/from id). `fb-live-webhook` v5 now reads the text from Graph (`GET /{comment_id}?fields=message,from{id,name},created_time`) using the Page token (secret META_PAGE_TOKEN → exchanged via `/{page}?fields=access_token`). Logs one line per change/skip (no comment text).
+- RESULT: with Tar's personal account (he is an admin/role on the app) a comment on the test post was stored ~3 s after it was written. NOT yet verified with an account that has NO role on the app (Development mode may behave differently) — next test.
+- DB: `alter publication supabase_realtime add table live_comments, live_comment_ai`.
+- index.html v9.19: screen did not update because (1) a focused <select> counted as typing, (2) hidden tab paused the timer, (3) realtime was opt-in and did not include live_comments. Fixed: only INPUT/TEXTAREA count as typing; visibilitychange refresh; realtime on by default incl. comments + AI questions.
+- Test session "ລອງໄລ້" (f63712a5…) still points at post 984166891141780 with auto_send_payment=false. Restore/clean up after the tests (see previous note).

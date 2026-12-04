@@ -994,7 +994,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.18"; // v9.18 CHANGE (Tar 2026-12-04, "ຢາກໃຫ້ແຍກຄົນລະໜ້າ ຕັ້ງຄ່າສິນຄ້າ/ລະຫັດ ກັບໜ້າຕິດຕາມຍອດເງິນ/ລູກຄ້າ CF"): the 🔴 Live CF page is split into two views with a switch at the top: ⚙️ ຕັ້ງຄ່າ Live (session picker, Page/Video ID, hold minutes, product list + codes, current product, webhook check, auto-send, end Live) and 📺 ຕິດຕາມ Live (session picker with Video ID status, sold-out/low alerts, sales/pieces/customers tiles, AI customer questions + sound toggle, product table, live comment feed, then the slip/order tabs). The chosen view is remembered per device in localStorage (lcf_view, try/catch). The monitor is always open (the old hide/show button is gone). Alerts, sound and AI read-aloud still run on every view because they ride on loadLiveCfSessionData. Display/structure only: no new queries, no polling change, no SQL/edge change.
+const APP_VERSION = "9.19"; // v9.19 FIX (Tar 2026-12-04, "ເປັນຫຍັງການດຶງຂໍ້ຄວາມແບບ real time ຄືຍັງບໍ່ມີ"): the first real Facebook test showed the webhook now files a comment about 3 s after it is written (edge fb-live-webhook v5 reads the text from Graph because Meta sends it without text), but the Live CF screen stayed on the old 4 comments. Causes + fixes: (1) the 8 s auto-refresh treated a focused closed <select> (the Live picker) as "typing" and froze; now only INPUT/TEXTAREA count. (2) a hidden browser tab pauses the timer; now a visibilitychange handler refreshes the moment the tab is shown again. (3) Supabase Realtime now also pushes live_comments and live_comment_ai INSERTs (DB: both tables added to publication supabase_realtime) and is ON by default for an open Live (the "ອັບເດດສົດ" button in the setup view still turns it off, L.rtOff); a push reloads the data after 600 ms and never wipes a text box being typed in (L.dirty redraws later). No other behaviour change.
+// (previous text of this slot, kept) const APP_VERSION = "9.18"; // v9.18 CHANGE (Tar 2026-12-04, "ຢາກໃຫ້ແຍກຄົນລະໜ້າ ຕັ້ງຄ່າສິນຄ້າ/ລະຫັດ ກັບໜ້າຕິດຕາມຍອດເງິນ/ລູກຄ້າ CF"): the 🔴 Live CF page is split into two views with a switch at the top: ⚙️ ຕັ້ງຄ່າ Live (session picker, Page/Video ID, hold minutes, product list + codes, current product, webhook check, auto-send, end Live) and 📺 ຕິດຕາມ Live (session picker with Video ID status, sold-out/low alerts, sales/pieces/customers tiles, AI customer questions + sound toggle, product table, live comment feed, then the slip/order tabs). The chosen view is remembered per device in localStorage (lcf_view, try/catch). The monitor is always open (the old hide/show button is gone). Alerts, sound and AI read-aloud still run on every view because they ride on loadLiveCfSessionData. Display/structure only: no new queries, no polling change, no SQL/edge change.
 // (previous text of this slot, kept) const APP_VERSION = "9.17"; // v9.17 NEW (Tar 2026-12-04, "ແກ້ທັງເຟສ 1 ແລະເຟສ 2"): Live CF page. (1) PHASE 1 sold-out sound: when a product of the Live goes from available to 0 left (left = stock - reserved_all, same number as the product table) the page shows a red banner + toast, plays a beep and speaks "ສິນຄ້າ A1 ໝົດແລ້ວ" (Lao voice if the browser has one, otherwise English "A1 sold out"); same with amber "low" alert when it drops to 3 or fewer. Compared against the previous load of the same session (first load = baseline only, no alert). Browsers block sound until a click, so the card has a "🔊 ເປີດສຽງ" button (choice remembered per device in localStorage, try/catch). With sound on, the 8 s auto refresh keeps running in a hidden tab / while typing (it loads but does not re-render when typing), so alerts are not missed. (2) PHASE 2 customer questions: new card "🎧 ຄຳຖາມລູກຄ້າ (AI)" in the live monitor. Edge function cf-comment-ai (pg_cron every 15 s, only when there are unprocessed chat comments) classifies the non-order comments with Claude (haiku tool_use): ask_code = "which product/code was that cream?" (customer missed the CF), question = other non-price question, price = only price (stored, not shown), chatter. For ask_code the AI picks up to 3 codes among products already shown in this Live (new log table live_product_log filled by DB trigger trg_live_log_current_product whenever current_product_id changes, plus products with orders, plus the current one). Results are in table live_comment_ai (anon can SELECT and UPDATE dismissed_at only). The Lao sentence is a fixed template built in the edge function (the model never writes Lao). The card lists each question with buttons "➕ ຈອງ A10 ໃຫ້ລູກຄ້າ" (reuses cf_assign_comment: books the item for that customer without waiting for a new CF comment) and "✓ ອ່ານແລ້ວ" (sets dismissed_at). NEW questions that arrive after the page was opened are read aloud once per device (max 3 per refresh); the backlog on first load is only listed. A Lao voice exists only in some browsers (Microsoft Edge has online Lao neural voices); without it you get a beep + the on-screen card. (3) Live feed empty-state text no longer says only CF comments are kept (webhook v2 / pancake poll v5 store all comments). One extra light query joins the existing 8 s Live CF refresh (live_comment_ai, optional, error ignored); no new timers. Not tested in a real browser with a real live (headless mock test only).
 // (previous text of this slot, kept) const APP_VERSION = "9.16"; // v9.16 NEW (Tar 2026-12-03, Kaiymuan-style live monitor): on the 🔴 Live CF page a new "📺 ໜ້າຈໍຕິດຕາມ Live" block (under the session card, can be hidden) shows (1) three big tiles: sales total (kip, active orders), pieces sold (reserved + handed-off items) and number of customers who CF'd; (2) a product table from cf_session_products: code, name, price, stock, sold, buyers, left, red = sold out, amber = 3 or fewer left, blue border = current product; (3) a feed of the latest comments the webhook/poll stored for this live (cf_ok / cf_no_product; the webhook stores only comments that parse as CF, so plain chatter is not listed). One extra light query (last 60 comments, 9 columns, no `raw`) joins the existing 8 s Live CF auto-refresh; no new timers. Nothing is written to the DB. Not loaded in a real browser with a live session (tested with mock data in headless Chromium).
 // (previous text of this slot, kept) const APP_VERSION = "9.15"; // v9.15 FIX (Tar 2026-12-03, month-end: many staff have no clock-out). Audit of `attendance` Nov 1-Dec 3: 10 staff-days without clock-out: 3 are double clock-in rows ~8 s apart (one row has the clock-out, the monthly grid showed the other), 1 both rows open (ALiSa 09/11), 1 clock-IN pressed at 17:37 (morning forgotten), 5 single rows whose clock-out never reached the DB (Oct: 8 more). Changes: (1) clock-out is now saved FIRST and only shown as done after the DB confirms exactly 1 updated row (was optimistic + no row-count check, so a killed request/RLS 0-row update looked successful); a pending copy is kept in localStorage and re-sent when the attendance page opens / network comes back; (2) staff see a red banner for their own past days that still have no clock-out; (3) clock-in after 12:00 asks for confirmation (usually someone who forgot the morning clock-in and meant clock-out); (4) monthly grid merges duplicate rows of the same day/person (earliest in, latest out) and shows a per-person count of days with in but no out. Data not changed.
@@ -1675,7 +1676,8 @@ const APP_VERSION = "9.18"; // v9.18 CHANGE (Tar 2026-12-04, "ຢາກໃຫ້
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.17"; // (v9.17 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.18"; // (v9.18 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.17"; // (v9.17 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.16"; // (v9.16 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.15"; // (v9.15 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.14"; // (v9.14 text kept in the history comment lines of APP_VERSION above)
@@ -1812,7 +1814,8 @@ const APP_VERSION_PREV = "9.17"; // (v9.17 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.16"; // (v9.16 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.17"; // (v9.17 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.16"; // (v9.16 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.15"; // (v9.15 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.14"; // (v9.14 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.13"; // (v9.13 text kept in the history comment lines above)
@@ -13539,12 +13542,19 @@ function lcfStartRealtime(){
     if(lcfReloadTimer) clearTimeout(lcfReloadTimer);
     lcfReloadTimer = setTimeout(async ()=>{
       if(STATE.page!=="liveCf") return;
-      await loadLiveCfSessionData(true); render();
+      await loadLiveCfSessionData(true);
+      // v9.19: never wipe a text box the user is typing in; remember to draw it later (lcfAutoTick picks lcf().dirty up)
+      const a = document.activeElement;
+      if(a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !lcfSoundEnabled()){ L.dirty = true; return; }
+      render();
     }, 600);
   };
+  // v9.19: comments and AI questions are pushed too, so a new Facebook comment shows up within about a second (the webhook already files it ~3 s after it is written)
   lcfChannel = sb.channel("live_cf_"+L.sessionId)
     .on("postgres_changes",{event:"*",schema:"public",table:"live_cf_orders",filter:`session_id=eq.${L.sessionId}`}, kick)
     .on("postgres_changes",{event:"*",schema:"public",table:"live_cf_items",filter:`session_id=eq.${L.sessionId}`}, kick)
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"live_comments",filter:`session_id=eq.${L.sessionId}`}, kick)
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"live_comment_ai",filter:`session_id=eq.${L.sessionId}`}, kick)
     .subscribe();
   L.realtime = true;
 }
@@ -13572,16 +13582,21 @@ function lcfAutoTick(){
   const s = lcfSession(); if(!s || s.status==="ended") return;
   if(Object.values(L.busy||{}).some(Boolean)) return;
   const a = document.activeElement;
-  const typing = !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+  // v9.19: a closed <select> (the Live picker keeps focus after it is used) must not freeze the monitor; only real text boxes count as typing
+  const typing = !!(a && /^(INPUT|TEXTAREA)$/.test(a.tagName));
+  if(!L.realtime && !L.rtOff) lcfStartRealtime(); // v9.19: live updates are on by default (button in the setup view turns them off)
   if(typing && !lcfSoundEnabled()) return; // don't wipe what the user is typing (v9.17: with sound on we still load so alerts are not missed, but never re-render)
   lcfAutoBusy = true;
   const before = lcfSig();
   loadLiveCfSessionData(true).then(()=>{
-    if(!typing && !document.hidden && STATE.page==="liveCf" && lcfSig()!==before) render();
+    if(!typing && !document.hidden && STATE.page==="liveCf" && (lcfSig()!==before || L.dirty)){ L.dirty = false; render(); }
   }).catch(()=>{}).finally(()=>{ lcfAutoBusy = false; });
 }
+let lcfVisHooked = false;
 function lcfStartAutoRefresh(){
   if(!lcfAutoTimer) lcfAutoTimer = setInterval(lcfAutoTick, 8000);
+  // v9.19: coming back to this browser tab refreshes at once (a hidden tab pauses the 8 s timer, so the screen looked stale)
+  if(!lcfVisHooked){ lcfVisHooked = true; document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && STATE.page==="liveCf") lcfAutoTick(); }); }
 }
 
 /* ---------- Render ---------- */
@@ -14485,7 +14500,7 @@ function attachLiveCfEvents(){
   });
   document.querySelectorAll("[data-ai-assign]").forEach(el=>el.addEventListener("click", ()=>{ const [cid, pid] = el.getAttribute("data-ai-assign").split("|"); lcfAiAssign(cid, pid); }));
   document.querySelectorAll("[data-ai-dismiss]").forEach(el=>el.addEventListener("click", ()=>lcfAiDismiss(el.getAttribute("data-ai-dismiss"))));
-  on("lcf-realtime", ()=>{ if(L.realtime) lcfStopRealtime(); else lcfStartRealtime(); render(); });
+  on("lcf-realtime", ()=>{ if(L.realtime){ L.rtOff = true; lcfStopRealtime(); } else { L.rtOff = false; lcfStartRealtime(); } render(); });
   on("lcf-end", async ()=>{
     if(!await customConfirm("ຈົບ Live ນີ້? (ຄອມເມັ້ນໃໝ່ຈະບໍ່ຖືກຮັບອີກ — ອໍເດີທີ່ຄ້າງຍັງຈັດການຕໍ່ໄດ້)", {danger:true})) return;
     try{ await lcfUpdateSession({status:"ended", ended_at:new Date().toISOString()}, "⏹️ ຈົບ Live ແລ້ວ"); lcfStopRealtime(); }catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
