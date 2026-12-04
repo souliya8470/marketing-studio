@@ -701,3 +701,8 @@ Repo `souliya8470/sykhai-pos` (POS single-file SPA), POS v2.91 → v3.00. Market
 - UI: 💲 button on every row of the monitor product table (grid last column widened 26px -> 54px, two small buttons 💲 + ⎘/✏️) and "💲 ແກ້ລາຄາ" on the setup list. Opens a small box (`lcfPriceModal`, hooked in `lcfPromoHook` via `data-lcf-price`): new price -> updates `live_session_products.price_override` of that row only; "↩️ ກັບລາຄາເດີມ" clears it. Code, stock and the POS/Excel price are untouched; orders already placed keep their price, the next CF gets the new one (cf_create_item uses price_override).
 - Known quirk: a row with price_override is displayed like a promo row (🔥, "ແກ້ໂປຣ"); the promo ✏️ box has a delete-row button, the 💲 box does not. A847 is in that state now.
 - APP_VERSION 9.27 / PREV 9.26 / PREV_OLDER 9.25, history kept. Syntax checked with node, NOT clicked in a real browser.
+
+## index.html v9.28: Live code on every order line (2026-12-04 15:55, Claude session)
+- Tar: staff could not tell which code a customer CF-ed from the order card (only the product name was shown).
+- Orders tab: each line now starts with the bold Live code (`lcfItemCode(i)`: live_cf_items.session_product_id -> L.lsp row, else first row with the same product_id; empty if the row no longer exists). Display only. APP_VERSION 9.28 / PREV 9.27 / PREV_OLDER 9.26, history kept. Syntax checked with node, not clicked in a real browser.
+- Not changed: the customer messages (payment text / echo / bill) still show names without codes.

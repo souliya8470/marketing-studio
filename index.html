@@ -1012,7 +1012,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.27"; // v9.27 NEW (Tar 2026-12-04, during the real Live, "ຖ້າຢາກແກ້ໄຂລາຄາສິນຄ້າຕົວນີ້ຈາກ 47,000 ເປັນ 39,000 ຕ້ອງເຮັດຈັ່ງໃດ"): new 💲 button on every product row of the Live CF monitor table and on the setup list opens a small box "ແກ້ລາຄາ": type the new price in kip and save. It sets live_session_products.price_override for THAT row only (same field the promo code uses), so the code stays (A847), stock is unchanged and the POS / Excel price is not touched. Orders already placed keep their old price; the next CF gets the new price (cf_create_item reads price_override). A "↩️ ກັບລາຄາເດີມ" button clears the override. Note: a row with a price override is shown with 🔥 like a promo row (that is the existing promo display); its ✏️ box also offers the delete of the row, the 💲 box does not.
+const APP_VERSION = "9.28"; // v9.28 NEW (Tar 2026-12-04, during the real Live, "ອຢາກໃຫ້ເພີ່ມລະຫັດ CF ເຂົ້າໄປນຳ ເພາະຕົວນີ້ບໍ່ຮູ້ວ່າລະຫັດເປັນຕົວໃດ"): in the order cards (tab 🧾 ອໍເດີ / ສະລິບ) every product line now starts with its Live code in bold (e.g. "A915 ເຈວດາກອນບັດຫລອດແດງ") so staff know which code the customer CF-ed. The code comes from the line's live_session_products row (live_cf_items.session_product_id, else the first row of the same product in this Live; empty if the row was removed). Display only, no SQL/edge change.
+// (previous text of this slot, kept) const APP_VERSION = "9.27"; // v9.27 NEW (Tar 2026-12-04, during the real Live, "ຖ້າຢາກແກ້ໄຂລາຄາສິນຄ້າຕົວນີ້ຈາກ 47,000 ເປັນ 39,000 ຕ້ອງເຮັດຈັ່ງໃດ"): new 💲 button on every product row of the Live CF monitor table and on the setup list opens a small box "ແກ້ລາຄາ": type the new price in kip and save. It sets live_session_products.price_override for THAT row only (same field the promo code uses), so the code stays (A847), stock is unchanged and the POS / Excel price is not touched. Orders already placed keep their old price; the next CF gets the new price (cf_create_item reads price_override). A "↩️ ກັບລາຄາເດີມ" button clears the override. Note: a row with a price override is shown with 🔥 like a promo row (that is the existing promo display); its ✏️ box also offers the delete of the row, the 💲 box does not.
 // (previous text of this slot, kept) const APP_VERSION = "9.26"; // v9.26 NEW (Tar 2026-12-04, during the real Live, "ຢາກໃຫ້ມີປຸ່ມເພີ່ມສິນຄ້າດ່ວນ ເຖິງວ່າບໍ່ມີໃນ POS ... ຫຼັງໄລ້ຈົບຈະໄປສ້າງໃນ POS ຕື່ມ"): in the box of the button "➕ ເພີ່ມສິນຄ້າເຂົ້າ Live" (note: the v9.25 comment below says the orange POS button by mistake; the code box lives under ➕) there is a new block "⚡ ສ້າງສິນຄ້າດ່ວນ (ບໍ່ມີໃນ POS)": name, price (kip), stock (pieces) and the same code box (empty = next code). It calls the new RPC cf_quick_add_product, which creates a TEMPORARY pos_products row (barcode LIVE-yymmdd-hhmmss-xxxx, category "ສ້າງດ່ວນໃນ Live", vendor "LIVE-ດ່ວນ", price_1 = online_price_kip = the typed price, stock_qty = typed pieces, show_online false) and adds it to the Live with the code, so reservation, stock, slip check and the POS hand-off work like any product. After the Live staff open that row in POS (filter vendor "LIVE-ດ່ວນ") and finish it (real barcode, cost, category) instead of creating a duplicate. Duplicate code / missing name / price / stock are refused with a warning and nothing is created.
 // (previous text of this slot, kept) const APP_VERSION = "9.25"; // v9.25 NEW (Tar 2026-12-04, during the real Live, "ຢາກໃຫ້ກວດເບິ່ງ ຫຼືພິມລະຫັດ CF ລ່າສຸດໄດ້ ... ຕອນນີ້ເຮົາບໍ່ສາມາດເບິ່ງໄດ້ວ່າລະຫັດມັນຮອດຢູ່ເທົ່າໃດ"): when adding a product to a running Live (🏪 ເລືອກສິນຄ້າຈາກ POS) the search box now shows the highest A-code already in this Live and the next code, and has a code box: type A996 to give the product exactly that code, leave it empty to use the next number automatically. A code that already exists is refused with a warning. DB side: cf_session_add_product now numbers automatically as (highest A number in the session + 1) instead of the first free gap (before, removed codes like A16 were reused). Promo codes (Z1...) are not counted.
 // (previous text of this slot, kept) const APP_VERSION = "9.24"; // v9.24 CHANGE (Tar 2026-12-04, "ກ່ອນຈະໄປທົດລອງເຮັດຢ່າງອື່ນ ຢາກໃຫ້ແຍກໜ້າກວດການອໍເດີນີ້ໄປໄວ້ອີກແທັບໜຶ່ງ ບໍ່ໃຫ້ມາໄວ້ນີ້ ມັນຈະສັບສົນເວລາທີ່ເຮົາອ່ານຄອມເມັ້ນ ແລະ ເບິ່ງລະຫັດເຄື່ອງ"): Live CF page now has THREE views: ⚙️ ຕັ້ງຄ່າ Live, 📺 ຕິດຕາມ Live (tiles, AI questions, product table, live comment feed ONLY) and the new 🧾 ອໍເດີ / ສະລິບ (the customer order cards with the tabs ລໍສະລິບ / ກວດສະລິບ / ສົ່ງ POS ແລ້ວ / ປິດ and the unknown-product comments, with the same session picker). The order list was moved out of the monitor view so it no longer pushes below the comments and product codes. The new button shows a count of orders that still need staff (waiting for slip + slip to check) so staff see it from the monitor view. The chosen view is remembered per device (localStorage lcf_view, now also "orders"). Display/structure only: same data, no query/SQL/edge change.
@@ -1702,7 +1703,8 @@ const APP_VERSION = "9.27"; // v9.27 NEW (Tar 2026-12-04, during the real Live, 
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.26"; // (v9.26 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.27"; // (v9.27 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.26"; // (v9.26 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.25"; // (v9.25 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.24"; // (v9.24 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.23"; // (v9.23 text kept in the history comment lines of APP_VERSION above)
@@ -1848,7 +1850,8 @@ const APP_VERSION_PREV = "9.26"; // (v9.26 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.25"; // (v9.25 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.26"; // (v9.26 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.25"; // (v9.25 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.24"; // (v9.24 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.23"; // (v9.23 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.22"; // (v9.22 text kept in the history comment lines above)
@@ -13568,6 +13571,13 @@ async function lcfRpc(fn, args){
   if(error) throw error;
   return data;
 }
+// v9.28: the Live code (A915...) of an order line, shown in the order cards
+function lcfItemCode(i){
+  const rows = lcf().lsp||[];
+  let r = i.session_product_id ? rows.find(x=>x.id===i.session_product_id) : null;
+  if(!r && i.product_id) r = rows.find(x=>x.product_id===i.product_id);
+  return r ? String(r.code||"") : "";
+}
 function lcfItemsFor(orderId){ return lcf().items.filter(i=>i.order_id===orderId && i.status!=="cancelled"); }
 function lcfOrderName(o){ return o.customer_name || "—"; }
 
@@ -14580,7 +14590,7 @@ function renderLcfOrder(o){
     <div style="overflow-x:auto; margin-bottom:10px;"><table>
       <thead><tr><th>ສິນຄ້າ</th><th>ຈຳນວນ</th><th>ລາຄາ</th><th>ລວມ</th><th>ສະຖານະ</th><th></th></tr></thead>
       <tbody>${items.map(i=>`<tr>
-        <td>${esc(i.product_name)}</td><td>${fmt(i.qty)}</td><td>${fmt(i.unit_price_kip)}</td><td>${fmt(i.line_total_kip)}</td>
+        <td>${lcfItemCode(i)?`<b>${esc(lcfItemCode(i))}</b> `:""}${esc(i.product_name)}</td><td>${fmt(i.qty)}</td><td>${fmt(i.unit_price_kip)}</td><td>${fmt(i.line_total_kip)}</td>
         <td>${LCF_ITEM_STATUS[i.status]||esc(i.status)}</td>
         <td style="white-space:nowrap;">${editable ? `
           ${(i.status==="oos"||i.status==="released") ? `<button class="btn btn-sm btn-outline" data-lcf-item="reserve" data-lcf-item-id="${esc(i.id)}">ຈອງຄືນ</button>` : ""}
