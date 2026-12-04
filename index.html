@@ -1012,7 +1012,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.23"; // v9.23 NEW (Tar 2026-12-04, "ອັນນີ້ຢາກເຮັດລະຫັດພິເສດ ເຊັ່ນ A1 ເປັນ Z1 ລາຄາ 9,000 ຈຳກັດ 1 ອັນ ສະຕັອກໃຊ້ຮ່ວມກັນ"): PROMO CODES in Live CF. A promo code is a special-price COPY of a product inside the Live: A1 stays at its normal price while Z1 (same product, same shared stock) sells at its own price with an optional maximum number of pieces (e.g. 9,000 x 1). New button "⎘" on every row of the monitor table and "⎘ ເຮັດລະຫັດໂປຣ" on the setup list opens a small form (code, promo price, max pieces); promo rows show 🔥, "✏️" edits / deletes them, also while the Live is running. Orders already placed keep their old price. When the cap is reached the next CF of that code is stored as "ສະຕັອກບໍ່ພໍ". The shown left count of a promo row is min(shared stock left, cap left). Needs DB migration live_cf_promo_codes (columns live_session_products.price_override / max_qty, live_cf_items.session_product_id; unique (session, product) dropped; functions cf_session_products / cf_create_item / cf_register_comment_for_session / cf_reserve_item / cf_session_add_product rewritten). Also: cf_session_products is now SECURITY DEFINER so the table shows the same price the server charges (POS live-label price) instead of the plain POS price.
+const APP_VERSION = "9.24"; // v9.24 CHANGE (Tar 2026-12-04, "ກ່ອນຈະໄປທົດລອງເຮັດຢ່າງອື່ນ ຢາກໃຫ້ແຍກໜ້າກວດການອໍເດີນີ້ໄປໄວ້ອີກແທັບໜຶ່ງ ບໍ່ໃຫ້ມາໄວ້ນີ້ ມັນຈະສັບສົນເວລາທີ່ເຮົາອ່ານຄອມເມັ້ນ ແລະ ເບິ່ງລະຫັດເຄື່ອງ"): Live CF page now has THREE views: ⚙️ ຕັ້ງຄ່າ Live, 📺 ຕິດຕາມ Live (tiles, AI questions, product table, live comment feed ONLY) and the new 🧾 ອໍເດີ / ສະລິບ (the customer order cards with the tabs ລໍສະລິບ / ກວດສະລິບ / ສົ່ງ POS ແລ້ວ / ປິດ and the unknown-product comments, with the same session picker). The order list was moved out of the monitor view so it no longer pushes below the comments and product codes. The new button shows a count of orders that still need staff (waiting for slip + slip to check) so staff see it from the monitor view. The chosen view is remembered per device (localStorage lcf_view, now also "orders"). Display/structure only: same data, no query/SQL/edge change.
+// (previous text of this slot, kept) const APP_VERSION = "9.23"; // v9.23 NEW (Tar 2026-12-04, "ອັນນີ້ຢາກເຮັດລະຫັດພິເສດ ເຊັ່ນ A1 ເປັນ Z1 ລາຄາ 9,000 ຈຳກັດ 1 ອັນ ສະຕັອກໃຊ້ຮ່ວມກັນ"): PROMO CODES in Live CF. A promo code is a special-price COPY of a product inside the Live: A1 stays at its normal price while Z1 (same product, same shared stock) sells at its own price with an optional maximum number of pieces (e.g. 9,000 x 1). New button "⎘" on every row of the monitor table and "⎘ ເຮັດລະຫັດໂປຣ" on the setup list opens a small form (code, promo price, max pieces); promo rows show 🔥, "✏️" edits / deletes them, also while the Live is running. Orders already placed keep their old price. When the cap is reached the next CF of that code is stored as "ສະຕັອກບໍ່ພໍ". The shown left count of a promo row is min(shared stock left, cap left). Needs DB migration live_cf_promo_codes (columns live_session_products.price_override / max_qty, live_cf_items.session_product_id; unique (session, product) dropped; functions cf_session_products / cf_create_item / cf_register_comment_for_session / cf_reserve_item / cf_session_add_product rewritten). Also: cf_session_products is now SECURITY DEFINER so the table shows the same price the server charges (POS live-label price) instead of the plain POS price.
 // (previous text of this slot, kept) const APP_VERSION = "9.22"; // v9.22 CHANGE (Tar 2026-12-04, "3 ຊ່ອງສີຂຽວ/ສົ້ມ/ຟ້າ ຍັງສູງໂພດ ... ຊ່ອງແຊັດໃຫ້ເຕັມຈໍ ... ປ໊ອບອັບໃຫ້ມີປຸ່ມເປີດປິດຄືຂາຍມ່ວນ"): on the Live CF monitor view the three tiles (sales / pieces / CF customers) are smaller and now sit at the top of the LEFT column (same level as the product table), so the live-comment column on the right starts at the top and runs the full screen height (sticky). New on/off check boxes above the product list like Kaiymuan, remembered per device: 🔔 ແຈ້ງເຕືອນສິນຄ້າໃກ້ໝົດ (stock alerts: banner + toast + sound, default on), 💬 ປ໊ອບອັບຊື່ລູກຄ້າ CF (top-right pop-up, default on), 🛒 ສະເພາະທີ່ໄດ້ຂາຍ (only products that have sold, default off). The title row "📺 ໜ້າຈໍຕິດຕາມ Live" inside the card is removed to save height. Display only, no server/SQL change.
 // (previous text of this slot, kept) const APP_VERSION = "9.21"; // v9.21 NEW (Tar 2026-12-04, "ໃຫ້ປັບໜ້າໄລຟ໌ CF ຄືຂອງຂາຍມ່ວນ"): the 📺 monitor view of Live CF now looks like Kaiymuan so staff find it easy. (1) The live-comment column is tall (about the full screen height, up to 100 comments), the newest comment slides in at the top and the older ones are pushed down; scroll position is kept across redraws. A CF comment shows 🛒 + code and ✅ ຈອງແລ້ວ. (2) When someone CFs, a pop-up card (name, code (xN), ✕ button, auto-hides after 8 s, max 5) appears at the top right of the screen (also ⚠️ orange for stock not enough). (3) New search box for products (by code or name, filters in place without redrawing, kept focused). (4) The product table is replaced by compact coloured rows: blue = nobody has CF-ed it yet, green = has CF buyers, orange = 3 or fewer left, red = sold out, yellow frame + 🎯 = current product; columns: code + name, price, stock, sold / left (CF buyer count is in the hover title). (5) The AI customer-question card is shorter (190 px) and sits above the product list on the left. Display only, no server/SQL change.
 // (previous text of this slot, kept) const APP_VERSION = "9.20"; // v9.20 NEW (Tar 2026-12-04, "ຖ້າຂ້ອຍອັດສຽງຂອງຂ້ອຍເອງ ແລ້ວໃຫ້ລະບົບເປີດສຽງທີ່ອັດໄວ້" / "ເຮັດເລີຍ"): Chrome has no Lao voice, so the Live CF alerts and AI customer questions can now be spoken in Tar's OWN recorded voice. New 🎙️ button "ອັດສຽງຂອງຂ້ອຍ" on the Live CF setup page opens a panel with a script of short lines to read (8 phrases, the code letter A, digits 0-9) with record / play / re-record / delete per line. Clips are recorded with MediaRecorder (opus), silence at both ends is detected and stored as trim offsets, and they are saved in the new table live_voice_clips through RPC live_voice_save / live_voice_delete (read-only for anon/authenticated, RLS on). They are loaded once per page load (no polling, a few KB each). When sound is on, a new AI question or a sold-out / low-stock alert plays the clips back to back with WebAudio (e.g. "ມີລູກຄ້າຖາມຫາລະຫັດສິນຄ້າ" + "ອາດແມ່ນ" + A + 4); if any needed clip is missing it falls back to the old beep + browser voice. Two test buttons in the panel play a sample sentence. No other behaviour changed.
@@ -1698,7 +1699,8 @@ const APP_VERSION = "9.23"; // v9.23 NEW (Tar 2026-12-04, "ອັນນີ້ຢ
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.22"; // (v9.22 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.23"; // (v9.23 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.22"; // (v9.22 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.21"; // (v9.21 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.20"; // (v9.20 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.19"; // (v9.19 text kept in the history comment lines of APP_VERSION above)
@@ -1840,7 +1842,8 @@ const APP_VERSION_PREV = "9.22"; // (v9.22 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.21"; // (v9.21 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.22"; // (v9.22 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.21"; // (v9.21 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.20"; // (v9.20 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.19"; // (v9.19 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.18"; // (v9.18 text kept in the history comment lines above)
@@ -13455,8 +13458,8 @@ function attachOnlineOrdersEvents(){
    Data is loaded only on page open / manual reload (no polling); live updates are an opt-in Realtime toggle.
    Schema + functions: live_cf_migration.sql (tables live_sessions, live_cf_orders, live_cf_items, live_comments). */
 // v9.18: the Live CF page has two views: "setup" (page/video, product list + codes) and "monitor" (money, CF customers, live comments, AI questions, slips). The choice is remembered per device.
-function lcfViewPref(){ try{ return localStorage.getItem("lcf_view")==="monitor" ? "monitor" : "setup"; }catch(e){ return "setup"; } }
-function lcfSetViewPref(v){ try{ localStorage.setItem("lcf_view", v==="monitor"?"monitor":"setup"); }catch(e){} }
+function lcfViewPref(){ try{ const v = localStorage.getItem("lcf_view"); return (v==="monitor"||v==="orders") ? v : "setup"; }catch(e){ return "setup"; } }
+function lcfSetViewPref(v){ try{ localStorage.setItem("lcf_view", (v==="monitor"||v==="orders")?v:"setup"); }catch(e){} }
 function lcf(){
   if(!STATE.liveCf) STATE.liveCf = {
     view:lcfViewPref(),
@@ -13645,8 +13648,9 @@ function renderLiveCf(){
     </div>
     <div style="margin-bottom:14px; display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between;">
       <div style="display:flex; flex-wrap:wrap; gap:8px;">
-        <button type="button" class="btn btn-sm ${L.view==="monitor"?"btn-outline":""}" id="lcf-view-setup">⚙️ ຕັ້ງຄ່າ Live (ສິນຄ້າ / ລະຫັດ)</button>
+        <button type="button" class="btn btn-sm ${L.view==="setup"?"":"btn-outline"}" id="lcf-view-setup">⚙️ ຕັ້ງຄ່າ Live (ສິນຄ້າ / ລະຫັດ)</button>
         <button type="button" class="btn btn-sm ${L.view==="monitor"?"":"btn-outline"}" id="lcf-view-monitor">📺 ຕິດຕາມ Live (ຍອດເງິນ / ລູກຄ້າ CF)</button>
+        <button type="button" class="btn btn-sm ${L.view==="orders"?"":"btn-outline"}" id="lcf-view-orders">🧾 ອໍເດີ / ສະລິບ${lcfOrdersTodo()?` <span style="background:var(--danger,#c0392b); color:#fff; border-radius:10px; padding:0 7px; margin-left:4px; font-size:12px;">${fmt(lcfOrdersTodo())}</span>`:""}</button>
       </div>
       <div style="display:flex; flex-wrap:wrap; gap:8px;">
         <button type="button" class="btn btn-sm btn-outline" id="lcf-new-toggle">➕ ເປີດ Live ໃໝ່</button>
@@ -13696,6 +13700,11 @@ function renderLcfSession(s){
     return `
     <div class="card" style="margin-bottom:14px;">${lcfPickerHtml(s, true)}</div>
     ${renderLcfDash(s)}
+  `;
+  }
+  if(L.view==="orders"){ // v9.24: customer order cards live on their own tab so they do not sit under the comment feed / product codes
+    return `
+    <div class="card" style="margin-bottom:14px;">${lcfPickerHtml(s, true)}</div>
     ${renderLcfTabs()}
   `;
   }
@@ -14413,6 +14422,12 @@ function renderLcfProductSearch(label){
         </div>`).join("")}
     </div>`;
 }
+// v9.24: number of orders that still need staff (waiting for the slip + slip to check) plus comments with no product, for the badge on the orders tab
+function lcfOrdersTodo(){
+  const L = lcf();
+  const n = (L.orders||[]).filter(o=>o.status==="open"||o.status==="slip_attached").length;
+  return n + ((L.comments||[]).length||0);
+}
 function renderLcfTabs(){
   const L = lcf();
   const by = st => L.orders.filter(o=>st.includes(o.status));
@@ -14931,6 +14946,7 @@ function attachLiveCfEvents(){
   on("lcf-dash-toggle", ()=>{ L.dashOpen = !L.dashOpen; render(); });
   on("lcf-view-setup", ()=>{ L.view = "setup"; lcfSetViewPref("setup"); render(); });
   on("lcf-view-monitor", ()=>{ L.view = "monitor"; lcfSetViewPref("monitor"); render(); });
+  on("lcf-view-orders", ()=>{ L.view = "orders"; lcfSetViewPref("orders"); render(); });
   on("lcf-voice-open", ()=>{ lcfVoice.open = !lcfVoice.open; if(lcfVoice.open) lcfVoiceLoad(); render(); });
   on("lcf-voice-test1", ()=>lcfVoiceTest(["v_askcode","v_maybe","c_a","d_4","v_or","c_a","d_2"]));
   on("lcf-voice-test2", ()=>lcfVoiceTest(["v_item","c_a","d_5","v_out"]));
