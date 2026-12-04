@@ -724,3 +724,9 @@ Repo `souliya8470/sykhai-pos` (POS single-file SPA), POS v2.91 → v3.00. Market
 - Fix (migration `cf_handoff_to_online_security_definer`): `alter function ... security definer set search_path = public`. Re-tested as anon in a rolled-back block -> ok. The function still only acts on an existing live_cf_orders row in status slip_attached with name + phone.
 - Security note for the audit: this function is now a definer function callable with the anon key (same exposure level as the other cf_* RPCs).
 - Not yet seen: the second step `confirmOnlineOrder` (creates the POS bill + cuts stock) with real data; check after Tar presses the button.
+
+## v9.30 — ✏️ change the quantity of an order line (2026-12-04, during Tar's real Live)
+- Tar: customer CF 3 then wants 1 or 2; before only ✖ (delete) existed. Wants qty edit on the slip/order page, then the new bill summary + QR sent again.
+- DB (migrations `cf_set_item_qty`, `cf_set_item_qty_security_definer`): `cf_set_item_qty(p_item_id, p_qty)` -> {status ok|bad_qty|bad_state|order_closed|cf_oos(available), old_qty, new_qty, total, order_status}. Only 'reserved' lines of open/slip_attached orders; increase checks POS stock via cf_reserved_qty (+ own old qty) and promo max_qty; recalcs the order. SECURITY DEFINER because RLS hides pos_products from the anon key (as invoker the stock check wrongly said "available 1"). Tested as anon in rolled-back blocks (170,000 -> 85,000 -> 255,000; 0 / 2.5 / 999 rejected).
+- UI (index.html 9.30): `lcfQtyModal`, `data-lcf-qty` ✏️ per reserved line. After save: open order + auto-send on -> auto-sender re-sends (amount differs); otherwise (and slip_attached, which auto-send skips) the app calls `lcfSendPayment`. Only node syntax-checked, NOT clicked in a real browser.
+- Open: a slip_attached order keeps its status after a qty change (the red "ຍອດບໍ່ກົງ" shows; hand-off asks for confirmation on mismatch). Refund/overpay with the customer is manual.
