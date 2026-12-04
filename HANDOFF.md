@@ -604,3 +604,8 @@ Repo `souliya8470/sykhai-pos` (POS single-file SPA), POS v2.91 → v3.00. Market
   2. Comments of page ROLE accounts (Tar's own) arrive through the Meta webhook with `raw.source` null (no conversation_id/psid) and win the race against cf-pancake-poll. cf-send-payment took the Meta Graph path -> (#230) pages_messaging. Real customers' comments come only via Pancake (`raw.source='pancake'`).
 - Fix: cf-send-payment v7 tries the customer's chat through Pancake (reply_inbox to page_psid, psid from the order) when the comment is not Pancake-sourced; Meta Graph is only the fallback; both errors are stored in payment_msg_error. Authoritative copy is in Supabase. Verified: Lao text identical (dry call), real send to Tar's account OK (`pancake_inbox_psid`, QR image sent, no warning).
 - Still untested: a NEW comment from a non-role account (Pancake-sourced, private_replies path when the chat window is closed), the auto-send trigger itself, cf-send-bill with a real bill, cf-send-arrival live.
+
+## cf-send-arrival is LIVE (2026-12-04, Claude session)
+- Tar: "make everything ready so nothing needs fixing at the real Live". Wording approved, real send verified to Tar's own account, window guard (7 days) in place, nothing pending (0 Live CF orders linked to online orders, 0 marked arrived).
+- Cron job 36 `cf-send-arrival` body changed from `{"dry_run":true}` to `{}` (live). arrival-mark-cf on the PC bridge marks arrivals every 30 min 08:30-17:00 Laos.
+- Known behaviour: a customer's 2nd CF comment joins the SAME order; cf_auto_send_payments re-sends ONE new payment message (all items + new QR) ~10 s after the last item when status is 'open' and the total changed. If the order is already 'slip_attached' no new message is sent (staff handle the extra amount).
