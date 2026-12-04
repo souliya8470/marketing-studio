@@ -730,3 +730,9 @@ Repo `souliya8470/sykhai-pos` (POS single-file SPA), POS v2.91 → v3.00. Market
 - DB (migrations `cf_set_item_qty`, `cf_set_item_qty_security_definer`): `cf_set_item_qty(p_item_id, p_qty)` -> {status ok|bad_qty|bad_state|order_closed|cf_oos(available), old_qty, new_qty, total, order_status}. Only 'reserved' lines of open/slip_attached orders; increase checks POS stock via cf_reserved_qty (+ own old qty) and promo max_qty; recalcs the order. SECURITY DEFINER because RLS hides pos_products from the anon key (as invoker the stock check wrongly said "available 1"). Tested as anon in rolled-back blocks (170,000 -> 85,000 -> 255,000; 0 / 2.5 / 999 rejected).
 - UI (index.html 9.30): `lcfQtyModal`, `data-lcf-qty` ✏️ per reserved line. After save: open order + auto-send on -> auto-sender re-sends (amount differs); otherwise (and slip_attached, which auto-send skips) the app calls `lcfSendPayment`. Only node syntax-checked, NOT clicked in a real browser.
 - Open: a slip_attached order keeps its status after a qty change (the red "ຍອດບໍ່ກົງ" shows; hand-off asks for confirmation on mismatch). Refund/overpay with the customer is manual.
+
+## cf-pancake-poll v9 (deployed as Supabase version 10, 2026-12-04 17:20)
+- Chatter comments that the Meta webhook filed first ('duplicate' from cf_store_chat_comment) are now enriched with the Pancake data (source, conversation_id, psid). Fixes the A915 case: comment stored as 'chat', booked by hand later, payment message failed. No more manual poll call needed.
+- pickSession fallback ("the single live session of the page") now only for a session with NO fb_video_id; a session linked to a video no longer swallows comments of other posts of the same page.
+- Verified with a dry run (HTTP 200, 37 candidates, 0 failures). The enrich path itself runs on the next real Pancake comment that the webhook filed first.
+- Edge function authoritative copy lives in Supabase (no file in the repo).
