@@ -589,3 +589,11 @@ Repo `souliya8470/sykhai-pos` (POS single-file SPA), POS v2.91 → v3.00. Market
 - `bridge-server.js` patched (backup `bridge-server.js.bak-20261204`; patch text docs/bridge-server.arrival-patch.v2026-12-04.txt): script whitelisted + auto-retry + an internal timer that runs it every 30 min 08:30-17:00 on ports 9222 then 9223. NEEDS a bridge restart (restart-bridge.bat) to take effect.
 - Full chain: arrival-mark-cf -> cf_mark_arrived -> live_cf_orders.arrived_at -> cf-send-arrival (cron 36, still DRY-RUN) -> one Messenger message.
 - SECURITY NOTE: the repo copies docs/bridge-server.js.* and docs/pancake-send-bill-image.js.* contain the Telegram bot token and the bot_n8n session token in a PUBLIC repo (already in the 2026-11-22 audit). Rotate both; do not add more full copies of PC scripts.
+
+## Live CF arrival notice: tested with Tar's own account (2026-12-04, Claude session)
+- Bridge restarted by Tar; `arrival-mark-cf` dry test OK on both ports (9222: Anousith 44 + HAL 11; 9223: Anousith 78 + HAL 18, no errors). It now self-runs every 30 min 08:30-17:00 Laos.
+- Tar approved the arrival message wording. cf-send-arrival is STILL in dry-run (cron job 36 body `{"dry_run":true}`). Go-live = body `{}` + reset `dry_run` rows (see earlier section).
+- Real send test to Tar's own account (CF000012, psid 26784963907815466, page 104702642412926) after Tar sent a chat message: arrival text SENT via Pancake; QR image upload+send OK; echo/bill texts shown as previews. Test state of CF000012 restored (arrived_at / arrival_msg_* / payment_msg_* back to original).
+- Finding: cf-send-payment on CF000012 failed with Meta (#230 pages_messaging) because that old comment is not `source=pancake` (it takes the Meta Graph path). Comments captured through Pancake use the Pancake path. The Pancake-source path is still untested with a fresh comment -> include in the end-to-end test.
+- Finding: a Facebook COMMENT does not count as a chat message for the 7-day window; only Messenger messages from the customer do.
+- `cf-test-send` edge function: temporary preview helper, now INERT (returns 410). Delete it in the Supabase dashboard when convenient.
