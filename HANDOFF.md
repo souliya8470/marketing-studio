@@ -717,3 +717,10 @@ Repo `souliya8470/sykhai-pos` (POS single-file SPA), POS v2.91 → v3.00. Market
 - A comment stored as 'chat' (code not in the list at the time) is never enriched by cf-pancake-poll (enrich only runs on 'duplicate' of a CF comment), so the payment sender had no Pancake conversation/psid and failed (Pancake "no comment data" + Meta #230).
 - Fix used: after `cf_assign_comment`, call cf-pancake-poll with `{since_minutes:45, page_id}` (explicit window, cursor untouched; dry_run first) -> it registers as duplicate and enriches raw (source, conversation_id, psid). The auto-send retry then sent the payment message (qr_pending, QR after the customer replies).
 - TODO (not done): make cf_assign_comment trigger/enrich automatically, or let the poll enrich 'chat' rows too.
+
+### 2026-12-04 16:25 — hand-off to POS never worked from the app (found during the real Live)
+- Symptom: ✅ "ຢືນຢັນສະລິບ → ສົ່ງ POS" did nothing (orders CF000028/29/30 stayed slip_attached, no online_orders row). API log: POST /rest/v1/rpc/cf_handoff_to_online -> 401.
+- Cause: `cf_handoff_to_online` was SECURITY INVOKER; the app uses the anon key and RLS on `online_orders` blocks the insert (42501 -> PostgREST 401). Reproduced with `set local role anon`.
+- Fix (migration `cf_handoff_to_online_security_definer`): `alter function ... security definer set search_path = public`. Re-tested as anon in a rolled-back block -> ok. The function still only acts on an existing live_cf_orders row in status slip_attached with name + phone.
+- Security note for the audit: this function is now a definer function callable with the anon key (same exposure level as the other cf_* RPCs).
+- Not yet seen: the second step `confirmOnlineOrder` (creates the POS bill + cuts stock) with real data; check after Tar presses the button.
