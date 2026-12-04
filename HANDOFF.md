@@ -712,3 +712,8 @@ Repo `souliya8470/sykhai-pos` (POS single-file SPA), POS v2.91 → v3.00. Market
 - DB: migration `cf_live_edit_product(p_session_product_id, p_name, p_set_price, p_price, p_stock)` -> jsonb {status, name, old_stock, new_stock, cost_kip, cost_baht}. Name -> `pos_products.name`; price -> `live_session_products.price_override` (0/null clears); stock -> POS `adjust_product_stock_logged` (ADJ lot at current POS avg_cost, FIFO consume on decrease, activity log 'Live CF'). Tested in a rolled-back DO block on A915 (0 -> 1, lot cost 83,400 kept).
 - UI (index.html 9.29): `lcfEditModal`, `data-lcf-edit` button in the monitor rows and the setup list; popup shows POS cost read-only (read from pos_products). 🔥 now = edit promo of an override row, ⎘ = create promo. 💲 popup kept. Only node syntax-checked, NOT clicked in a real browser.
 - Open: A915 booking for N'Ontar Svs (comment 57eacdf0-ca7a-4e63-a23a-d57ed11f62db) not done until Tar says so (`cf_assign_comment`).
+
+### Gotcha found 2026-12-04 (CF000035, N'Ontar): comment booked by hand after the code was added
+- A comment stored as 'chat' (code not in the list at the time) is never enriched by cf-pancake-poll (enrich only runs on 'duplicate' of a CF comment), so the payment sender had no Pancake conversation/psid and failed (Pancake "no comment data" + Meta #230).
+- Fix used: after `cf_assign_comment`, call cf-pancake-poll with `{since_minutes:45, page_id}` (explicit window, cursor untouched; dry_run first) -> it registers as duplicate and enriches raw (source, conversation_id, psid). The auto-send retry then sent the payment message (qr_pending, QR after the customer replies).
+- TODO (not done): make cf_assign_comment trigger/enrich automatically, or let the poll enrich 'chat' rows too.
