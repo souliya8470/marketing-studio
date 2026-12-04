@@ -350,7 +350,7 @@
   /* v9.21: Live CF monitor (Kaiymuan-style): two columns, compact coloured product rows, tall live-comment column, top-right CF pop-ups */
   .lcf-mon{display:grid; grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr); gap:14px; align-items:start;}
   @media (max-width:900px){ .lcf-mon{grid-template-columns:1fr;} }
-  .lcf-prow{display:grid; grid-template-columns:minmax(0,1fr) 74px 52px 86px 26px; gap:6px; align-items:center; padding:4px 10px; margin-bottom:3px; border-radius:6px; color:#fff; font-size:14px; line-height:1.35;}
+  .lcf-prow{display:grid; grid-template-columns:minmax(0,1fr) 74px 52px 86px 54px; gap:6px; align-items:center; padding:4px 10px; margin-bottom:3px; border-radius:6px; color:#fff; font-size:14px; line-height:1.35;}
   .lcf-prow.p-new{background:#2b61c4;} .lcf-prow.p-sold{background:#2e8b57;} .lcf-prow.p-low{background:#e67e22;} .lcf-prow.p-out{background:#c0252d;}
   .lcf-prow.p-cur{outline:3px solid #ffd54f; outline-offset:-2px;}
   .lcf-rbtn{border:0; background:rgba(255,255,255,.25); color:#fff; border-radius:5px; cursor:pointer; padding:0; width:24px; height:22px; font-size:13px; line-height:1;}
@@ -1012,7 +1012,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.26"; // v9.26 NEW (Tar 2026-12-04, during the real Live, "ຢາກໃຫ້ມີປຸ່ມເພີ່ມສິນຄ້າດ່ວນ ເຖິງວ່າບໍ່ມີໃນ POS ... ຫຼັງໄລ້ຈົບຈະໄປສ້າງໃນ POS ຕື່ມ"): in the box of the button "➕ ເພີ່ມສິນຄ້າເຂົ້າ Live" (note: the v9.25 comment below says the orange POS button by mistake; the code box lives under ➕) there is a new block "⚡ ສ້າງສິນຄ້າດ່ວນ (ບໍ່ມີໃນ POS)": name, price (kip), stock (pieces) and the same code box (empty = next code). It calls the new RPC cf_quick_add_product, which creates a TEMPORARY pos_products row (barcode LIVE-yymmdd-hhmmss-xxxx, category "ສ້າງດ່ວນໃນ Live", vendor "LIVE-ດ່ວນ", price_1 = online_price_kip = the typed price, stock_qty = typed pieces, show_online false) and adds it to the Live with the code, so reservation, stock, slip check and the POS hand-off work like any product. After the Live staff open that row in POS (filter vendor "LIVE-ດ່ວນ") and finish it (real barcode, cost, category) instead of creating a duplicate. Duplicate code / missing name / price / stock are refused with a warning and nothing is created.
+const APP_VERSION = "9.27"; // v9.27 NEW (Tar 2026-12-04, during the real Live, "ຖ້າຢາກແກ້ໄຂລາຄາສິນຄ້າຕົວນີ້ຈາກ 47,000 ເປັນ 39,000 ຕ້ອງເຮັດຈັ່ງໃດ"): new 💲 button on every product row of the Live CF monitor table and on the setup list opens a small box "ແກ້ລາຄາ": type the new price in kip and save. It sets live_session_products.price_override for THAT row only (same field the promo code uses), so the code stays (A847), stock is unchanged and the POS / Excel price is not touched. Orders already placed keep their old price; the next CF gets the new price (cf_create_item reads price_override). A "↩️ ກັບລາຄາເດີມ" button clears the override. Note: a row with a price override is shown with 🔥 like a promo row (that is the existing promo display); its ✏️ box also offers the delete of the row, the 💲 box does not.
+// (previous text of this slot, kept) const APP_VERSION = "9.26"; // v9.26 NEW (Tar 2026-12-04, during the real Live, "ຢາກໃຫ້ມີປຸ່ມເພີ່ມສິນຄ້າດ່ວນ ເຖິງວ່າບໍ່ມີໃນ POS ... ຫຼັງໄລ້ຈົບຈະໄປສ້າງໃນ POS ຕື່ມ"): in the box of the button "➕ ເພີ່ມສິນຄ້າເຂົ້າ Live" (note: the v9.25 comment below says the orange POS button by mistake; the code box lives under ➕) there is a new block "⚡ ສ້າງສິນຄ້າດ່ວນ (ບໍ່ມີໃນ POS)": name, price (kip), stock (pieces) and the same code box (empty = next code). It calls the new RPC cf_quick_add_product, which creates a TEMPORARY pos_products row (barcode LIVE-yymmdd-hhmmss-xxxx, category "ສ້າງດ່ວນໃນ Live", vendor "LIVE-ດ່ວນ", price_1 = online_price_kip = the typed price, stock_qty = typed pieces, show_online false) and adds it to the Live with the code, so reservation, stock, slip check and the POS hand-off work like any product. After the Live staff open that row in POS (filter vendor "LIVE-ດ່ວນ") and finish it (real barcode, cost, category) instead of creating a duplicate. Duplicate code / missing name / price / stock are refused with a warning and nothing is created.
 // (previous text of this slot, kept) const APP_VERSION = "9.25"; // v9.25 NEW (Tar 2026-12-04, during the real Live, "ຢາກໃຫ້ກວດເບິ່ງ ຫຼືພິມລະຫັດ CF ລ່າສຸດໄດ້ ... ຕອນນີ້ເຮົາບໍ່ສາມາດເບິ່ງໄດ້ວ່າລະຫັດມັນຮອດຢູ່ເທົ່າໃດ"): when adding a product to a running Live (🏪 ເລືອກສິນຄ້າຈາກ POS) the search box now shows the highest A-code already in this Live and the next code, and has a code box: type A996 to give the product exactly that code, leave it empty to use the next number automatically. A code that already exists is refused with a warning. DB side: cf_session_add_product now numbers automatically as (highest A number in the session + 1) instead of the first free gap (before, removed codes like A16 were reused). Promo codes (Z1...) are not counted.
 // (previous text of this slot, kept) const APP_VERSION = "9.24"; // v9.24 CHANGE (Tar 2026-12-04, "ກ່ອນຈະໄປທົດລອງເຮັດຢ່າງອື່ນ ຢາກໃຫ້ແຍກໜ້າກວດການອໍເດີນີ້ໄປໄວ້ອີກແທັບໜຶ່ງ ບໍ່ໃຫ້ມາໄວ້ນີ້ ມັນຈະສັບສົນເວລາທີ່ເຮົາອ່ານຄອມເມັ້ນ ແລະ ເບິ່ງລະຫັດເຄື່ອງ"): Live CF page now has THREE views: ⚙️ ຕັ້ງຄ່າ Live, 📺 ຕິດຕາມ Live (tiles, AI questions, product table, live comment feed ONLY) and the new 🧾 ອໍເດີ / ສະລິບ (the customer order cards with the tabs ລໍສະລິບ / ກວດສະລິບ / ສົ່ງ POS ແລ້ວ / ປິດ and the unknown-product comments, with the same session picker). The order list was moved out of the monitor view so it no longer pushes below the comments and product codes. The new button shows a count of orders that still need staff (waiting for slip + slip to check) so staff see it from the monitor view. The chosen view is remembered per device (localStorage lcf_view, now also "orders"). Display/structure only: same data, no query/SQL/edge change.
 // (previous text of this slot, kept) const APP_VERSION = "9.23"; // v9.23 NEW (Tar 2026-12-04, "ອັນນີ້ຢາກເຮັດລະຫັດພິເສດ ເຊັ່ນ A1 ເປັນ Z1 ລາຄາ 9,000 ຈຳກັດ 1 ອັນ ສະຕັອກໃຊ້ຮ່ວມກັນ"): PROMO CODES in Live CF. A promo code is a special-price COPY of a product inside the Live: A1 stays at its normal price while Z1 (same product, same shared stock) sells at its own price with an optional maximum number of pieces (e.g. 9,000 x 1). New button "⎘" on every row of the monitor table and "⎘ ເຮັດລະຫັດໂປຣ" on the setup list opens a small form (code, promo price, max pieces); promo rows show 🔥, "✏️" edits / deletes them, also while the Live is running. Orders already placed keep their old price. When the cap is reached the next CF of that code is stored as "ສະຕັອກບໍ່ພໍ". The shown left count of a promo row is min(shared stock left, cap left). Needs DB migration live_cf_promo_codes (columns live_session_products.price_override / max_qty, live_cf_items.session_product_id; unique (session, product) dropped; functions cf_session_products / cf_create_item / cf_register_comment_for_session / cf_reserve_item / cf_session_add_product rewritten). Also: cf_session_products is now SECURITY DEFINER so the table shows the same price the server charges (POS live-label price) instead of the plain POS price.
@@ -1701,7 +1702,8 @@ const APP_VERSION = "9.26"; // v9.26 NEW (Tar 2026-12-04, during the real Live, 
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.25"; // (v9.25 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.26"; // (v9.26 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.25"; // (v9.25 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.24"; // (v9.24 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.23"; // (v9.23 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.22"; // (v9.22 text kept in the history comment lines of APP_VERSION above)
@@ -1846,7 +1848,8 @@ const APP_VERSION_PREV = "9.25"; // (v9.25 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.24"; // (v9.24 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.25"; // (v9.25 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.24"; // (v9.24 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.23"; // (v9.23 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.22"; // (v9.22 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.21"; // (v9.21 text kept in the history comment lines above)
@@ -14226,10 +14229,56 @@ function lcfPromoModal(lspId){
     }catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
   });
 }
+// v9.27: change the price of ONE row for the next CFs (price_override of that live_session_products row; the code, stock and POS price stay)
+function lcfPriceModal(lspId){
+  const L = lcf(); const s = lcfSession();
+  if(!s || s.status==="ended"){ showToast("Live ນີ້ຈົບແລ້ວ", "error"); return; }
+  const row = (L.lsp||[]).find(r=>r.id===lspId); if(!row) return;
+  lcfPromoClose();
+  const base = Number(row.base_price!=null ? row.base_price : row.price)||0;
+  const hasOv = row.price_override!=null;
+  const el = document.createElement("div");
+  el.id = "lcf-promo-modal";
+  el.style.cssText = "position:fixed; inset:0; z-index:550; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; padding:16px;";
+  el.innerHTML = `<div style="background:var(--card-bg,#fff); color:var(--text,#222); border-radius:14px; padding:18px; width:min(420px,100%); box-shadow:0 10px 40px rgba(0,0,0,.35);">
+    <div style="font-size:17px; font-weight:800; margin-bottom:4px;">💲 ແກ້ລາຄາ ${esc(row.code)}</div>
+    <div class="small-muted">${esc(row.name||"")}<br>ລາຄາຕອນນີ້ ${fmt(row.price)} ກີບ${hasOv?" (ລາຄາ POS/Excel "+fmt(base)+")":""}</div>
+    <label style="display:block; font-size:12px; margin:10px 0 3px; opacity:.8;">ລາຄາໃໝ່ (ກີບ)</label>
+    <input type="number" id="lcf-pr-price" min="0" value="${esc(row.price)}" style="width:100%; font-weight:700;">
+    <div class="small-muted" style="margin-top:8px;">ຄົນທີ່ CF ແລ້ວ ຍັງໄດ້ລາຄາເດີມ. ຄົນທີ່ CF ຫຼັງຈາກບັນທຶກ ຈະໄດ້ລາຄາໃໝ່. ລະຫັດ ແລະສະຕັອກບໍ່ປ່ຽນ.</div>
+    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:14px;">
+      <button type="button" class="btn btn-sm" id="lcf-pr-save">💾 ບັນທຶກ</button>
+      <button type="button" class="btn btn-sm btn-outline" id="lcf-pr-cancel">ຍົກເລີກ</button>
+      ${hasOv?`<button type="button" class="btn btn-sm btn-outline" id="lcf-pr-reset" style="margin-left:auto;">↩️ ກັບລາຄາເດີມ ${fmt(base)}</button>`:""}
+    </div></div>`;
+  document.body.appendChild(el);
+  const $ = id => document.getElementById(id);
+  el.addEventListener("click", e=>{ if(e.target===el) lcfPromoClose(); });
+  $("lcf-pr-cancel").addEventListener("click", lcfPromoClose);
+  setTimeout(()=>{ try{ $("lcf-pr-price").focus(); $("lcf-pr-price").select(); }catch(e){} }, 30);
+  const save = async (val)=>{
+    try{
+      const {error} = await sb.from("live_session_products").update({price_override: val}).eq("id", lspId);
+      if(error) throw error;
+      showToast(val===null ? "↩️ ກັບລາຄາເດີມແລ້ວ" : "✅ ປ່ຽນລາຄາ "+row.code+" ເປັນ "+fmt(val)+" ກີບແລ້ວ");
+      lcfPromoClose();
+      await loadLiveCfSessionData(true); render();
+    }catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
+  };
+  $("lcf-pr-save").addEventListener("click", ()=>{
+    const raw = String($("lcf-pr-price").value||"").trim(); const n = Number(raw);
+    if(raw==="" || !isFinite(n) || n<=0){ showToast("⚠️ ໃສ່ລາຄາເປັນຕົວເລກ", "error"); return; }
+    save(Math.round(n));
+  });
+  $("lcf-pr-price").addEventListener("keydown", e=>{ if(e.key==="Enter") $("lcf-pr-save").click(); });
+  const rs = $("lcf-pr-reset"); if(rs) rs.addEventListener("click", ()=>save(null));
+}
 let lcfPromoHooked = false;
 function lcfPromoHook(){
   if(lcfPromoHooked) return; lcfPromoHooked = true;
   document.addEventListener("click", e=>{
+    const pb = e.target && e.target.closest ? e.target.closest("[data-lcf-price]") : null;
+    if(pb && STATE.page==="liveCf"){ lcfPriceModal(pb.getAttribute("data-lcf-price")); return; }
     const b = e.target && e.target.closest ? e.target.closest("[data-lcf-promo]") : null;
     if(b && STATE.page==="liveCf") lcfPromoModal(b.getAttribute("data-lcf-promo"));
   });
@@ -14296,7 +14345,7 @@ function lcfProdRowsHtml(){
       <div style="text-align:right;">${fmt(x.r.price)}</div>
       <div style="text-align:right;">${fmt(x.stock)}</div>
       <div style="text-align:right; font-weight:800;">${fmt(x.sold)} / ${out?"ໝົດ":fmt(x.left)}</div>
-      <div>${sEnded?"":`<button type="button" class="lcf-rbtn" data-lcf-promo="${esc(x.r.id)}" title="${promo?"ແກ້ລະຫັດໂປຣ":"ສ້າງລະຫັດໂປຣ (ສຳເນົາ)"}">${promo?"✏️":"⎘"}</button>`}</div></div>`;
+      <div style="display:flex; gap:2px;">${sEnded?"":`<button type="button" class="lcf-rbtn" data-lcf-price="${esc(x.r.id)}" title="ແກ້ລາຄາ">💲</button><button type="button" class="lcf-rbtn" data-lcf-promo="${esc(x.r.id)}" title="${promo?"ແກ້ລະຫັດໂປຣ":"ສ້າງລະຫັດໂປຣ (ສຳເນົາ)"}">${promo?"✏️":"⎘"}</button>`}</div></div>`;
   }).join("");
 }
 function lcfFeedHtml(){
@@ -14367,6 +14416,7 @@ function renderLcfProductList(s){
         <div style="flex:1; min-width:180px;"><div><b>${esc(r.name)}</b></div>
           <div class="small-muted">${promo?`<span style="color:#c0392b; font-weight:700;">🔥 ໂປຣ</span> `:""}${fmt(r.price)} ກີບ${promo?` (ປົກກະຕິ ${fmt(r.base_price)}${r.max_qty!=null?" · ຈຳກັດ "+fmt(r.max_qty)+" ອັນ":""})`:""} · ສະຕັອກ ${fmt(r.stock_qty)} · ຈອງ ${fmt(r.reserved_all)} · <b>ເຫຼືອຂາຍ ${fmt(left)}</b>${Number(r.live_handed)>0?` · ສົ່ງ POS ແລ້ວ ${fmt(r.live_handed)}`:""}${Number(r.live_oos)>0?` · <span style="color:var(--danger,#c0392b);">ສະຕັອກບໍ່ພໍ ${fmt(r.live_oos)}</span>`:""} · ຄົນ CF ${fmt(r.buyers)}</div></div>
         ${ended ? "" : `${promo?"":`<button class="btn btn-sm ${r.is_current?"":"btn-outline"}" data-lsp-current="${esc(r.product_id)}">${r.is_current?"🎯 ກຳລັງຂາຍ":"ຕັ້ງເປັນກຳລັງຂາຍ"}</button>`}
+        <button class="btn btn-sm btn-outline" data-lcf-price="${esc(r.id)}">💲 ແກ້ລາຄາ</button>
         <button class="btn btn-sm btn-outline" data-lcf-promo="${esc(r.id)}">${promo?"✏️ ແກ້ໂປຣ":"⎘ ເຮັດລະຫັດໂປຣ"}</button>
         <button class="btn btn-sm btn-outline" data-lsp-del="${esc(r.id)}" title="ເອົາອອກ">✖</button>`}
       </div>`;

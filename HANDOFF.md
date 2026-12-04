@@ -695,3 +695,9 @@ Repo `souliya8470/sykhai-pos` (POS single-file SPA), POS v2.91 → v3.00. Market
 - Manual re-send (cf-send-payment {order_id, send:true}) worked at 15:17 local (sent via pancake_inbox). All 3 orders of the Touk Shop session are now sent.
 - Fix (migration cf_auto_send_retry_no_comment_data, cf_auto_send_payments v2): (1) an order whose error contains "ບໍ່ມີຂໍ້ມູນຄອມເມັ້ນ" is retried every 90 s for 20 minutes; (2) the first attempt waits until a Pancake-sourced comment exists for that customer, or 45 s after the order was created. Side effect: orders of accounts that never come through Pancake (page-role/test accounts) are sent after ~45 s instead of ~15 s.
 - Not fixed: cf-send-payment itself does not look the conversation up in Pancake when raw has no Pancake data. Other failure reasons stay 'failed' (staff resend button).
+
+## index.html v9.27: 💲 edit the price of one Live row yourself (2026-12-04 15:35, Claude session)
+- Tar: wants to change prices himself during the Live (first case: A847 47,000 -> 39,000, which I set by SQL: price_override=39000 on that row of the Touk Shop session).
+- UI: 💲 button on every row of the monitor product table (grid last column widened 26px -> 54px, two small buttons 💲 + ⎘/✏️) and "💲 ແກ້ລາຄາ" on the setup list. Opens a small box (`lcfPriceModal`, hooked in `lcfPromoHook` via `data-lcf-price`): new price -> updates `live_session_products.price_override` of that row only; "↩️ ກັບລາຄາເດີມ" clears it. Code, stock and the POS/Excel price are untouched; orders already placed keep their price, the next CF gets the new one (cf_create_item uses price_override).
+- Known quirk: a row with price_override is displayed like a promo row (🔥, "ແກ້ໂປຣ"); the promo ✏️ box has a delete-row button, the 💲 box does not. A847 is in that state now.
+- APP_VERSION 9.27 / PREV 9.26 / PREV_OLDER 9.25, history kept. Syntax checked with node, NOT clicked in a real browser.
