@@ -510,3 +510,7 @@ Repo `souliya8470/sykhai-pos` (POS single-file SPA), POS v2.91 → v3.00. Market
 - Test session "ລອງໄລ້" (id f63712a5-d988-4060-9d06-424ffef05509, page 104702642412926 = Touk Shop) was re-pointed at the OLD pinned post 104702642412926_984166891141780 (4 May 2026, text "ໂປຣລາຄາດີໆ ສົນໃຈສິນຄ້າ ...") with `fb_video_id='984166891141780'`, and `auto_send_payment=false`.
 - Before the test: fb_video_id was '1474928017772757', auto_send_payment was true, A6 had 1 reserved, 4 old comments.
 - After the test: end the session (status 'ended'), release test reservations, check for real customer comments that landed in it, delete the test comments, restore nothing else.
+
+### Live CF — v9.18 two views (2026-12-04, Claude)
+- index.html v9.18: Live CF page split into ⚙️ ຕັ້ງຄ່າ (session picker, Page/Video ID, hold minutes, product list + codes, webhook check, auto-send, end Live) and 📺 ຕິດຕາມ (alerts, tiles, AI questions + sound, product table, live comments, slip/order tabs). Switch at the top; choice remembered per device (localStorage `lcf_view`). Monitor is always open (hide/show button removed). No query/SQL/edge change.
+- Checked: node --check on the main script; vm render test of both views with stubs. NOT yet seen in a real browser.

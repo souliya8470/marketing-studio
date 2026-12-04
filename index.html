@@ -994,7 +994,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.17"; // v9.17 NEW (Tar 2026-12-04, "ແກ້ທັງເຟສ 1 ແລະເຟສ 2"): Live CF page. (1) PHASE 1 sold-out sound: when a product of the Live goes from available to 0 left (left = stock - reserved_all, same number as the product table) the page shows a red banner + toast, plays a beep and speaks "ສິນຄ້າ A1 ໝົດແລ້ວ" (Lao voice if the browser has one, otherwise English "A1 sold out"); same with amber "low" alert when it drops to 3 or fewer. Compared against the previous load of the same session (first load = baseline only, no alert). Browsers block sound until a click, so the card has a "🔊 ເປີດສຽງ" button (choice remembered per device in localStorage, try/catch). With sound on, the 8 s auto refresh keeps running in a hidden tab / while typing (it loads but does not re-render when typing), so alerts are not missed. (2) PHASE 2 customer questions: new card "🎧 ຄຳຖາມລູກຄ້າ (AI)" in the live monitor. Edge function cf-comment-ai (pg_cron every 15 s, only when there are unprocessed chat comments) classifies the non-order comments with Claude (haiku tool_use): ask_code = "which product/code was that cream?" (customer missed the CF), question = other non-price question, price = only price (stored, not shown), chatter. For ask_code the AI picks up to 3 codes among products already shown in this Live (new log table live_product_log filled by DB trigger trg_live_log_current_product whenever current_product_id changes, plus products with orders, plus the current one). Results are in table live_comment_ai (anon can SELECT and UPDATE dismissed_at only). The Lao sentence is a fixed template built in the edge function (the model never writes Lao). The card lists each question with buttons "➕ ຈອງ A10 ໃຫ້ລູກຄ້າ" (reuses cf_assign_comment: books the item for that customer without waiting for a new CF comment) and "✓ ອ່ານແລ້ວ" (sets dismissed_at). NEW questions that arrive after the page was opened are read aloud once per device (max 3 per refresh); the backlog on first load is only listed. A Lao voice exists only in some browsers (Microsoft Edge has online Lao neural voices); without it you get a beep + the on-screen card. (3) Live feed empty-state text no longer says only CF comments are kept (webhook v2 / pancake poll v5 store all comments). One extra light query joins the existing 8 s Live CF refresh (live_comment_ai, optional, error ignored); no new timers. Not tested in a real browser with a real live (headless mock test only).
+const APP_VERSION = "9.18"; // v9.18 CHANGE (Tar 2026-12-04, "ຢາກໃຫ້ແຍກຄົນລະໜ້າ ຕັ້ງຄ່າສິນຄ້າ/ລະຫັດ ກັບໜ້າຕິດຕາມຍອດເງິນ/ລູກຄ້າ CF"): the 🔴 Live CF page is split into two views with a switch at the top: ⚙️ ຕັ້ງຄ່າ Live (session picker, Page/Video ID, hold minutes, product list + codes, current product, webhook check, auto-send, end Live) and 📺 ຕິດຕາມ Live (session picker with Video ID status, sold-out/low alerts, sales/pieces/customers tiles, AI customer questions + sound toggle, product table, live comment feed, then the slip/order tabs). The chosen view is remembered per device in localStorage (lcf_view, try/catch). The monitor is always open (the old hide/show button is gone). Alerts, sound and AI read-aloud still run on every view because they ride on loadLiveCfSessionData. Display/structure only: no new queries, no polling change, no SQL/edge change.
+// (previous text of this slot, kept) const APP_VERSION = "9.17"; // v9.17 NEW (Tar 2026-12-04, "ແກ້ທັງເຟສ 1 ແລະເຟສ 2"): Live CF page. (1) PHASE 1 sold-out sound: when a product of the Live goes from available to 0 left (left = stock - reserved_all, same number as the product table) the page shows a red banner + toast, plays a beep and speaks "ສິນຄ້າ A1 ໝົດແລ້ວ" (Lao voice if the browser has one, otherwise English "A1 sold out"); same with amber "low" alert when it drops to 3 or fewer. Compared against the previous load of the same session (first load = baseline only, no alert). Browsers block sound until a click, so the card has a "🔊 ເປີດສຽງ" button (choice remembered per device in localStorage, try/catch). With sound on, the 8 s auto refresh keeps running in a hidden tab / while typing (it loads but does not re-render when typing), so alerts are not missed. (2) PHASE 2 customer questions: new card "🎧 ຄຳຖາມລູກຄ້າ (AI)" in the live monitor. Edge function cf-comment-ai (pg_cron every 15 s, only when there are unprocessed chat comments) classifies the non-order comments with Claude (haiku tool_use): ask_code = "which product/code was that cream?" (customer missed the CF), question = other non-price question, price = only price (stored, not shown), chatter. For ask_code the AI picks up to 3 codes among products already shown in this Live (new log table live_product_log filled by DB trigger trg_live_log_current_product whenever current_product_id changes, plus products with orders, plus the current one). Results are in table live_comment_ai (anon can SELECT and UPDATE dismissed_at only). The Lao sentence is a fixed template built in the edge function (the model never writes Lao). The card lists each question with buttons "➕ ຈອງ A10 ໃຫ້ລູກຄ້າ" (reuses cf_assign_comment: books the item for that customer without waiting for a new CF comment) and "✓ ອ່ານແລ້ວ" (sets dismissed_at). NEW questions that arrive after the page was opened are read aloud once per device (max 3 per refresh); the backlog on first load is only listed. A Lao voice exists only in some browsers (Microsoft Edge has online Lao neural voices); without it you get a beep + the on-screen card. (3) Live feed empty-state text no longer says only CF comments are kept (webhook v2 / pancake poll v5 store all comments). One extra light query joins the existing 8 s Live CF refresh (live_comment_ai, optional, error ignored); no new timers. Not tested in a real browser with a real live (headless mock test only).
 // (previous text of this slot, kept) const APP_VERSION = "9.16"; // v9.16 NEW (Tar 2026-12-03, Kaiymuan-style live monitor): on the 🔴 Live CF page a new "📺 ໜ້າຈໍຕິດຕາມ Live" block (under the session card, can be hidden) shows (1) three big tiles: sales total (kip, active orders), pieces sold (reserved + handed-off items) and number of customers who CF'd; (2) a product table from cf_session_products: code, name, price, stock, sold, buyers, left, red = sold out, amber = 3 or fewer left, blue border = current product; (3) a feed of the latest comments the webhook/poll stored for this live (cf_ok / cf_no_product; the webhook stores only comments that parse as CF, so plain chatter is not listed). One extra light query (last 60 comments, 9 columns, no `raw`) joins the existing 8 s Live CF auto-refresh; no new timers. Nothing is written to the DB. Not loaded in a real browser with a live session (tested with mock data in headless Chromium).
 // (previous text of this slot, kept) const APP_VERSION = "9.15"; // v9.15 FIX (Tar 2026-12-03, month-end: many staff have no clock-out). Audit of `attendance` Nov 1-Dec 3: 10 staff-days without clock-out: 3 are double clock-in rows ~8 s apart (one row has the clock-out, the monthly grid showed the other), 1 both rows open (ALiSa 09/11), 1 clock-IN pressed at 17:37 (morning forgotten), 5 single rows whose clock-out never reached the DB (Oct: 8 more). Changes: (1) clock-out is now saved FIRST and only shown as done after the DB confirms exactly 1 updated row (was optimistic + no row-count check, so a killed request/RLS 0-row update looked successful); a pending copy is kept in localStorage and re-sent when the attendance page opens / network comes back; (2) staff see a red banner for their own past days that still have no clock-out; (3) clock-in after 12:00 asks for confirmation (usually someone who forgot the morning clock-in and meant clock-out); (4) monthly grid merges duplicate rows of the same day/person (earliest in, latest out) and shows a per-person count of days with in but no out. Data not changed.
 // (previous text of this slot, kept) const APP_VERSION = "9.14"; // v9.14 CHANGE (Tar 2026-12-01, label with a wrapped line like "ດາກອນບັດຊອງຂຽວກັບ=2 / ມຈ30,000"): the per-line quantity boxes added in v9.13 now start EMPTY for a line that has no "x N" (before they showed 1 for every line). An empty box means "this line has no quantity" and the line text is left untouched; typing a number writes "name x N" on that line, clearing the box removes the "x N" again. So a line that is only a price/note never gets a quantity or a circle.
@@ -1674,7 +1675,8 @@ const APP_VERSION = "9.17"; // v9.17 NEW (Tar 2026-12-04, "ແກ້ທັງເ
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.16"; // (v9.16 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.17"; // (v9.17 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.16"; // (v9.16 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.15"; // (v9.15 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.14"; // (v9.14 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.13"; // (v9.13 text kept in the history comment lines of APP_VERSION above)
@@ -1810,7 +1812,8 @@ const APP_VERSION_PREV = "9.16"; // (v9.16 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.15"; // (v9.15 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.16"; // (v9.16 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.15"; // (v9.15 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.14"; // (v9.14 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.13"; // (v9.13 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.12"; // (v9.12 text kept in the history comment lines above)
@@ -13418,8 +13421,12 @@ function attachOnlineOrdersEvents(){
    Unpaid holds are released automatically by the pg_cron job `cf-release-expired` (DB-side, no client timers).
    Data is loaded only on page open / manual reload (no polling); live updates are an opt-in Realtime toggle.
    Schema + functions: live_cf_migration.sql (tables live_sessions, live_cf_orders, live_cf_items, live_comments). */
+// v9.18: the Live CF page has two views: "setup" (page/video, product list + codes) and "monitor" (money, CF customers, live comments, AI questions, slips). The choice is remembered per device.
+function lcfViewPref(){ try{ return localStorage.getItem("lcf_view")==="monitor" ? "monitor" : "setup"; }catch(e){ return "setup"; } }
+function lcfSetViewPref(v){ try{ localStorage.setItem("lcf_view", v==="monitor"?"monitor":"setup"); }catch(e){} }
 function lcf(){
   if(!STATE.liveCf) STATE.liveCf = {
+    view:lcfViewPref(),
     sessions:[], sessionId:"", orders:[], items:[], comments:[], feed:[], ai:[], alerts:[], prevLeft:null, prevLeftSession:"", aiSeen:null, dashOpen:true, currentProduct:null, lsp:[],
     loading:false, tab:"open", drafts:{}, busy:{}, slip:{}, pages:[], videos:[], webhookInfo:null,
     productQuery:"", productResults:[], productTarget:"", assigningComment:"", showNew:false,
@@ -13589,8 +13596,14 @@ function renderLiveCf(){
       <p>ດູດຄອມເມັ້ນ "CF" ຈາກ Facebook Live → ຈອງສະຕັອກ → ກວດສະລິບ → ສົ່ງ POS ຂຶ້ນບິນ + ຕັດສະຕັອກ</p>
     </div>
     <div style="margin-bottom:14px; display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between;">
-      <button type="button" class="btn btn-sm" id="lcf-new-toggle">➕ ເປີດ Live ໃໝ່</button>
-      <button type="button" class="btn btn-sm btn-outline" id="lcf-reload">🔄 ໂຫຼດຄືນ</button>
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        <button type="button" class="btn btn-sm ${L.view==="monitor"?"btn-outline":""}" id="lcf-view-setup">⚙️ ຕັ້ງຄ່າ Live (ສິນຄ້າ / ລະຫັດ)</button>
+        <button type="button" class="btn btn-sm ${L.view==="monitor"?"":"btn-outline"}" id="lcf-view-monitor">📺 ຕິດຕາມ Live (ຍອດເງິນ / ລູກຄ້າ CF)</button>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        <button type="button" class="btn btn-sm btn-outline" id="lcf-new-toggle">➕ ເປີດ Live ໃໝ່</button>
+        <button type="button" class="btn btn-sm btn-outline" id="lcf-reload">🔄 ໂຫຼດຄືນ</button>
+      </div>
     </div>
     ${L.showNew ? renderLcfNewForm() : ""}
     ${L.loading ? `<div class="card"><p class="small-muted">ກຳລັງໂຫຼດ...</p></div>` : (L.sessions.length===0
@@ -13617,18 +13630,30 @@ function renderLcfNewForm(){
       </div>
     </div>`;
 }
-function renderLcfSession(s){
+function lcfPickerHtml(s, withVideo){
   const L = lcf();
-  if(!s) return "";
   const live = s.status==="live";
-  return `
-    <div class="card" style="margin-bottom:14px;">
-      <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:10px;">
+  return `<div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:${withVideo?"0":"10px"};">
         <select id="lcf-session-select" style="max-width:100%; flex:1; min-width:200px;">
           ${L.sessions.map(x=>`<option value="${esc(x.id)}" ${x.id===s.id?"selected":""}>${x.status==="live"?"🔴":(x.status==="draft"?"⚪":"⚫")} ${esc(x.title||"(ບໍ່ມີຊື່)")} — ${esc(lcfTime(x.created_at))}</option>`).join("")}
         </select>
         <span class="small-muted">${live?"🔴 ກຳລັງ Live":(s.status==="draft"?"⚪ ຮ່າງ (ຍັງບໍ່ເຊື່ອມ Live)":"⚫ ຈົບແລ້ວ")}</span>
-      </div>
+        ${withVideo ? `<span class="small-muted">${s.fb_video_id?"🔗 ເຊື່ອມ Video ID "+esc(s.fb_video_id):"⚠️ ຍັງບໍ່ໄດ້ເຊື່ອມ Video ID (ໄປແຖບ ⚙️ ຕັ້ງຄ່າ)"}</span>` : ""}
+      </div>`;
+}
+function renderLcfSession(s){
+  const L = lcf();
+  if(!s) return "";
+  if(L.view==="monitor"){
+    return `
+    <div class="card" style="margin-bottom:14px;">${lcfPickerHtml(s, true)}</div>
+    ${renderLcfDash(s)}
+    ${renderLcfTabs()}
+  `;
+  }
+  return `
+    <div class="card" style="margin-bottom:14px;">
+      ${lcfPickerHtml(s, false)}
       <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; background:var(--tint-highlight); border-radius:8px; padding:10px 14px; margin-bottom:10px;">
         <div><span class="small-muted">Page ID</span><div>${esc(s.fb_page_id||"—")}</div></div>
         <div><span class="small-muted">Video ID</span><div>${esc(s.fb_video_id||"—")}</div></div>
@@ -13661,8 +13686,6 @@ function renderLcfSession(s){
         <button class="btn btn-sm btn-outline" id="lcf-video-manual-save">ເຊື່ອມ</button></div>` : ""}
       ${L.webhookInfo ? `<div class="small-muted" style="margin-top:8px;">${L.webhookInfo}</div>` : ""}
     </div>
-    ${renderLcfDash(s)}
-    ${renderLcfTabs()}
   `;
 }
 /* ---------- v9.17: sound alerts, read-aloud, AI customer questions ---------- */
@@ -13825,11 +13848,10 @@ async function lcfAiAssign(commentId, productId){
 function renderLcfDash(s){
   const L = lcf();
   if(!s) return "";
+  // v9.18: the monitor is its own view now, so it is always open (no hide/show button)
   const head = `<div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; margin:0 0 8px;">
       <b>📺 ໜ້າຈໍຕິດຕາມ Live</b>
-      <button class="btn btn-sm btn-outline" id="lcf-dash-toggle">${L.dashOpen?"ເຊື່ອງ":"ສະແດງ"}</button>
     </div>`;
-  if(!L.dashOpen) return `<div class="card" style="margin-bottom:14px;">${head}</div>`;
   const activeOrders = (L.orders||[]).filter(o=>o.status!=="cancelled" && o.status!=="expired");
   const sales = activeOrders.reduce((a,o)=>a+(Number(o.total_kip)||0),0);
   const pieces = (L.items||[]).filter(i=>i.status==="reserved" || i.status==="handed_off").reduce((a,i)=>a+(Number(i.qty)||0),0);
@@ -13883,7 +13905,7 @@ function renderLcfDash(s){
       ${renderLcfAi(s)}
       <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:14px; align-items:start;">
         <div><div class="small-muted" style="margin-bottom:4px;">ສິນຄ້າໃນ Live (ແດງ = ໝົດ, ເຫຼືອງ = ເຫຼືອ 3 ຫຼືໜ້ອຍກວ່າ, ກອບຟ້າ = ກຳລັງຂາຍ)</div>${table}</div>
-        <div><div class="small-muted" style="margin-bottom:4px;">ຄອມເມັ້ນຫຼ້າສຸດ (${fmt((L.feed||[]).length)})</div>
+        <div><div class="small-muted" style="margin-bottom:4px;">💬 ຄອມເມັ້ນສົດ — ທຸກຄອມເມັ້ນຂອງ Live (${fmt((L.feed||[]).length)})</div>
           <div style="max-height:420px; overflow:auto;">${feed}</div></div>
       </div>
     </div>`;
@@ -14452,6 +14474,8 @@ function attachLiveCfEvents(){
     catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
   });
   on("lcf-dash-toggle", ()=>{ L.dashOpen = !L.dashOpen; render(); });
+  on("lcf-view-setup", ()=>{ L.view = "setup"; lcfSetViewPref("setup"); render(); });
+  on("lcf-view-monitor", ()=>{ L.view = "monitor"; lcfSetViewPref("monitor"); render(); });
   on("lcf-sound-toggle", ()=>{
     const next = !lcfSoundEnabled();
     lcfSetSoundPref(next);
