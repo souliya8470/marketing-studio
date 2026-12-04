@@ -1012,7 +1012,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.24"; // v9.24 CHANGE (Tar 2026-12-04, "ກ່ອນຈະໄປທົດລອງເຮັດຢ່າງອື່ນ ຢາກໃຫ້ແຍກໜ້າກວດການອໍເດີນີ້ໄປໄວ້ອີກແທັບໜຶ່ງ ບໍ່ໃຫ້ມາໄວ້ນີ້ ມັນຈະສັບສົນເວລາທີ່ເຮົາອ່ານຄອມເມັ້ນ ແລະ ເບິ່ງລະຫັດເຄື່ອງ"): Live CF page now has THREE views: ⚙️ ຕັ້ງຄ່າ Live, 📺 ຕິດຕາມ Live (tiles, AI questions, product table, live comment feed ONLY) and the new 🧾 ອໍເດີ / ສະລິບ (the customer order cards with the tabs ລໍສະລິບ / ກວດສະລິບ / ສົ່ງ POS ແລ້ວ / ປິດ and the unknown-product comments, with the same session picker). The order list was moved out of the monitor view so it no longer pushes below the comments and product codes. The new button shows a count of orders that still need staff (waiting for slip + slip to check) so staff see it from the monitor view. The chosen view is remembered per device (localStorage lcf_view, now also "orders"). Display/structure only: same data, no query/SQL/edge change.
+const APP_VERSION = "9.25"; // v9.25 NEW (Tar 2026-12-04, during the real Live, "ຢາກໃຫ້ກວດເບິ່ງ ຫຼືພິມລະຫັດ CF ລ່າສຸດໄດ້ ... ຕອນນີ້ເຮົາບໍ່ສາມາດເບິ່ງໄດ້ວ່າລະຫັດມັນຮອດຢູ່ເທົ່າໃດ"): when adding a product to a running Live (🏪 ເລືອກສິນຄ້າຈາກ POS) the search box now shows the highest A-code already in this Live and the next code, and has a code box: type A996 to give the product exactly that code, leave it empty to use the next number automatically. A code that already exists is refused with a warning. DB side: cf_session_add_product now numbers automatically as (highest A number in the session + 1) instead of the first free gap (before, removed codes like A16 were reused). Promo codes (Z1...) are not counted.
+// (previous text of this slot, kept) const APP_VERSION = "9.24"; // v9.24 CHANGE (Tar 2026-12-04, "ກ່ອນຈະໄປທົດລອງເຮັດຢ່າງອື່ນ ຢາກໃຫ້ແຍກໜ້າກວດການອໍເດີນີ້ໄປໄວ້ອີກແທັບໜຶ່ງ ບໍ່ໃຫ້ມາໄວ້ນີ້ ມັນຈະສັບສົນເວລາທີ່ເຮົາອ່ານຄອມເມັ້ນ ແລະ ເບິ່ງລະຫັດເຄື່ອງ"): Live CF page now has THREE views: ⚙️ ຕັ້ງຄ່າ Live, 📺 ຕິດຕາມ Live (tiles, AI questions, product table, live comment feed ONLY) and the new 🧾 ອໍເດີ / ສະລິບ (the customer order cards with the tabs ລໍສະລິບ / ກວດສະລິບ / ສົ່ງ POS ແລ້ວ / ປິດ and the unknown-product comments, with the same session picker). The order list was moved out of the monitor view so it no longer pushes below the comments and product codes. The new button shows a count of orders that still need staff (waiting for slip + slip to check) so staff see it from the monitor view. The chosen view is remembered per device (localStorage lcf_view, now also "orders"). Display/structure only: same data, no query/SQL/edge change.
 // (previous text of this slot, kept) const APP_VERSION = "9.23"; // v9.23 NEW (Tar 2026-12-04, "ອັນນີ້ຢາກເຮັດລະຫັດພິເສດ ເຊັ່ນ A1 ເປັນ Z1 ລາຄາ 9,000 ຈຳກັດ 1 ອັນ ສະຕັອກໃຊ້ຮ່ວມກັນ"): PROMO CODES in Live CF. A promo code is a special-price COPY of a product inside the Live: A1 stays at its normal price while Z1 (same product, same shared stock) sells at its own price with an optional maximum number of pieces (e.g. 9,000 x 1). New button "⎘" on every row of the monitor table and "⎘ ເຮັດລະຫັດໂປຣ" on the setup list opens a small form (code, promo price, max pieces); promo rows show 🔥, "✏️" edits / deletes them, also while the Live is running. Orders already placed keep their old price. When the cap is reached the next CF of that code is stored as "ສະຕັອກບໍ່ພໍ". The shown left count of a promo row is min(shared stock left, cap left). Needs DB migration live_cf_promo_codes (columns live_session_products.price_override / max_qty, live_cf_items.session_product_id; unique (session, product) dropped; functions cf_session_products / cf_create_item / cf_register_comment_for_session / cf_reserve_item / cf_session_add_product rewritten). Also: cf_session_products is now SECURITY DEFINER so the table shows the same price the server charges (POS live-label price) instead of the plain POS price.
 // (previous text of this slot, kept) const APP_VERSION = "9.22"; // v9.22 CHANGE (Tar 2026-12-04, "3 ຊ່ອງສີຂຽວ/ສົ້ມ/ຟ້າ ຍັງສູງໂພດ ... ຊ່ອງແຊັດໃຫ້ເຕັມຈໍ ... ປ໊ອບອັບໃຫ້ມີປຸ່ມເປີດປິດຄືຂາຍມ່ວນ"): on the Live CF monitor view the three tiles (sales / pieces / CF customers) are smaller and now sit at the top of the LEFT column (same level as the product table), so the live-comment column on the right starts at the top and runs the full screen height (sticky). New on/off check boxes above the product list like Kaiymuan, remembered per device: 🔔 ແຈ້ງເຕືອນສິນຄ້າໃກ້ໝົດ (stock alerts: banner + toast + sound, default on), 💬 ປ໊ອບອັບຊື່ລູກຄ້າ CF (top-right pop-up, default on), 🛒 ສະເພາະທີ່ໄດ້ຂາຍ (only products that have sold, default off). The title row "📺 ໜ້າຈໍຕິດຕາມ Live" inside the card is removed to save height. Display only, no server/SQL change.
 // (previous text of this slot, kept) const APP_VERSION = "9.21"; // v9.21 NEW (Tar 2026-12-04, "ໃຫ້ປັບໜ້າໄລຟ໌ CF ຄືຂອງຂາຍມ່ວນ"): the 📺 monitor view of Live CF now looks like Kaiymuan so staff find it easy. (1) The live-comment column is tall (about the full screen height, up to 100 comments), the newest comment slides in at the top and the older ones are pushed down; scroll position is kept across redraws. A CF comment shows 🛒 + code and ✅ ຈອງແລ້ວ. (2) When someone CFs, a pop-up card (name, code (xN), ✕ button, auto-hides after 8 s, max 5) appears at the top right of the screen (also ⚠️ orange for stock not enough). (3) New search box for products (by code or name, filters in place without redrawing, kept focused). (4) The product table is replaced by compact coloured rows: blue = nobody has CF-ed it yet, green = has CF buyers, orange = 3 or fewer left, red = sold out, yellow frame + 🎯 = current product; columns: code + name, price, stock, sold / left (CF buyer count is in the hover title). (5) The AI customer-question card is shorter (190 px) and sits above the product list on the left. Display only, no server/SQL change.
@@ -1699,7 +1700,8 @@ const APP_VERSION = "9.24"; // v9.24 CHANGE (Tar 2026-12-04, "ກ່ອນຈະ
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.23"; // (v9.23 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.24"; // (v9.24 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.23"; // (v9.23 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.22"; // (v9.22 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.21"; // (v9.21 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.20"; // (v9.20 text kept in the history comment lines of APP_VERSION above)
@@ -1842,7 +1844,8 @@ const APP_VERSION_PREV = "9.23"; // (v9.23 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.22"; // (v9.22 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.23"; // (v9.23 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.22"; // (v9.22 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.21"; // (v9.21 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.20"; // (v9.20 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.19"; // (v9.19 text kept in the history comment lines above)
@@ -14406,10 +14409,24 @@ async function lcfLspRemove(id){
   }catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
   await loadLiveCfSessionData(true); render();
 }
+// v9.25: highest "A<number>" code of this Live and the next one (promo codes like Z1 are ignored)
+function lcfCodeInfo(){
+  const L = lcf(); let max = 0, maxCode = "";
+  (L.lsp||[]).forEach(r=>{ const m = /^A(\d+)$/i.exec(String(r.code||"").trim()); if(m){ const n = parseInt(m[1],10); if(n>max){ max = n; maxCode = "A"+n; } } });
+  return {max, maxCode, next: "A"+(max+1)};
+}
 function renderLcfProductSearch(label){
   const L = lcf();
+  const ci = lcfCodeInfo();
+  const codeBox = L.productTarget==="list" ? `
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:0 0 8px;">
+        <span class="small-muted">ລະຫັດສູງສຸດໃນ Live ນີ້: <b>${esc(ci.maxCode||"—")}</b> · ລະຫັດຕໍ່ໄປ: <b>${esc(ci.next)}</b></span>
+        <label class="small-muted" style="display:flex; gap:4px; align-items:center;">ລະຫັດທີ່ຢາກໃຫ້ <input type="text" id="lcf-add-code" value="${esc(L.addCode||"")}" placeholder="${esc(ci.next)}" style="width:90px; text-transform:uppercase; font-weight:700;"></label>
+        <span class="small-muted">(ວ່າງໄວ້ = ໃຊ້ ${esc(ci.next)})</span>
+      </div>` : "";
   return `
     <div style="margin-top:8px; padding:10px; border:1px dashed var(--border,#ccc); border-radius:8px;">
+      ${codeBox}
       <div style="display:flex; gap:6px;">
         <input type="text" id="lcf-product-q" value="${esc(L.productQuery)}" placeholder="${esc(label)}" style="flex:1;">
         <button class="btn btn-sm" id="lcf-product-search">🔎</button>
@@ -14760,8 +14777,11 @@ async function lcfPickProduct(productId){
       L.currentProduct = p;
       showToast("🎯 ຕັ້ງສິນຄ້າທີ່ກຳລັງຂາຍ: "+p.name);
     } else if(L.productTarget==="list"){
-      const res = await lcfRpc("cf_session_add_product", {p_session_id: L.sessionId, p_product_id: p.id, p_code: null});
-      if(res.status==="ok") showToast("➕ ເພີ່ມ "+p.name+" ແລ້ວ — ລະຫັດ "+res.code);
+      const wantCode = String(L.addCode||"").trim().toUpperCase();
+      if(wantCode && (!/^[A-Z0-9][A-Z0-9\-_.]{0,19}$/.test(wantCode) || !(/[A-Z]/.test(wantCode) || /^\d{3,}$/.test(wantCode)))){ showToast("⚠️ ລະຫັດຕ້ອງມີຕົວອັກສອນ ເຊັ່ນ A996", "error"); return; }
+      const res = await lcfRpc("cf_session_add_product", {p_session_id: L.sessionId, p_product_id: p.id, p_code: wantCode||null});
+      if(res.status==="ok"){ showToast("➕ ເພີ່ມ "+p.name+" ແລ້ວ — ລະຫັດ "+res.code); L.addCode = ""; }
+      else if(res.status==="dup_code") showToast("⚠️ ລະຫັດ "+res.code+" ມີແລ້ວ — ໃຊ້ລະຫັດອື່ນ", "error");
       else if(res.status==="exists") showToast("ສິນຄ້ານີ້ຢູ່ໃນລາຍການແລ້ວ (ລະຫັດ "+res.code+")");
       else showToast("ຜົນ: "+res.status, "error");
       await loadLiveCfSessionData(true);
@@ -14882,6 +14902,7 @@ function attachLiveCfEvents(){
     try{ await lcfUpdateSession({current_product_id: null}, "ລ້າງສິນຄ້າທີ່ກຳລັງຂາຍແລ້ວ"); L.currentProduct = null; }catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
     render();
   });
+  const addCodeEl = $("lcf-add-code"); if(addCodeEl) addCodeEl.addEventListener("input", e=>{ L.addCode = e.target.value; });
   const pq = $("lcf-product-q");
   if(pq){
     pq.addEventListener("input", e=>{ L.productQuery = e.target.value; });

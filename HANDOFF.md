@@ -674,3 +674,9 @@ Repo `souliya8470/sykhai-pos` (POS single-file SPA), POS v2.91 → v3.00. Market
 - Backfill (cf-pancake-poll since_minutes 120, page 104702642412926): registered CF000025 (Mekkhala Sjh, A898, 99,000, open; auto-send payment pending), 2 chat comments stored, the old test comment A6 (video 984166891141780) came back as `duplicate`, not an order.
 - GOTCHA (not fixed): cf-pancake-poll `pickSession` falls back to "the single live session of the page" when the comment's post matches no session video. A comment on an OLD/other post of the same page (e.g. the old test Live) is therefore attributed to the live session if it is not already in live_comments. Fix idea: skip the fallback when post_id equals the fb_video_id of any other session (also ended ones).
 - Other 4 pages (Hwasa LC, TOBY, ກາເຟງາດຳ, Yumiko Coffee): sessions still draft, no video linked; they were not live yet at 14:27.
+
+## index.html v9.25: code box + highest code when adding a product in a running Live (2026-12-04 14:55, Claude session)
+- Tar: while adding products during the Live he cannot see how far the codes go and wants to type the next code himself (e.g. A996).
+- UI (setup view, 🏪 ເລືອກສິນຄ້າຈາກ POS): the search box now shows "ລະຫັດສູງສຸດໃນ Live ນີ້: A993 · ລະຫັດຕໍ່ໄປ: A994" and a code input (`lcf-add-code`, state `L.addCode`); empty = next number. New helper `lcfCodeInfo()`. `lcfPickProduct` passes the typed code to cf_session_add_product, handles `dup_code`, validates the format (letters+digits). Syntax checked with node; NOT clicked in a real browser.
+- DB (migrations cf_session_add_product_next_code, ..._keep_exists_check): automatic code = highest `A<number>` of the session + 1 (before: first free gap, which would reuse removed codes like A16). Promo codes (Z1) ignored. Tested inside a rolled-back DO block: auto A994, typed A996 ok, existing product -> 'exists'.
+- APP_VERSION 9.25 / PREV 9.24 / PREV_OLDER 9.23, history lines kept.
