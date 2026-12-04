@@ -706,3 +706,9 @@ Repo `souliya8470/sykhai-pos` (POS single-file SPA), POS v2.91 → v3.00. Market
 - Tar: staff could not tell which code a customer CF-ed from the order card (only the product name was shown).
 - Orders tab: each line now starts with the bold Live code (`lcfItemCode(i)`: live_cf_items.session_product_id -> L.lsp row, else first row with the same product_id; empty if the row no longer exists). Display only. APP_VERSION 9.28 / PREV 9.27 / PREV_OLDER 9.26, history kept. Syntax checked with node, not clicked in a real browser.
 - Not changed: the customer messages (payment text / echo / bill) still show names without codes.
+
+## v9.29 — ✏️ quick edit per Live row (2026-12-04, during Tar's real Live)
+- Tar: wants a pencil icon beside each product row to fix things fast (case: A915 has 1 piece in hand, POS stock 0); cost must come from POS, not edited in Live.
+- DB: migration `cf_live_edit_product(p_session_product_id, p_name, p_set_price, p_price, p_stock)` -> jsonb {status, name, old_stock, new_stock, cost_kip, cost_baht}. Name -> `pos_products.name`; price -> `live_session_products.price_override` (0/null clears); stock -> POS `adjust_product_stock_logged` (ADJ lot at current POS avg_cost, FIFO consume on decrease, activity log 'Live CF'). Tested in a rolled-back DO block on A915 (0 -> 1, lot cost 83,400 kept).
+- UI (index.html 9.29): `lcfEditModal`, `data-lcf-edit` button in the monitor rows and the setup list; popup shows POS cost read-only (read from pos_products). 🔥 now = edit promo of an override row, ⎘ = create promo. 💲 popup kept. Only node syntax-checked, NOT clicked in a real browser.
+- Open: A915 booking for N'Ontar Svs (comment 57eacdf0-ca7a-4e63-a23a-d57ed11f62db) not done until Tar says so (`cf_assign_comment`).
