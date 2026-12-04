@@ -499,3 +499,8 @@ Repo `souliya8470/sykhai-pos` (POS single-file SPA), POS v2.91 → v3.00. Market
 - PAGE-level subscription could NOT be checked: fb-live-admin check_subscription for page 104702642412926 returned "(#200) Requires pages_manage_metadata permission to manage the object" (the System User token in META_ACCESS_TOKEN lacks the page permissions).
 - fb-live-admin v2 deployed: uses secret `META_PAGE_TOKEN` if set, else falls back to META_ACCESS_TOKEN (ads functions keep using META_ACCESS_TOKEN untouched). Tar must create a new System User token with pages_manage_metadata, pages_read_engagement, pages_read_user_content, pages_show_list and add it as the Supabase secret META_PAGE_TOKEN (not pasted in chat). Then press "🔌 ກວດ Webhook" on the Live CF page to subscribe the page to 'feed', then run a test comment from another account.
 - Unknown: whether the app must be in Live mode for customer comments to be delivered by the webhook (Development mode may only deliver role users); Tar to check the app mode.
+
+### Live CF — Meta page subscription done (2026-12-04, Claude)
+- Tar created a new System User token (marketingstudiosync, needed a 2nd admin to approve) and added secret `META_PAGE_TOKEN`.
+- `fb-live-admin` `check_subscription` for page 104702642412926 now works. It was `apps: []`; I ran `subscribe_page`; now app "Sykhai Shop" (1917440505613794) is subscribed with `feed`.
+- Still open: confirm 104702642412926 is the page used for real lives (Business also holds Touk Shop and others; each live page must be subscribed separately). Test with a non-admin account on a test post (A1, A1=2, general comment). Unknown whether Development mode delivers customer comments.
