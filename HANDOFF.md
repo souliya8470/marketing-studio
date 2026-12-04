@@ -504,3 +504,9 @@ Repo `souliya8470/sykhai-pos` (POS single-file SPA), POS v2.91 → v3.00. Market
 - Tar created a new System User token (marketingstudiosync, needed a 2nd admin to approve) and added secret `META_PAGE_TOKEN`.
 - `fb-live-admin` `check_subscription` for page 104702642412926 now works. It was `apps: []`; I ran `subscribe_page`; now app "Sykhai Shop" (1917440505613794) is subscribed with `feed`.
 - Still open: confirm 104702642412926 is the page used for real lives (Business also holds Touk Shop and others; each live page must be subscribed separately). Test with a non-admin account on a test post (A1, A1=2, general comment). Unknown whether Development mode delivers customer comments.
+
+### Live CF — webhook test setup (2026-12-04, Claude) — REMEMBER TO RESTORE
+- `fb-live-admin` now v5: added read-only actions `list_posts {page_id, limit?, since?, until?}` and `get_post {page_id, ref}` (get_post with a pfbid fails: Graph error #12; use list_posts by date instead). Data-only, no index.html change.
+- Test session "ລອງໄລ້" (id f63712a5-d988-4060-9d06-424ffef05509, page 104702642412926 = Touk Shop) was re-pointed at the OLD pinned post 104702642412926_984166891141780 (4 May 2026, text "ໂປຣລາຄາດີໆ ສົນໃຈສິນຄ້າ ...") with `fb_video_id='984166891141780'`, and `auto_send_payment=false`.
+- Before the test: fb_video_id was '1474928017772757', auto_send_payment was true, A6 had 1 reserved, 4 old comments.
+- After the test: end the session (status 'ended'), release test reservations, check for real customer comments that landed in it, delete the test comments, restore nothing else.
