@@ -609,3 +609,10 @@ Repo `souliya8470/sykhai-pos` (POS single-file SPA), POS v2.91 → v3.00. Market
 - Tar: "make everything ready so nothing needs fixing at the real Live". Wording approved, real send verified to Tar's own account, window guard (7 days) in place, nothing pending (0 Live CF orders linked to online orders, 0 marked arrived).
 - Cron job 36 `cf-send-arrival` body changed from `{"dry_run":true}` to `{}` (live). arrival-mark-cf on the PC bridge marks arrivals every 30 min 08:30-17:00 Laos.
 - Known behaviour: a customer's 2nd CF comment joins the SAME order; cf_auto_send_payments re-sends ONE new payment message (all items + new QR) ~10 s after the last item when status is 'open' and the total changed. If the order is already 'slip_attached' no new message is sent (staff handle the extra amount).
+
+## Backup-account test: first-time commenter (2026-12-04 13:00, Claude session)
+- Backup FB account "Vanhthida Anna Ctmk" commented A2 -> order CF000021 (open, 25,000). Nothing was sent: session "ລອງໄລ້" has auto_send_payment=false, and the comment row came from the Meta webhook (raw.source null, no Pancake conversation).
+- Fix 1: cf-pancake-poll v8 ENRICHES duplicate rows (webhook filed first) with Pancake raw (source, conversation_id, psid, post_id, page_id). Backfilled the last 30 min.
+- Test send (manual cf-send-payment): the TEXT arrived via Pancake `private_replies` (works for a customer who never chatted). The QR IMAGE did NOT: Messenger error (#551/1545041, cannot contact this person) because after a private reply the page may send nothing more until the customer replies. Link fallback fails the same way.
+- OPEN DESIGN GAP (real Live): first-time commenters get the payment text without the QR. Proposal waiting for Tar's OK on one added line: in the private-reply case add "reply with one word to get the QR", mark the order qr_pending, and let cf-chat-poll send the QR images when the customer's next chat message arrives (window then open). Not built yet.
+- Side effect: the backfill registered an older A2 comment of Tar's own account into CF000012 (test data).
