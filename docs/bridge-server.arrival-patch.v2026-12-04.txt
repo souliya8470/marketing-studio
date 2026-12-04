@@ -1,0 +1,40 @@
+Patch applied to C:\n8n-data\bridge-server.js on 2026-12-04 (backup bridge-server.js.bak-20261204 on the PC). The full bridge file is NOT copied here because it contains secrets.
+1) SCRIPTS: 'arrival-mark-cf': 'arrival-mark-cf.js'
+2) label map: 'arrival-mark-cf': 'ເຄື່ອງຮອດ → ລະບົບ CF Live'
+3) AUTO_RETRY_SCRIPTS: add 'arrival-mark-cf'
+4) before server.listen:
+
+// [2026-12-04 per Tar] LIVE CF "PARCEL ARRIVED" FEED. Every 30 min between 08:30 and 17:00 (Laos) the bridge itself runs
+// arrival-mark-cf on each Chrome port, one after the other (through its own /run queue, so breaker + Chrome self-heal apply).
+// The script only READS the Anousith / HAL "arrived at destination" lists and tells the database which bill numbers arrived
+// (cf_mark_arrived). The database then makes the Supabase function cf-send-arrival send the customer ONE Messenger message.
+// No clicks in Pancake, nothing is sent to customers from this PC. Safe to run repeatedly (the DB only marks each order once).
+const _arrLast = {};   // port -> ms of last start
+let _arrBusy = false;
+function _arrSelfRun(port) {
+  return new Promise((resolve) => {
+    const req = http.get({ host: '127.0.0.1', port: PORT, path: `/run?script=arrival-mark-cf&port=${port}`, timeout: 6 * 60 * 1000 }, (r) => {
+      let b = ''; r.on('data', (c) => { b += c; });
+      r.on('end', () => { try { resolve(JSON.parse(b)); } catch (e) { resolve({ status: 'error', error: 'bad response' }); } });
+    });
+    req.on('error', (e) => resolve({ status: 'error', error: String(e && e.message || e) }));
+    req.on('timeout', () => { req.destroy(); resolve({ status: 'error', error: 'timeout' }); });
+  });
+}
+async function arrivalMarkTick() {
+  try {
+    if (_arrBusy) return;
+    const nowM = _wdLaosMinuteOfDay();
+    if (nowM < 8 * 60 + 30 || nowM > 17 * 60) return;
+    for (const port of ['9222', '9223']) {
+      if (Date.now() - (_arrLast[port] || 0) < 30 * 60 * 1000) continue;
+      _arrBusy = true; _arrLast[port] = Date.now();
+      try {
+        const res = await _arrSelfRun(port);
+        console.log(`[${new Date().toISOString()}] ARRIVAL_MARK port=${port} status=${res && res.status}${res && res.error ? ' error=' + String(res.error).slice(0, 120) : ''}`);
+      } finally { _arrBusy = false; }
+    }
+  } catch (e) { console.error('[arrival mark] ' + e.message); }
+}
+setInterval(arrivalMarkTick, 60 * 1000);
+

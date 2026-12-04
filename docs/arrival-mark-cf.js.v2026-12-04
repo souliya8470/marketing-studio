@@ -1,0 +1,142 @@
+// arrival-mark-cf.js (2026-12-04) -- READ-ONLY on the couriers' sites, CLICKS NOTHING, sends NOTHING to customers.
+// Purpose: tell the Live CF system which courier bills have ARRIVED at the destination branch, so the system (Supabase edge function
+// cf-send-arrival) can send the customer ONE Messenger message "your parcel arrived". Bills that do not belong to a Live CF order are
+// ignored by the database (function cf_mark_arrived only touches live_cf_orders whose arrived_at is still empty), so calling it every
+// run with the same bills is harmless.
+// Reads: Anousith "arrived at destination branch" list (same page/parsing as arrival-wa-notify.js, live-verified) and HAL
+// halexpress.la/parcel/outbound/arrived. Keeps bills that arrived 0..7 days ago.
+// Usage: node arrival-mark-cf.js <port 9222|9223> [dry|force]
+//   dry   = scan only, do NOT call the database (reports counts)
+//   force = ignore the 08:30-17:00 Laos window
+// Output (one JSON line): { status, port, anousith, hal, billsKept, markedNew, errors }
+const { chromium } = require('playwright-core');
+const https = require('https');
+
+(function(){try{var f=require('fs'),L='C:\\n8n-data\\script-output-log.txt',w=function(k,a){try{f.appendFileSync(L,'['+new Date().toISOString()+'] arrival-mark-cf '+(process.argv[2]||'')+' '+(process.argv[3]||'')+' '+k+' '+a.map(String).join(' ')+'\n');}catch(e){}},ol=console.log,oe=console.error;console.log=function(){w('OUT',[].slice.call(arguments));ol.apply(console,arguments);};console.error=function(){w('ERR',[].slice.call(arguments));oe.apply(console,arguments);};}catch(e){}})();
+
+const MAX_DAY = 7;
+const WINDOW_START_MIN = 8 * 60 + 30;
+const WINDOW_END_MIN = 17 * 60;
+const SUPABASE_HOST = 'swrijpkkufarddsyqhrh.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3cmlqcGtrdWZhcmRkc3lxaHJoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI5MDQ4ODYsImV4cCI6MjA5ODQ4MDg4Nn0.GoGsR4Z4u4UiCJ03-jZkJAgjJtjD8J4MosiBh4cpths';
+const MS_BOT_TOKEN = '<SECRET: see ms_private / the copy on the PC>'; // session token header x-ms-token, checked inside the DB function by ms_ok()
+
+function laosNow() { return new Date(Date.now() + 7 * 3600 * 1000); }
+function todayISO() { return laosNow().toISOString().slice(0, 10); }
+function monthsAgoISO(n) { const d = laosNow(); d.setUTCMonth(d.getUTCMonth() - n); return d.toISOString().slice(0, 10); }
+
+function sbRpc(fn, bodyObj) {
+  return new Promise((resolve) => {
+    try {
+      const body = JSON.stringify(bodyObj);
+      const headers = { apikey: SUPABASE_ANON_KEY, 'x-ms-token': MS_BOT_TOKEN, Authorization: 'Bearer ' + SUPABASE_ANON_KEY, 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) };
+      const req = https.request({ hostname: SUPABASE_HOST, path: '/rest/v1/rpc/' + fn, method: 'POST', headers, timeout: 25000 }, (res) => {
+        let b = ''; res.on('data', (c) => { b += c; });
+        res.on('end', () => { let j = null; try { j = JSON.parse(b); } catch (e) {} resolve({ status: res.statusCode, json: j, raw: b.slice(0, 200) }); });
+      });
+      req.on('error', () => resolve({ status: 0, json: null, raw: 'network error' }));
+      req.on('timeout', () => { req.destroy(); resolve({ status: 0, json: null, raw: 'timeout' }); });
+      req.write(body); req.end();
+    } catch (e) { resolve({ status: 0, json: null, raw: String(e && e.message || e) }); }
+  });
+}
+
+function dedupTabs(ctx, matchFn) {
+  const matches = ctx.pages().filter(matchFn);
+  for (let i = 1; i < matches.length; i++) matches[i].close().catch(() => {});
+  return matches[0] || null;
+}
+
+// ---- Anousith card parsing (identical to the live-verified arrival-wa-notify.js / anousith-arrival-tag.js) ----
+function parseDayCount(text) {
+  const t = text || '';
+  if (/ຮອດ:?\s*ມື້ນີ້/.test(t)) return 0;
+  const m = /ຮອດ:?\s*(\d+)\s*ມື້ແລ້ວ/.exec(t);
+  return m ? parseInt(m[1], 10) : null;
+}
+function parseBillNo(text) { const m = /ເລກບິ[ນມ]:\s*(\S+)/.exec(text || ''); return m ? m[1] : null; }
+
+async function scanAnousith(context, today) {
+  const page = dedupTabs(context, p => p.url().includes('anousith.express'));
+  if (!page) return { error: 'NO_ANOUSITH_PAGE', bills: [] };
+  const startDate = monthsAgoISO(1);
+  const bills = [];
+  for (let p = 1; p <= 40; p++) {
+    await page.goto(`https://app.anousith.express/nextday/history/list_bill?tab=other_history&get_click=dest_branch&startDate=${startDate}&endDate=${today}&page=${p}`, { waitUntil: 'domcontentloaded', timeout: 20000 });
+    await page.waitForTimeout(2000);
+    const cards = await page.evaluate(() => Array.from(document.querySelectorAll('div.card'))
+      .filter(e => /ເລກບິ[ນມ]:/.test(e.innerText || '')).map(e => (e.innerText || '').slice(0, 400)));
+    if (cards.length === 0) { if (p === 1) return { error: 'ANOUSITH_EMPTY_FIRST_PAGE_OR_NOT_LOGGED_IN', bills: [] }; break; }
+    for (const t of cards) {
+      const billNo = parseBillNo(t);
+      if (billNo) bills.push({ courier: 'anousith', billNo, dayCount: parseDayCount(t) });
+    }
+  }
+  return { bills };
+}
+
+async function scanHal(context) {
+  const page = dedupTabs(context, p => p.url().includes('halexpress.la'));
+  if (!page) return { error: 'NO_HAL_PAGE', bills: [] };
+  await page.goto('https://halexpress.la/parcel/outbound/arrived', { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.waitForTimeout(3500);
+  const data = await page.evaluate(() => {
+    const heads = Array.from(document.querySelectorAll('table thead th')).map(h => (h.innerText || '').trim());
+    const rows = Array.from(document.querySelectorAll('table tbody tr')).map(tr => Array.from(tr.querySelectorAll('td')).map(td => (td.innerText || '').trim()));
+    return { heads, rows };
+  });
+  const idx = (needle) => data.heads.findIndex(h => h.includes(needle));
+  const iBill = idx('ເລກພັດສະດຸ'), iArr = idx('ຮອດປາຍທາງ');
+  if (iBill < 0 || iArr < 0) return { error: 'HAL_HEADERS_NOT_FOUND ' + JSON.stringify(data.heads), bills: [] };
+  if (data.rows.length === 0) return { error: 'HAL_EMPTY_TABLE_OR_NOT_LOGGED_IN', bills: [] };
+  const bills = [];
+  for (const r of data.rows) {
+    const arr = r[iArr] || '';
+    let dayCount = null;
+    if (/\(\s*ມື້ນີ້\s*\)/.test(arr)) dayCount = 0;
+    else { const d = /\((\d+)\s*ມື້\)/.exec(arr); if (d) dayCount = parseInt(d[1], 10); }
+    const billNo = (r[iBill] || '').trim();
+    if (billNo) bills.push({ courier: 'hal', billNo, dayCount });
+  }
+  return { bills, rowCount: data.rows.length };
+}
+
+(async () => {
+  const port = process.argv[2] || '9222';
+  const flag = process.argv[3] || '';
+  const dry = flag === 'dry';
+  const force = flag === 'force' || dry;
+  const today = todayISO();
+  const ln = laosNow();
+  const minutes = ln.getUTCHours() * 60 + ln.getUTCMinutes();
+  if (!force && (minutes < WINDOW_START_MIN || minutes > WINDOW_END_MIN)) {
+    console.log(JSON.stringify({ status: 'skipped', reason: 'OUTSIDE_WINDOW_0830_1700' }));
+    process.exit(0);
+  }
+  const browser = await chromium.connectOverCDP(`http://localhost:${port}`);
+  const context = browser.contexts()[0];
+
+  const an = await scanAnousith(context, today);
+  const hal = await scanHal(context);
+  const errors = [an.error, hal.error].filter(Boolean);
+  // both sides unreadable = a real problem (not logged in / Chrome closed): report as an error so the bridge alerts
+  if (an.error && hal.error) { console.log(JSON.stringify({ status: 'error', port, error: errors.join(' | ').slice(0, 300) })); process.exit(1); }
+
+  const keep = new Set();
+  for (const b of [...an.bills, ...hal.bills]) {
+    if (b.dayCount == null || b.dayCount < 0 || b.dayCount > MAX_DAY) continue;
+    keep.add(String(b.billNo).trim());
+  }
+  const list = Array.from(keep);
+  let marked = 0, rpcErr = null;
+  if (!dry) {
+    for (let i = 0; i < list.length; i += 100) {
+      const r = await sbRpc('cf_mark_arrived', { p_bills: list.slice(i, i + 100) });
+      if (r.status >= 200 && r.status < 300 && r.json && typeof r.json.newly_marked === 'number') marked += r.json.newly_marked;
+      else { rpcErr = `rpc ${r.status} ${r.raw}`; break; }
+    }
+  }
+  if (rpcErr) { console.log(JSON.stringify({ status: 'error', port, error: rpcErr })); process.exit(1); }
+  console.log(JSON.stringify({ status: 'ok', mode: dry ? 'DRY_NO_DB_CALL' : 'LIVE', port, anousith: an.bills.length, hal: hal.bills.length, billsKept: list.length, markedNew: marked, errors }));
+  process.exit(0);
+})().catch(e => { console.log(JSON.stringify({ status: 'error', error: String((e && e.message) || e) })); process.exit(1); });
