@@ -545,3 +545,8 @@ Repo `souliya8470/sykhai-pos` (POS single-file SPA), POS v2.91 → v3.00. Market
 - Search box `#lcf-prod-q` filters code or name in place (no full redraw); focus is restored after a redraw (`L.prodFocus`).
 - Feed load limit raised 60 -> 100 rows (light columns). Display only; no server/SQL change.
 - Tested with node vm stubs only (diff / pop / filter / escaping); not yet seen in a real browser.
+
+### v9.22 — monitor layout + on/off options (2026-12-04)
+- Tiles (sales / pieces / CF customers) are smaller and sit at the top of the LEFT column; the chat column (right) starts at the top and is full screen height (sticky). Card title row removed.
+- Three check boxes above the product list, remembered per device in localStorage (`lcf_opt_low` default on, `lcf_opt_pop` default on, `lcf_opt_sold` default off): stock alerts (banner/toast/sound), top-right CF pop-ups, "only products that have sold".
+- Open question to Tar (asked 2026-12-04): quick special codes with a per-Live special price (e.g. Z1 normal 100,000 sold at 9,000). Today price = POS price via `cf_live_price()` (used only in `cf_create_item` and `cf_session_products`), no per-Live override. Proposal: add `price_override` to `live_session_products`, use it in both functions + a quick-add form on the setup page. Not started; waiting for his go-ahead.

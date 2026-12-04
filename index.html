@@ -354,8 +354,9 @@
   .lcf-prow.p-new{background:#2b61c4;} .lcf-prow.p-sold{background:#2e8b57;} .lcf-prow.p-low{background:#e67e22;} .lcf-prow.p-out{background:#c0252d;}
   .lcf-prow.p-cur{outline:3px solid #ffd54f; outline-offset:-2px;}
   .lcf-phead{background:transparent !important; color:var(--muted,#777); font-size:12px; font-weight:700; padding-top:0; padding-bottom:2px;}
-  .lcf-plist{max-height:calc(100vh - 330px); min-height:200px; overflow:auto;}
-  .lcf-feedcol{height:calc(100vh - 250px); min-height:360px; overflow:auto; padding-right:4px;}
+  .lcf-plist{max-height:calc(100vh - 360px); min-height:200px; overflow:auto;}
+  .lcf-chatwrap{position:sticky; top:8px;}
+  .lcf-feedcol{height:calc(100vh - 70px); min-height:420px; overflow:auto; padding-right:4px;}
   .lcf-cm{background:var(--tint-highlight,#f3efe8); border-radius:14px; padding:6px 12px; margin-bottom:6px;}
   .lcf-cm.lcf-new{animation:lcfIn .55s ease-out;}
   @keyframes lcfIn{from{opacity:0; transform:translateY(-16px); background:#fff3b0;} to{opacity:1; transform:translateY(0);}}
@@ -1010,7 +1011,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.21"; // v9.21 NEW (Tar 2026-12-04, "ໃຫ້ປັບໜ້າໄລຟ໌ CF ຄືຂອງຂາຍມ່ວນ"): the 📺 monitor view of Live CF now looks like Kaiymuan so staff find it easy. (1) The live-comment column is tall (about the full screen height, up to 100 comments), the newest comment slides in at the top and the older ones are pushed down; scroll position is kept across redraws. A CF comment shows 🛒 + code and ✅ ຈອງແລ້ວ. (2) When someone CFs, a pop-up card (name, code (xN), ✕ button, auto-hides after 8 s, max 5) appears at the top right of the screen (also ⚠️ orange for stock not enough). (3) New search box for products (by code or name, filters in place without redrawing, kept focused). (4) The product table is replaced by compact coloured rows: blue = nobody has CF-ed it yet, green = has CF buyers, orange = 3 or fewer left, red = sold out, yellow frame + 🎯 = current product; columns: code + name, price, stock, sold / left (CF buyer count is in the hover title). (5) The AI customer-question card is shorter (190 px) and sits above the product list on the left. Display only, no server/SQL change.
+const APP_VERSION = "9.22"; // v9.22 CHANGE (Tar 2026-12-04, "3 ຊ່ອງສີຂຽວ/ສົ້ມ/ຟ້າ ຍັງສູງໂພດ ... ຊ່ອງແຊັດໃຫ້ເຕັມຈໍ ... ປ໊ອບອັບໃຫ້ມີປຸ່ມເປີດປິດຄືຂາຍມ່ວນ"): on the Live CF monitor view the three tiles (sales / pieces / CF customers) are smaller and now sit at the top of the LEFT column (same level as the product table), so the live-comment column on the right starts at the top and runs the full screen height (sticky). New on/off check boxes above the product list like Kaiymuan, remembered per device: 🔔 ແຈ້ງເຕືອນສິນຄ້າໃກ້ໝົດ (stock alerts: banner + toast + sound, default on), 💬 ປ໊ອບອັບຊື່ລູກຄ້າ CF (top-right pop-up, default on), 🛒 ສະເພາະທີ່ໄດ້ຂາຍ (only products that have sold, default off). The title row "📺 ໜ້າຈໍຕິດຕາມ Live" inside the card is removed to save height. Display only, no server/SQL change.
+// (previous text of this slot, kept) const APP_VERSION = "9.21"; // v9.21 NEW (Tar 2026-12-04, "ໃຫ້ປັບໜ້າໄລຟ໌ CF ຄືຂອງຂາຍມ່ວນ"): the 📺 monitor view of Live CF now looks like Kaiymuan so staff find it easy. (1) The live-comment column is tall (about the full screen height, up to 100 comments), the newest comment slides in at the top and the older ones are pushed down; scroll position is kept across redraws. A CF comment shows 🛒 + code and ✅ ຈອງແລ້ວ. (2) When someone CFs, a pop-up card (name, code (xN), ✕ button, auto-hides after 8 s, max 5) appears at the top right of the screen (also ⚠️ orange for stock not enough). (3) New search box for products (by code or name, filters in place without redrawing, kept focused). (4) The product table is replaced by compact coloured rows: blue = nobody has CF-ed it yet, green = has CF buyers, orange = 3 or fewer left, red = sold out, yellow frame + 🎯 = current product; columns: code + name, price, stock, sold / left (CF buyer count is in the hover title). (5) The AI customer-question card is shorter (190 px) and sits above the product list on the left. Display only, no server/SQL change.
 // (previous text of this slot, kept) const APP_VERSION = "9.20"; // v9.20 NEW (Tar 2026-12-04, "ຖ້າຂ້ອຍອັດສຽງຂອງຂ້ອຍເອງ ແລ້ວໃຫ້ລະບົບເປີດສຽງທີ່ອັດໄວ້" / "ເຮັດເລີຍ"): Chrome has no Lao voice, so the Live CF alerts and AI customer questions can now be spoken in Tar's OWN recorded voice. New 🎙️ button "ອັດສຽງຂອງຂ້ອຍ" on the Live CF setup page opens a panel with a script of short lines to read (8 phrases, the code letter A, digits 0-9) with record / play / re-record / delete per line. Clips are recorded with MediaRecorder (opus), silence at both ends is detected and stored as trim offsets, and they are saved in the new table live_voice_clips through RPC live_voice_save / live_voice_delete (read-only for anon/authenticated, RLS on). They are loaded once per page load (no polling, a few KB each). When sound is on, a new AI question or a sold-out / low-stock alert plays the clips back to back with WebAudio (e.g. "ມີລູກຄ້າຖາມຫາລະຫັດສິນຄ້າ" + "ອາດແມ່ນ" + A + 4); if any needed clip is missing it falls back to the old beep + browser voice. Two test buttons in the panel play a sample sentence. No other behaviour changed.
 // (previous text of this slot, kept) const APP_VERSION = "9.19"; // v9.19 FIX (Tar 2026-12-04, "ເປັນຫຍັງການດຶງຂໍ້ຄວາມແບບ real time ຄືຍັງບໍ່ມີ"): the first real Facebook test showed the webhook now files a comment about 3 s after it is written (edge fb-live-webhook v5 reads the text from Graph because Meta sends it without text), but the Live CF screen stayed on the old 4 comments. Causes + fixes: (1) the 8 s auto-refresh treated a focused closed <select> (the Live picker) as "typing" and froze; now only INPUT/TEXTAREA count. (2) a hidden browser tab pauses the timer; now a visibilitychange handler refreshes the moment the tab is shown again. (3) Supabase Realtime now also pushes live_comments and live_comment_ai INSERTs (DB: both tables added to publication supabase_realtime) and is ON by default for an open Live (the "ອັບເດດສົດ" button in the setup view still turns it off, L.rtOff); a push reloads the data after 600 ms and never wipes a text box being typed in (L.dirty redraws later). No other behaviour change.
 // (previous text of this slot, kept) const APP_VERSION = "9.18"; // v9.18 CHANGE (Tar 2026-12-04, "ຢາກໃຫ້ແຍກຄົນລະໜ້າ ຕັ້ງຄ່າສິນຄ້າ/ລະຫັດ ກັບໜ້າຕິດຕາມຍອດເງິນ/ລູກຄ້າ CF"): the 🔴 Live CF page is split into two views with a switch at the top: ⚙️ ຕັ້ງຄ່າ Live (session picker, Page/Video ID, hold minutes, product list + codes, current product, webhook check, auto-send, end Live) and 📺 ຕິດຕາມ Live (session picker with Video ID status, sold-out/low alerts, sales/pieces/customers tiles, AI customer questions + sound toggle, product table, live comment feed, then the slip/order tabs). The chosen view is remembered per device in localStorage (lcf_view, try/catch). The monitor is always open (the old hide/show button is gone). Alerts, sound and AI read-aloud still run on every view because they ride on loadLiveCfSessionData. Display/structure only: no new queries, no polling change, no SQL/edge change.
@@ -1694,7 +1696,8 @@ const APP_VERSION = "9.21"; // v9.21 NEW (Tar 2026-12-04, "ໃຫ້ປັບໜ
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.20"; // (v9.20 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.21"; // (v9.21 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.20"; // (v9.20 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.19"; // (v9.19 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.18"; // (v9.18 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.17"; // (v9.17 text kept in the history comment lines of APP_VERSION above)
@@ -1834,7 +1837,8 @@ const APP_VERSION_PREV = "9.20"; // (v9.20 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.19"; // (v9.19 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.20"; // (v9.20 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.19"; // (v9.19 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.18"; // (v9.18 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.17"; // (v9.17 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.16"; // (v9.16 text kept in the history comment lines above)
@@ -14016,6 +14020,7 @@ function lcfCheckAlerts(){
   if(!L.prevLeft || L.prevLeftSession!==L.sessionId){ L.prevLeft = cur; L.prevLeftSession = L.sessionId; return; } // first load: baseline only
   const s = lcfSession();
   const active = s && s.status!=="ended";
+  if(!lcfOpt("low", true)){ L.prevLeft = cur; return; } // v9.22: option "ແຈ້ງເຕືອນສິນຄ້າໃກ້ໝົດ" is off
   Object.keys(cur).forEach(pid=>{
     const before = L.prevLeft[pid]; if(before===undefined || !active) return;
     const now = cur[pid], r = meta[pid];
@@ -14112,6 +14117,9 @@ async function lcfAiAssign(commentId, productId){
 }
 /* ---------- v9.16 / v9.21: live monitor (Kaiymuan-style) ---------- */
 // v9.21: new comments slide in on top (older ones are pushed down), a CF shows a pop-up at the top right, product search, compact coloured rows
+// v9.22: three on/off options like Kaiymuan (remembered per device in localStorage, wrapped in try/catch)
+function lcfOpt(key, def){ try{ const v = localStorage.getItem("lcf_opt_"+key); return v===null ? def : v==="1"; }catch(e){ return def; } }
+function lcfSetOpt(key, v){ try{ localStorage.setItem("lcf_opt_"+key, v?"1":"0"); }catch(e){} }
 function lcfFeedDiff(){
   const L = lcf(); const list = L.feed||[];
   if(!L.feedSeen || L.feedSeenSession!==L.sessionId){ L.feedSeen = new Set(list.map(c=>c.id)); L.feedSeenSession = L.sessionId; L.feedNew = null; return; }
@@ -14120,6 +14128,7 @@ function lcfFeedDiff(){
   fresh.forEach(c=>L.feedSeen.add(c.id));
   L.feedNew = new Set([...(L.feedNew||[]), ...fresh.map(c=>c.id)]);
   const s = lcfSession(); if(!s || s.status==="ended") return;
+  if(!lcfOpt("pop", true)) return;
   fresh.slice().reverse().filter(c=>c.parse_status==="cf_ok" || c.parse_status==="cf_oos").slice(-5).forEach(c=>lcfShowPop(c));
 }
 function lcfShowPop(c){
@@ -14148,7 +14157,8 @@ function lcfProdRows(){
 }
 function lcfProdFiltered(){
   const q = String(lcf().prodQ||"").trim().toLowerCase();
-  const rows = lcfProdRows();
+  let rows = lcfProdRows();
+  if(lcfOpt("sold", false)) rows = rows.filter(x=>x.sold>0);
   if(!q) return rows;
   return rows.filter(x=>String(x.r.code||"").toLowerCase().includes(q) || String(x.r.name||"").toLowerCase().includes(q));
 }
@@ -14158,7 +14168,7 @@ function lcfProdCountText(){
 }
 function lcfProdRowsHtml(){
   const rows = lcfProdFiltered();
-  if(!rows.length) return `<div class="small-muted" style="padding:10px;">${(lcf().lsp||[]).length ? "ບໍ່ພົບສິນຄ້າທີ່ຄົ້ນຫາ" : "ຍັງບໍ່ມີສິນຄ້າໃນ Live ນີ້"}</div>`;
+  if(!rows.length) return `<div class="small-muted" style="padding:10px;">${(lcf().lsp||[]).length ? "ບໍ່ພົບສິນຄ້າທີ່ຄົ້ນຫາ / ຍັງບໍ່ມີສິນຄ້າທີ່ຂາຍໄດ້" : "ຍັງບໍ່ມີສິນຄ້າໃນ Live ນີ້"}</div>`;
   return rows.map(x=>{
     const out = x.left<=0, low = !out && x.left<=3;
     const cls = out ? "p-out" : (low ? "p-low" : (x.sold>0 ? "p-sold" : "p-new"));
@@ -14186,27 +14196,29 @@ function lcfFeedHtml(){
 function renderLcfDash(s){
   const L = lcf();
   if(!s) return "";
-  const head = `<div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; margin:0 0 8px;">
-      <b>📺 ໜ້າຈໍຕິດຕາມ Live</b>
-    </div>`;
   const activeOrders = (L.orders||[]).filter(o=>o.status!=="cancelled" && o.status!=="expired");
   const sales = activeOrders.reduce((a,o)=>a+(Number(o.total_kip)||0),0);
   const pieces = (L.items||[]).filter(i=>i.status==="reserved" || i.status==="handed_off").reduce((a,i)=>a+(Number(i.qty)||0),0);
   const customers = new Set(activeOrders.map(o=>o.fb_user_id||o.id)).size;
-  const tile = (label, value, bg) => `<div style="background:${bg}; color:#fff; border-radius:12px; padding:12px 14px;">
-      <div style="font-size:12px; opacity:.9;">${label}</div><div style="font-size:26px; font-weight:800; line-height:1.2;">${value}</div></div>`;
+  const tile = (label, value, bg) => `<div style="background:${bg}; color:#fff; border-radius:10px; padding:7px 12px; min-width:0;">
+      <div style="font-size:11px; opacity:.9;">${label}</div><div style="font-size:21px; font-weight:800; line-height:1.15;">${value}</div></div>`;
+  const chk = (id, label, v) => `<label style="display:inline-flex; gap:5px; align-items:center; cursor:pointer; font-size:13px; margin-right:12px; white-space:nowrap;"><input type="checkbox" id="${id}" ${v?"checked":""} style="width:auto; margin:0;"> ${label}</label>`;
   return `
     <div class="card" style="margin-bottom:14px;">
-      ${head}
       ${renderLcfAlerts()}
-      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:12px;">
-        ${tile("ຍອດຂາຍ (ກີບ)", fmt(sales), "#2e7d5b")}
-        ${tile("ຊິ້ນທີ່ຂາຍໄດ້", fmt(pieces), "#e67e22")}
-        ${tile("ລູກຄ້າ CF (ຄົນ)", fmt(customers), "#2a8fbd")}
-      </div>
       <div class="lcf-mon">
         <div style="min-width:0;">
+          <div style="display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-bottom:10px;">
+            ${tile("ຍອດຂາຍ (ກີບ)", fmt(sales), "#2e7d5b")}
+            ${tile("ຊິ້ນທີ່ຂາຍໄດ້", fmt(pieces), "#e67e22")}
+            ${tile("ລູກຄ້າ CF (ຄົນ)", fmt(customers), "#2a8fbd")}
+          </div>
           ${renderLcfAi(s)}
+          <div style="display:flex; flex-wrap:wrap; align-items:center; margin-bottom:6px;">
+            ${chk("lcf-opt-low","🔔 ແຈ້ງເຕືອນສິນຄ້າໃກ້ໝົດ", lcfOpt("low",true))}
+            ${chk("lcf-opt-pop","💬 ປ໊ອບອັບຊື່ລູກຄ້າ CF", lcfOpt("pop",true))}
+            ${chk("lcf-opt-sold","🛒 ສະເພາະທີ່ໄດ້ຂາຍ", lcfOpt("sold",false))}
+          </div>
           <div style="display:flex; gap:6px; align-items:center; margin-bottom:6px;">
             <input type="text" id="lcf-prod-q" value="${esc(L.prodQ||"")}" placeholder="🔍 ຄົ້ນຫາສິນຄ້າ (ລະຫັດ ຫຼື ຊື່)" autocomplete="off" style="flex:1; min-width:0;">
             <button type="button" class="btn btn-sm btn-outline" id="lcf-prod-q-clear" title="ລ້າງ">✕</button>
@@ -14215,7 +14227,7 @@ function renderLcfDash(s){
           <div class="lcf-prow lcf-phead"><div>ສິນຄ້າ</div><div style="text-align:right;">ລາຄາ</div><div style="text-align:right;">ສະຕັອກ</div><div style="text-align:right;">ຂາຍ / ເຫຼືອ</div></div>
           <div class="lcf-plist" id="lcf-prod-list">${lcfProdRowsHtml()}</div>
         </div>
-        <div style="min-width:0;">
+        <div style="min-width:0;" class="lcf-chatwrap">
           <div class="small-muted" style="margin-bottom:4px;">💬 ຄອມເມັ້ນສົດ — ທຸກຄອມເມັ້ນຂອງ Live (${fmt((L.feed||[]).length)}) · ໃໝ່ຢູ່ເທິງສຸດ</div>
           <div class="lcf-feedcol" id="lcf-feed">${lcfFeedHtml()}</div>
         </div>
@@ -14698,6 +14710,14 @@ function attachLiveCfEvents(){
     if(L.prodFocus){ try{ pq921.focus(); pq921.setSelectionRange(pq921.value.length, pq921.value.length); }catch(e){} }
   }
   on("lcf-prod-q-clear", ()=>{ L.prodQ = ""; L.prodFocus = false; render(); });
+  [["lcf-opt-low","low"],["lcf-opt-pop","pop"],["lcf-opt-sold","sold"]].forEach(([id,key])=>{
+    const el = $(id); if(!el) return;
+    el.addEventListener("change", ()=>{
+      lcfSetOpt(key, el.checked);
+      if(key==="sold"){ const box = $("lcf-prod-list"); if(box){ box.innerHTML = lcfProdRowsHtml(); box.scrollTop = 0; L.prodScroll = 0; } const cnt = $("lcf-prod-count"); if(cnt) cnt.textContent = lcfProdCountText(); }
+      showToast(el.checked ? "✅ ເປີດແລ້ວ" : "⚪ ປິດແລ້ວ");
+    });
+  });
   on("lcf-new-toggle", ()=>{ L.showNew = !L.showNew; render(); });
   on("lcf-new-cancel", ()=>{ L.showNew = false; render(); });
   const nt = $("lcf-new-title"); if(nt) nt.addEventListener("input", e=>{ L.newForm.title = e.target.value; });
