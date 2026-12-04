@@ -597,3 +597,10 @@ Repo `souliya8470/sykhai-pos` (POS single-file SPA), POS v2.91 → v3.00. Market
 - Finding: cf-send-payment on CF000012 failed with Meta (#230 pages_messaging) because that old comment is not `source=pancake` (it takes the Meta Graph path). Comments captured through Pancake use the Pancake path. The Pancake-source path is still untested with a fresh comment -> include in the end-to-end test.
 - Finding: a Facebook COMMENT does not count as a chat message for the 7-day window; only Messenger messages from the customer do.
 - `cf-test-send` edge function: temporary preview helper, now INERT (returns 410). Delete it in the Supabase dashboard when convenient.
+
+## cf-send-payment v7 + why no payment message after "A3" (2026-12-04, Claude session)
+- Tar commented A3 in test session "ລອງໄລ້" and no payment message came. Two causes:
+  1. `live_sessions.auto_send_payment = false` on that session (set during the earlier test) -> nothing is sent automatically; staff must press the send button. Turn it on for the real Live.
+  2. Comments of page ROLE accounts (Tar's own) arrive through the Meta webhook with `raw.source` null (no conversation_id/psid) and win the race against cf-pancake-poll. cf-send-payment took the Meta Graph path -> (#230) pages_messaging. Real customers' comments come only via Pancake (`raw.source='pancake'`).
+- Fix: cf-send-payment v7 tries the customer's chat through Pancake (reply_inbox to page_psid, psid from the order) when the comment is not Pancake-sourced; Meta Graph is only the fallback; both errors are stored in payment_msg_error. Authoritative copy is in Supabase. Verified: Lao text identical (dry call), real send to Tar's account OK (`pancake_inbox_psid`, QR image sent, no warning).
+- Still untested: a NEW comment from a non-role account (Pancake-sourced, private_replies path when the chat window is closed), the auto-send trigger itself, cf-send-bill with a real bill, cf-send-arrival live.
