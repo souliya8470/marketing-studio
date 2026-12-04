@@ -493,3 +493,9 @@ Repo `souliya8470/sykhai-pos` (POS single-file SPA), POS v2.91 → v3.00. Market
 - A Lao voice exists only in some browsers: Microsoft Edge exposes online "Lao" neural voices (not verified on Tar's machines). Without it: beep + on-screen card only for AI questions.
 - Not tested in a real browser with a real live (node vm test of the new functions + render strings only). Latency of questions = Pancake poll (30 s) + AI cron (up to 15 s) until the Meta webhook / stream route is working.
 - Cleanup done 2026-12-04: the temporary test session "TMP-AI-TEST" and its test comments / AI rows / log rows were deleted (Tar confirmed).
+
+### Live CF chat — Meta webhook status check (2026-12-04, edge only)
+- Checked via net.http_post: app "Sykhai Shop" (id 1917440505613794) already has the APP-level webhook object=page, field=feed, callback = fb-live-webhook, active (fb-live-setup action "status"). Also a whatsapp_business_account subscription (whatsapp-webhook).
+- PAGE-level subscription could NOT be checked: fb-live-admin check_subscription for page 104702642412926 returned "(#200) Requires pages_manage_metadata permission to manage the object" (the System User token in META_ACCESS_TOKEN lacks the page permissions).
+- fb-live-admin v2 deployed: uses secret `META_PAGE_TOKEN` if set, else falls back to META_ACCESS_TOKEN (ads functions keep using META_ACCESS_TOKEN untouched). Tar must create a new System User token with pages_manage_metadata, pages_read_engagement, pages_read_user_content, pages_show_list and add it as the Supabase secret META_PAGE_TOKEN (not pasted in chat). Then press "🔌 ກວດ Webhook" on the Live CF page to subscribe the page to 'feed', then run a test comment from another account.
+- Unknown: whether the app must be in Live mode for customer comments to be delivered by the webhook (Development mode may only deliver role users); Tar to check the app mode.
