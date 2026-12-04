@@ -347,6 +347,22 @@
   .input-error::placeholder{color:var(--danger); opacity:1;}
   .app-toast{position:fixed; bottom:24px; right:24px; background:#2e7d46; color:#fff; padding:14px 20px; border-radius:10px; box-shadow:0 6px 20px rgba(0,0,0,.25); z-index:500; font-size:14px; display:flex; align-items:center; gap:10px; animation:toastIn .25s ease-out;}
   .app-toast-error{background:#a33b2b;}
+  /* v9.21: Live CF monitor (Kaiymuan-style): two columns, compact coloured product rows, tall live-comment column, top-right CF pop-ups */
+  .lcf-mon{display:grid; grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr); gap:14px; align-items:start;}
+  @media (max-width:900px){ .lcf-mon{grid-template-columns:1fr;} }
+  .lcf-prow{display:grid; grid-template-columns:minmax(0,1fr) 74px 52px 86px; gap:6px; align-items:center; padding:4px 10px; margin-bottom:3px; border-radius:6px; color:#fff; font-size:14px; line-height:1.35;}
+  .lcf-prow.p-new{background:#2b61c4;} .lcf-prow.p-sold{background:#2e8b57;} .lcf-prow.p-low{background:#e67e22;} .lcf-prow.p-out{background:#c0252d;}
+  .lcf-prow.p-cur{outline:3px solid #ffd54f; outline-offset:-2px;}
+  .lcf-phead{background:transparent !important; color:var(--muted,#777); font-size:12px; font-weight:700; padding-top:0; padding-bottom:2px;}
+  .lcf-plist{max-height:calc(100vh - 330px); min-height:200px; overflow:auto;}
+  .lcf-feedcol{height:calc(100vh - 250px); min-height:360px; overflow:auto; padding-right:4px;}
+  .lcf-cm{background:var(--tint-highlight,#f3efe8); border-radius:14px; padding:6px 12px; margin-bottom:6px;}
+  .lcf-cm.lcf-new{animation:lcfIn .55s ease-out;}
+  @keyframes lcfIn{from{opacity:0; transform:translateY(-16px); background:#fff3b0;} to{opacity:1; transform:translateY(0);}}
+  #lcf-pops{position:fixed; top:74px; right:16px; z-index:600; display:flex; flex-direction:column; gap:8px; width:min(330px,calc(100vw - 32px)); pointer-events:none;}
+  .lcf-pop{pointer-events:auto; background:#fff; color:#222; border-radius:10px; box-shadow:0 6px 22px rgba(0,0,0,.28); padding:10px 12px; display:flex; gap:10px; align-items:center; border-left:6px solid #2e8b57; animation:lcfPopIn .25s ease-out;}
+  .lcf-pop.warn{border-left-color:#e67e22;}
+  @keyframes lcfPopIn{from{opacity:0; transform:translateX(30px);} to{opacity:1; transform:translateX(0);}}
   @keyframes toastIn{from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);}}
   /* Custom confirm/alert dialog — replaces the browser's native confirm()/alert() (which
      always renders top-of-viewport and can't be restyled) with a centered, on-brand modal. */
@@ -994,7 +1010,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.20"; // v9.20 NEW (Tar 2026-12-04, "ຖ້າຂ້ອຍອັດສຽງຂອງຂ້ອຍເອງ ແລ້ວໃຫ້ລະບົບເປີດສຽງທີ່ອັດໄວ້" / "ເຮັດເລີຍ"): Chrome has no Lao voice, so the Live CF alerts and AI customer questions can now be spoken in Tar's OWN recorded voice. New 🎙️ button "ອັດສຽງຂອງຂ້ອຍ" on the Live CF setup page opens a panel with a script of short lines to read (8 phrases, the code letter A, digits 0-9) with record / play / re-record / delete per line. Clips are recorded with MediaRecorder (opus), silence at both ends is detected and stored as trim offsets, and they are saved in the new table live_voice_clips through RPC live_voice_save / live_voice_delete (read-only for anon/authenticated, RLS on). They are loaded once per page load (no polling, a few KB each). When sound is on, a new AI question or a sold-out / low-stock alert plays the clips back to back with WebAudio (e.g. "ມີລູກຄ້າຖາມຫາລະຫັດສິນຄ້າ" + "ອາດແມ່ນ" + A + 4); if any needed clip is missing it falls back to the old beep + browser voice. Two test buttons in the panel play a sample sentence. No other behaviour changed.
+const APP_VERSION = "9.21"; // v9.21 NEW (Tar 2026-12-04, "ໃຫ້ປັບໜ້າໄລຟ໌ CF ຄືຂອງຂາຍມ່ວນ"): the 📺 monitor view of Live CF now looks like Kaiymuan so staff find it easy. (1) The live-comment column is tall (about the full screen height, up to 100 comments), the newest comment slides in at the top and the older ones are pushed down; scroll position is kept across redraws. A CF comment shows 🛒 + code and ✅ ຈອງແລ້ວ. (2) When someone CFs, a pop-up card (name, code (xN), ✕ button, auto-hides after 8 s, max 5) appears at the top right of the screen (also ⚠️ orange for stock not enough). (3) New search box for products (by code or name, filters in place without redrawing, kept focused). (4) The product table is replaced by compact coloured rows: blue = nobody has CF-ed it yet, green = has CF buyers, orange = 3 or fewer left, red = sold out, yellow frame + 🎯 = current product; columns: code + name, price, stock, sold / left (CF buyer count is in the hover title). (5) The AI customer-question card is shorter (190 px) and sits above the product list on the left. Display only, no server/SQL change.
+// (previous text of this slot, kept) const APP_VERSION = "9.20"; // v9.20 NEW (Tar 2026-12-04, "ຖ້າຂ້ອຍອັດສຽງຂອງຂ້ອຍເອງ ແລ້ວໃຫ້ລະບົບເປີດສຽງທີ່ອັດໄວ້" / "ເຮັດເລີຍ"): Chrome has no Lao voice, so the Live CF alerts and AI customer questions can now be spoken in Tar's OWN recorded voice. New 🎙️ button "ອັດສຽງຂອງຂ້ອຍ" on the Live CF setup page opens a panel with a script of short lines to read (8 phrases, the code letter A, digits 0-9) with record / play / re-record / delete per line. Clips are recorded with MediaRecorder (opus), silence at both ends is detected and stored as trim offsets, and they are saved in the new table live_voice_clips through RPC live_voice_save / live_voice_delete (read-only for anon/authenticated, RLS on). They are loaded once per page load (no polling, a few KB each). When sound is on, a new AI question or a sold-out / low-stock alert plays the clips back to back with WebAudio (e.g. "ມີລູກຄ້າຖາມຫາລະຫັດສິນຄ້າ" + "ອາດແມ່ນ" + A + 4); if any needed clip is missing it falls back to the old beep + browser voice. Two test buttons in the panel play a sample sentence. No other behaviour changed.
 // (previous text of this slot, kept) const APP_VERSION = "9.19"; // v9.19 FIX (Tar 2026-12-04, "ເປັນຫຍັງການດຶງຂໍ້ຄວາມແບບ real time ຄືຍັງບໍ່ມີ"): the first real Facebook test showed the webhook now files a comment about 3 s after it is written (edge fb-live-webhook v5 reads the text from Graph because Meta sends it without text), but the Live CF screen stayed on the old 4 comments. Causes + fixes: (1) the 8 s auto-refresh treated a focused closed <select> (the Live picker) as "typing" and froze; now only INPUT/TEXTAREA count. (2) a hidden browser tab pauses the timer; now a visibilitychange handler refreshes the moment the tab is shown again. (3) Supabase Realtime now also pushes live_comments and live_comment_ai INSERTs (DB: both tables added to publication supabase_realtime) and is ON by default for an open Live (the "ອັບເດດສົດ" button in the setup view still turns it off, L.rtOff); a push reloads the data after 600 ms and never wipes a text box being typed in (L.dirty redraws later). No other behaviour change.
 // (previous text of this slot, kept) const APP_VERSION = "9.18"; // v9.18 CHANGE (Tar 2026-12-04, "ຢາກໃຫ້ແຍກຄົນລະໜ້າ ຕັ້ງຄ່າສິນຄ້າ/ລະຫັດ ກັບໜ້າຕິດຕາມຍອດເງິນ/ລູກຄ້າ CF"): the 🔴 Live CF page is split into two views with a switch at the top: ⚙️ ຕັ້ງຄ່າ Live (session picker, Page/Video ID, hold minutes, product list + codes, current product, webhook check, auto-send, end Live) and 📺 ຕິດຕາມ Live (session picker with Video ID status, sold-out/low alerts, sales/pieces/customers tiles, AI customer questions + sound toggle, product table, live comment feed, then the slip/order tabs). The chosen view is remembered per device in localStorage (lcf_view, try/catch). The monitor is always open (the old hide/show button is gone). Alerts, sound and AI read-aloud still run on every view because they ride on loadLiveCfSessionData. Display/structure only: no new queries, no polling change, no SQL/edge change.
 // (previous text of this slot, kept) const APP_VERSION = "9.17"; // v9.17 NEW (Tar 2026-12-04, "ແກ້ທັງເຟສ 1 ແລະເຟສ 2"): Live CF page. (1) PHASE 1 sold-out sound: when a product of the Live goes from available to 0 left (left = stock - reserved_all, same number as the product table) the page shows a red banner + toast, plays a beep and speaks "ສິນຄ້າ A1 ໝົດແລ້ວ" (Lao voice if the browser has one, otherwise English "A1 sold out"); same with amber "low" alert when it drops to 3 or fewer. Compared against the previous load of the same session (first load = baseline only, no alert). Browsers block sound until a click, so the card has a "🔊 ເປີດສຽງ" button (choice remembered per device in localStorage, try/catch). With sound on, the 8 s auto refresh keeps running in a hidden tab / while typing (it loads but does not re-render when typing), so alerts are not missed. (2) PHASE 2 customer questions: new card "🎧 ຄຳຖາມລູກຄ້າ (AI)" in the live monitor. Edge function cf-comment-ai (pg_cron every 15 s, only when there are unprocessed chat comments) classifies the non-order comments with Claude (haiku tool_use): ask_code = "which product/code was that cream?" (customer missed the CF), question = other non-price question, price = only price (stored, not shown), chatter. For ask_code the AI picks up to 3 codes among products already shown in this Live (new log table live_product_log filled by DB trigger trg_live_log_current_product whenever current_product_id changes, plus products with orders, plus the current one). Results are in table live_comment_ai (anon can SELECT and UPDATE dismissed_at only). The Lao sentence is a fixed template built in the edge function (the model never writes Lao). The card lists each question with buttons "➕ ຈອງ A10 ໃຫ້ລູກຄ້າ" (reuses cf_assign_comment: books the item for that customer without waiting for a new CF comment) and "✓ ອ່ານແລ້ວ" (sets dismissed_at). NEW questions that arrive after the page was opened are read aloud once per device (max 3 per refresh); the backlog on first load is only listed. A Lao voice exists only in some browsers (Microsoft Edge has online Lao neural voices); without it you get a beep + the on-screen card. (3) Live feed empty-state text no longer says only CF comments are kept (webhook v2 / pancake poll v5 store all comments). One extra light query joins the existing 8 s Live CF refresh (live_comment_ai, optional, error ignored); no new timers. Not tested in a real browser with a real live (headless mock test only).
@@ -1677,7 +1694,8 @@ const APP_VERSION = "9.20"; // v9.20 NEW (Tar 2026-12-04, "ຖ້າຂ້ອຍ
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.19"; // (v9.19 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.20"; // (v9.20 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.19"; // (v9.19 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.18"; // (v9.18 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.17"; // (v9.17 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.16"; // (v9.16 text kept in the history comment lines of APP_VERSION above)
@@ -1816,7 +1834,8 @@ const APP_VERSION_PREV = "9.19"; // (v9.19 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.18"; // (v9.18 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.19"; // (v9.19 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.18"; // (v9.18 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.17"; // (v9.17 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.16"; // (v9.16 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.15"; // (v9.15 text kept in the history comment lines above)
@@ -13479,7 +13498,7 @@ async function loadLiveCfSessionData(silent){
       sb.from("live_comments").select("*").eq("session_id", s.id).eq("parse_status","cf_no_product").is("cf_item_id", null).order("received_at",{ascending:false}).limit(100),
       sb.rpc("cf_session_products", {p_session_id: s.id}),
       // v9.16: latest comments for the live monitor feed (light columns only, no `raw`)
-      sb.from("live_comments").select("id,fb_user_id,fb_user_name,message,received_at,parse_status,product_code,qty").eq("session_id", s.id).order("received_at",{ascending:false}).limit(60),
+      sb.from("live_comments").select("id,fb_user_id,fb_user_name,message,received_at,parse_status,product_code,qty").eq("session_id", s.id).order("received_at",{ascending:false}).limit(100),
       // v9.17: customer questions picked out by the AI (edge cf-comment-ai); optional, never blocks the page
       sb.from("live_comment_ai").select("comment_id,kind,product_hint,candidates,speak_text,created_at,comment:live_comments(id,fb_user_id,fb_user_name,message,received_at,cf_item_id)").eq("session_id", s.id).is("dismissed_at", null).in("kind",["ask_code","question"]).order("created_at",{ascending:false}).limit(30)
     ]);
@@ -13490,6 +13509,7 @@ async function loadLiveCfSessionData(silent){
     L.orders = oRes.data||[]; L.items = iRes.data||[]; L.comments = cRes.data||[]; L.lsp = lRes.data||[];
     L.feed = fRes.error ? (L.feed||[]) : (fRes.data||[]); // feed is optional: never block the page if it fails
     L.ai = aRes.error ? (L.ai||[]) : (aRes.data||[]);
+    try{ lcfFeedDiff(); }catch(e3){ console.error("lcf feed diff failed:", e3); }
     try{ lcfCheckAlerts(); lcfSpeakNewAi(); }catch(e2){ console.error("lcf alerts failed:", e2); }
     if(lcfSoundEnabled() && !lcfVoice.loaded) lcfVoiceLoad(); // v9.20: own recorded voice, loaded once per page load
     if(s.current_product_id){
@@ -13609,6 +13629,7 @@ const LCF_ITEM_STATUS = {reserved:"ຈອງແລ້ວ", oos:"❌ ສະຕັ
 function renderLiveCf(){
   const L = lcf();
   const s = lcfSession();
+  try{ const ae = document.activeElement; L.prodFocus = !!(ae && ae.id==="lcf-prod-q"); }catch(e){} // v9.21: keep the product search box focused across a redraw
   return `
     <div class="page-head">
       <h1>🔴 Live CF</h1>
@@ -14062,7 +14083,7 @@ function renderLcfAi(s){
       <button class="btn btn-sm ${on?"":"btn-outline"}" id="lcf-sound-toggle">${on?"🔊 ສຽງເປີດຢູ່ (ກົດເພື່ອປິດ)":"🔇 ກົດເພື່ອເປີດສຽງ"}</button>
     </div>
     <div class="small-muted" style="margin-bottom:6px;">${note}</div>
-    <div style="max-height:320px; overflow:auto;">${cards}</div>
+    <div style="max-height:190px; overflow:auto;">${cards}</div>
   </div>`;
 }
 async function lcfAiDismiss(commentId){
@@ -14089,11 +14110,82 @@ async function lcfAiAssign(commentId, productId){
   }catch(e){ showToast("⚠️ ບໍ່ສຳເລັດ: "+lcfErr(e), "error"); }
   render();
 }
-/* ---------- v9.16: live monitor (Kaiymuan-style) ---------- */
+/* ---------- v9.16 / v9.21: live monitor (Kaiymuan-style) ---------- */
+// v9.21: new comments slide in on top (older ones are pushed down), a CF shows a pop-up at the top right, product search, compact coloured rows
+function lcfFeedDiff(){
+  const L = lcf(); const list = L.feed||[];
+  if(!L.feedSeen || L.feedSeenSession!==L.sessionId){ L.feedSeen = new Set(list.map(c=>c.id)); L.feedSeenSession = L.sessionId; L.feedNew = null; return; }
+  const fresh = list.filter(c=>!L.feedSeen.has(c.id));
+  if(!fresh.length) return;
+  fresh.forEach(c=>L.feedSeen.add(c.id));
+  L.feedNew = new Set([...(L.feedNew||[]), ...fresh.map(c=>c.id)]);
+  const s = lcfSession(); if(!s || s.status==="ended") return;
+  fresh.slice().reverse().filter(c=>c.parse_status==="cf_ok" || c.parse_status==="cf_oos").slice(-5).forEach(c=>lcfShowPop(c));
+}
+function lcfShowPop(c){
+  try{
+    let box = document.getElementById("lcf-pops");
+    if(!box){ box = document.createElement("div"); box.id = "lcf-pops"; document.body.appendChild(box); }
+    const ok = c.parse_status==="cf_ok";
+    const q = Number(c.qty)>1 ? Number(c.qty) : 1;
+    const el = document.createElement("div");
+    el.className = "lcf-pop"+(ok?"":" warn");
+    el.innerHTML = `<div style="font-size:22px;">${ok?"✅":"⚠️"}</div>
+      <div style="flex:1; min-width:0;"><div style="font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(c.fb_user_name||c.fb_user_id||"—")}</div>
+      <div style="font-size:13px; color:#555;">${esc(c.product_code||"")} (x${q})${ok?"":" · ສະຕັອກບໍ່ພໍ"}</div></div>
+      <button type="button" aria-label="close" style="border:0; background:transparent; font-size:16px; cursor:pointer; color:#777;">✕</button>`;
+    el.querySelector("button").addEventListener("click", ()=>{ try{ el.remove(); }catch(e){} });
+    box.insertBefore(el, box.firstChild);
+    while(box.children.length>5) box.removeChild(box.lastChild);
+    setTimeout(()=>{ try{ el.remove(); }catch(e){} }, 8000);
+  }catch(e){}
+}
+function lcfProdRows(){
+  return (lcf().lsp||[]).map(r=>{
+    const stock = Number(r.stock_qty)||0, reservedAll = Number(r.reserved_all)||0;
+    return {r, stock, left:Math.max(stock-reservedAll, 0), sold:(Number(r.live_reserved)||0)+(Number(r.live_handed)||0), buyers:Number(r.buyers)||0};
+  });
+}
+function lcfProdFiltered(){
+  const q = String(lcf().prodQ||"").trim().toLowerCase();
+  const rows = lcfProdRows();
+  if(!q) return rows;
+  return rows.filter(x=>String(x.r.code||"").toLowerCase().includes(q) || String(x.r.name||"").toLowerCase().includes(q));
+}
+function lcfProdCountText(){
+  const all = (lcf().lsp||[]).length, n = lcfProdFiltered().length;
+  return n===all ? fmt(all)+" ລາຍການ" : fmt(n)+" / "+fmt(all)+" ລາຍການ";
+}
+function lcfProdRowsHtml(){
+  const rows = lcfProdFiltered();
+  if(!rows.length) return `<div class="small-muted" style="padding:10px;">${(lcf().lsp||[]).length ? "ບໍ່ພົບສິນຄ້າທີ່ຄົ້ນຫາ" : "ຍັງບໍ່ມີສິນຄ້າໃນ Live ນີ້"}</div>`;
+  return rows.map(x=>{
+    const out = x.left<=0, low = !out && x.left<=3;
+    const cls = out ? "p-out" : (low ? "p-low" : (x.sold>0 ? "p-sold" : "p-new"));
+    return `<div class="lcf-prow ${cls}${x.r.is_current?" p-cur":""}" title="${esc(x.r.code+" · "+(x.r.name||"")+" · ຄົນ CF "+x.buyers)}">
+      <div style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><b>${esc(x.r.code)}</b>${x.r.is_current?" 🎯":""} ${esc(x.r.name||"")}</div>
+      <div style="text-align:right;">${fmt(x.r.price)}</div>
+      <div style="text-align:right;">${fmt(x.stock)}</div>
+      <div style="text-align:right; font-weight:800;">${fmt(x.sold)} / ${out?"ໝົດ":fmt(x.left)}</div></div>`;
+  }).join("");
+}
+function lcfFeedHtml(){
+  const L = lcf(); const list = L.feed||[];
+  const fresh = L.feedNew; L.feedNew = null; // the slide-in animation plays once
+  if(!list.length) return `<div class="small-muted">ຍັງບໍ່ມີຄອມເມັ້ນ. (ລະບົບເກັບທຸກຄອມເມັ້ນຂອງ Live ນີ້)</div>`;
+  return list.slice(0,100).map(c=>{
+    const ok = c.parse_status==="cf_ok", oos = c.parse_status==="cf_oos", unk = c.parse_status==="cf_no_product";
+    const icon = ok ? "🛒" : (oos||unk ? "⚠️" : "💬");
+    const chip = ok ? `<b style="color:#1e8e3e;">${esc(c.product_code||"")}${Number(c.qty)>1?" ×"+esc(c.qty):""} ✅ ຈອງແລ້ວ</b>`
+      : (oos ? `<b style="color:#b26a00;">${esc(c.product_code||"")} ⚠️ ສະຕັອກບໍ່ພໍ</b>` : (unk ? `<b style="color:#b26a00;">⚠️ ບໍ່ຮູ້ສິນຄ້າ</b>` : ""));
+    return `<div class="lcf-cm${fresh && fresh.has(c.id)?" lcf-new":""}">
+      <div style="display:flex; justify-content:space-between; gap:8px; font-size:13px;"><b style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(c.fb_user_name||c.fb_user_id||"—")} ${icon}</b><span class="small-muted" style="flex:none;">${esc(lcfTime(c.received_at))}</span></div>
+      <div style="word-break:break-word;">${esc(c.message||"")} ${chip}</div></div>`;
+  }).join("");
+}
 function renderLcfDash(s){
   const L = lcf();
   if(!s) return "";
-  // v9.18: the monitor is its own view now, so it is always open (no hide/show button)
   const head = `<div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; margin:0 0 8px;">
       <b>📺 ໜ້າຈໍຕິດຕາມ Live</b>
     </div>`;
@@ -14103,41 +14195,6 @@ function renderLcfDash(s){
   const customers = new Set(activeOrders.map(o=>o.fb_user_id||o.id)).size;
   const tile = (label, value, bg) => `<div style="background:${bg}; color:#fff; border-radius:12px; padding:12px 14px;">
       <div style="font-size:12px; opacity:.9;">${label}</div><div style="font-size:26px; font-weight:800; line-height:1.2;">${value}</div></div>`;
-  const rows = (L.lsp||[]).map(r=>{
-    const stock = Number(r.stock_qty)||0, reservedAll = Number(r.reserved_all)||0;
-    const left = Math.max(stock-reservedAll, 0);
-    const sold = (Number(r.live_reserved)||0) + (Number(r.live_handed)||0);
-    return {r, left, sold, buyers:Number(r.buyers)||0};
-  });
-  const table = rows.length ? `
-    <div style="overflow:auto; max-height:420px;">
-      <table style="width:100%; border-collapse:collapse; font-size:13px;">
-        <thead><tr style="text-align:left; position:sticky; top:0; background:var(--card-bg,#fff);">
-          <th style="padding:6px;">ລະຫັດ</th><th>ສິນຄ້າ</th><th style="text-align:right;">ລາຄາ</th>
-          <th style="text-align:right;">ສະຕັອກ</th><th style="text-align:right;">ຂາຍ</th><th style="text-align:right;">ຄົນ</th><th style="text-align:right;">ເຫຼືອ</th></tr></thead>
-        <tbody>${rows.map(x=>{
-          const out = x.left<=0, low = !out && x.left<=3;
-          const bg = out ? "#b3261e" : (low ? "#f5b041" : "transparent");
-          const fg = out ? "#fff" : "inherit";
-          const border = x.r.is_current ? "outline:2px solid #2d6cdf; outline-offset:-2px;" : "";
-          return `<tr style="background:${bg}; color:${fg}; ${border} border-bottom:1px solid var(--border,#eee);">
-            <td style="padding:6px; font-weight:800;">${esc(x.r.code)}${x.r.is_current?" 🎯":""}</td>
-            <td style="max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${esc(x.r.name)}">${esc(x.r.name)}</td>
-            <td style="text-align:right;">${fmt(x.r.price)}</td>
-            <td style="text-align:right;">${fmt(x.r.stock_qty)}</td>
-            <td style="text-align:right; font-weight:700;">${fmt(x.sold)}</td>
-            <td style="text-align:right;">${fmt(x.buyers)}</td>
-            <td style="text-align:right; font-weight:800;">${out?"ໝົດ":fmt(x.left)}</td></tr>`;
-        }).join("")}</tbody>
-      </table>
-    </div>` : `<div class="small-muted">ຍັງບໍ່ມີສິນຄ້າໃນ Live ນີ້</div>`;
-  const feed = (L.feed||[]).length ? (L.feed||[]).slice(0,40).map(c=>{
-    const ok = c.parse_status==="cf_ok", unk = c.parse_status==="cf_no_product";
-    const chip = ok ? `<span style="color:#1e8e3e; font-weight:700;">✅ ຈອງແລ້ວ</span>` : (unk ? `<span style="color:#b26a00; font-weight:700;">⚠️ ບໍ່ຮູ້ສິນຄ້າ</span>` : `<span class="small-muted">💬</span>`);
-    return `<div style="padding:6px 0; border-bottom:1px solid var(--border,#eee);">
-      <div style="display:flex; justify-content:space-between; gap:8px;"><b>${esc(c.fb_user_name||c.fb_user_id||"—")}</b><span class="small-muted">${esc(lcfTime(c.received_at))}</span></div>
-      <div>${esc(c.message||"")} ${c.product_code?`<span class="small-muted">· ${esc(c.product_code)}${Number(c.qty)>1?" ×"+esc(c.qty):""}</span>`:""} ${chip}</div></div>`;
-  }).join("") : `<div class="small-muted">ຍັງບໍ່ມີຄອມເມັ້ນ. (ລະບົບເກັບທຸກຄອມເມັ້ນຂອງ Live ນີ້)</div>`;
   return `
     <div class="card" style="margin-bottom:14px;">
       ${head}
@@ -14147,11 +14204,21 @@ function renderLcfDash(s){
         ${tile("ຊິ້ນທີ່ຂາຍໄດ້", fmt(pieces), "#e67e22")}
         ${tile("ລູກຄ້າ CF (ຄົນ)", fmt(customers), "#2a8fbd")}
       </div>
-      ${renderLcfAi(s)}
-      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:14px; align-items:start;">
-        <div><div class="small-muted" style="margin-bottom:4px;">ສິນຄ້າໃນ Live (ແດງ = ໝົດ, ເຫຼືອງ = ເຫຼືອ 3 ຫຼືໜ້ອຍກວ່າ, ກອບຟ້າ = ກຳລັງຂາຍ)</div>${table}</div>
-        <div><div class="small-muted" style="margin-bottom:4px;">💬 ຄອມເມັ້ນສົດ — ທຸກຄອມເມັ້ນຂອງ Live (${fmt((L.feed||[]).length)})</div>
-          <div style="max-height:420px; overflow:auto;">${feed}</div></div>
+      <div class="lcf-mon">
+        <div style="min-width:0;">
+          ${renderLcfAi(s)}
+          <div style="display:flex; gap:6px; align-items:center; margin-bottom:6px;">
+            <input type="text" id="lcf-prod-q" value="${esc(L.prodQ||"")}" placeholder="🔍 ຄົ້ນຫາສິນຄ້າ (ລະຫັດ ຫຼື ຊື່)" autocomplete="off" style="flex:1; min-width:0;">
+            <button type="button" class="btn btn-sm btn-outline" id="lcf-prod-q-clear" title="ລ້າງ">✕</button>
+          </div>
+          <div class="small-muted" style="margin-bottom:4px; font-size:12px;"><span id="lcf-prod-count">${lcfProdCountText()}</span> · <span style="color:#2b61c4;">■</span> ຍັງບໍ່ມີຄົນ CF <span style="color:#2e8b57;">■</span> ມີຄົນ CF <span style="color:#e67e22;">■</span> ເຫຼືອ ≤ 3 <span style="color:#c0252d;">■</span> ໝົດ · ກອບເຫຼືອງ 🎯 = ກຳລັງຂາຍ</div>
+          <div class="lcf-prow lcf-phead"><div>ສິນຄ້າ</div><div style="text-align:right;">ລາຄາ</div><div style="text-align:right;">ສະຕັອກ</div><div style="text-align:right;">ຂາຍ / ເຫຼືອ</div></div>
+          <div class="lcf-plist" id="lcf-prod-list">${lcfProdRowsHtml()}</div>
+        </div>
+        <div style="min-width:0;">
+          <div class="small-muted" style="margin-bottom:4px;">💬 ຄອມເມັ້ນສົດ — ທຸກຄອມເມັ້ນຂອງ Live (${fmt((L.feed||[]).length)}) · ໃໝ່ຢູ່ເທິງສຸດ</div>
+          <div class="lcf-feedcol" id="lcf-feed">${lcfFeedHtml()}</div>
+        </div>
       </div>
     </div>`;
 }
@@ -14615,6 +14682,22 @@ function attachLiveCfEvents(){
   const $ = id => document.getElementById(id);
   const on = (id, fn) => { const el=$(id); if(el) el.addEventListener("click", fn); };
   on("lcf-reload", ()=>loadLiveCfSessions(true));
+  // v9.21: monitor view: keep the scroll position of the comment column / product list across a redraw, product search without a full redraw
+  [["lcf-feed","feedScroll"],["lcf-prod-list","prodScroll"]].forEach(([id,key])=>{
+    const el = $(id); if(!el) return;
+    el.scrollTop = L[key]||0;
+    el.addEventListener("scroll", ()=>{ L[key] = el.scrollTop; });
+  });
+  const pq921 = $("lcf-prod-q");
+  if(pq921){
+    pq921.addEventListener("input", e=>{
+      L.prodQ = e.target.value;
+      const box = $("lcf-prod-list"); if(box){ box.innerHTML = lcfProdRowsHtml(); box.scrollTop = 0; L.prodScroll = 0; }
+      const cnt = $("lcf-prod-count"); if(cnt) cnt.textContent = lcfProdCountText();
+    });
+    if(L.prodFocus){ try{ pq921.focus(); pq921.setSelectionRange(pq921.value.length, pq921.value.length); }catch(e){} }
+  }
+  on("lcf-prod-q-clear", ()=>{ L.prodQ = ""; L.prodFocus = false; render(); });
   on("lcf-new-toggle", ()=>{ L.showNew = !L.showNew; render(); });
   on("lcf-new-cancel", ()=>{ L.showNew = false; render(); });
   const nt = $("lcf-new-title"); if(nt) nt.addEventListener("input", e=>{ L.newForm.title = e.target.value; });

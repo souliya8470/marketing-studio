@@ -537,3 +537,11 @@ Repo `souliya8470/sykhai-pos` (POS single-file SPA), POS v2.91 → v3.00. Market
 - Limitation: product names and free-text questions are not read (only "look at the screen" clips). Possible later add-on: Gemini TTS (supports Lao per Google docs, not tested).
 - Tested with node vm stubs (key composition, fallback, trim math, save RPC args, panel rows). NOT yet tested with a real microphone in Chrome.
 - Note: anyone holding the anon key could overwrite clips via the RPC (low impact, same open model as the other live tables).
+
+### v9.21 — Live CF monitor in Kaiymuan style (2026-12-04)
+- Monitor view (`renderLcfDash`) rebuilt: left = AI question card (190 px) + product search + compact coloured rows; right = tall live-comment column (up to 100, newest on top, slide-in animation once per new comment, scroll position kept).
+- Row colours: blue = no CF buyer yet, green = has CF buyers (sold > 0), orange = 3 or fewer left, red = sold out, yellow frame + 🎯 = current product. Columns: code + name, price, stock, sold / left.
+- Pop-up (top right, `#lcf-pops`, 8 s, max 5, ✕) for each new `cf_ok` comment (green) and `cf_oos` (orange); the baseline on first load / session change does not pop.
+- Search box `#lcf-prod-q` filters code or name in place (no full redraw); focus is restored after a redraw (`L.prodFocus`).
+- Feed load limit raised 60 -> 100 rows (light columns). Display only; no server/SQL change.
+- Tested with node vm stubs only (diff / pop / filter / escaping); not yet seen in a real browser.
