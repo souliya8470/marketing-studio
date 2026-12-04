@@ -655,3 +655,8 @@ Repo `souliya8470/sykhai-pos` (POS single-file SPA), POS v2.91 → v3.00. Market
 - Verified (read-only, nothing changed): all 825 prices equal `pos_live_labels.price` (0 mismatches, all >= 1000, all labels linked, all products active). Stock is read LIVE from `pos_products.stock_qty` by `cf_session_products` (key `stock_qty`; 0 rows differ from the table). The POS is our own `pos_*` tables, last transaction/stock movement was minutes before the check, so no separate import is needed. Total stock 39,793; 45 items have stock 0.
 - Not in the session (60 label rows left out on purpose, Tar not asked yet): A74, A995, A996, A997 (POS-linked; A996/A997 have no price) and ~56 non-POS promo/free-text rows.
 - Before going live: attach fb_page_id (104702642412926) and the video, then start the session. The test session "ລອງໄລ້" still exists; end it/clean zz_test data only with Tar's OK.
+
+## Real Live list: zero-stock items removed (2026-12-04 14:05, Claude session)
+- Tar's answer: items with stock 0 are not needed in the Live; POS items that are not in the Excel list stay out (so A74/A995/A996/A997 and the promo rows are NOT added).
+- Deleted the 45 zero-stock rows from `live_session_products` of session 186370d7... (A16, A17, A38, A48, A75, A176 ... A951). Session now has 780 products, none with stock <= 0. To bring one back later: cf_session_add_product (price still comes from pos_live_labels via cf_live_price).
+- Stock that goes 0 -> >0 later is NOT added automatically. Session still has fb_page_id null and fb_video_id null: the page and the live video are picked in the Live CF setup view when the Live starts.
