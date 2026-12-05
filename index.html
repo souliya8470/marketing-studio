@@ -1012,7 +1012,7 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.30"; // v9.30 NEW (Tar 2026-12-04, during the real Live, "ລູກຄ້າ CF 3 ແຕ່ປ່ຽນໃຈເອົາ 1 ຫຼື 2 — ຢາກແກ້ຈຳນວນໄດ້ ບໍ່ແມ່ນລຶບຢ່າງດຽວ ແລ້ວສົ່ງສະຫຼຸບບິນ+QR ຕາມຍອດໃໝ່"): in the order cards (tab 🧾 ອໍເດີ / ສະລິບ) every RESERVED line now has a ✏️ button next to ✖ that opens a popup to set the new quantity (1-99, shows the new bill total). Server: new RPC cf_set_item_qty (security definer; checks stock via cf_reserved_qty and the promo max_qty when increasing, recalculates the order total). After saving, the new bill + QR is sent again: for open orders the auto-sender does it when it is on (amount differs), otherwise (and for slip_attached orders, which the auto-sender skips) the app calls the same send as the 📨 button. If the customer already paid more, the money difference is handled by staff.\n// (previous text of this slot, kept) const APP_VERSION = "9.29"; // v9.29 NEW (Tar 2026-12-04, during the real Live, "ຢາກໃຫ້ມີຮູບໂສຢູ່ຂ້າງຊື່ສິນຄ້າ ເພື່ອແກ້ໄດ້ໂດຍດ່ວນ ສ່ວນຕົ້ນທຶນໃຫ້ດຶງຕາມ POS"): every Live product row (monitor list and setup list) has a ✏️ button that opens a quick-edit popup: product name (also changes the POS name), Live price (price_override of that row, same as the 💲 popup; a price equal to the POS/Excel price clears the override) and POS stock. Stock goes through the new RPC cf_live_edit_product -> POS own adjust_product_stock_logged (new ADJ lot at the product current POS cost, or FIFO consume), so lots and stock_qty stay consistent; the POS cost (avg_cost / cost_baht) is shown read-only and never edited here. The promo-edit button of 🔥 rows moved from ✏️ to 🔥. 💲 popup code is kept (hook still works).
+const APP_VERSION = "9.31"; // v9.31 NEW (Tar 2026-12-05, "ໃບບິນທີ່ມາຈາກ Live CF ຂຶ້ນວ່າ online_store ຢາກໃຫ້ຂຽນ CF/ໄລຟ໌ສົດ ເພື່ອກອງຕາມແຫຼ່ງທີ່ມາ"): labels created from a Live CF hand-off (online order whose notes start with "Live CF") now get shipping_labels.source = "live_cf" instead of "online_store". Shown as "🔴 ໄລຟ໌ສົດ (CF)" in the ສ້າງໂດຍ column; the online-store source now also has a readable name "🛒 ອອນລາຍ (ໜ້າຂາຍ)" (before the raw text online_store showed). Both source filters (ພິມໃບບິນ history list and the print-status list) got the two new options. live_cf behaves exactly like online_store everywhere else (no extra " x qty" after the item lines, courier-bill bucket "online", badge). Existing label L00568 was switched by SQL.\n// (previous text of this slot, kept) const APP_VERSION = "9.30"; // v9.30 NEW (Tar 2026-12-04, during the real Live, "ລູກຄ້າ CF 3 ແຕ່ປ່ຽນໃຈເອົາ 1 ຫຼື 2 — ຢາກແກ້ຈຳນວນໄດ້ ບໍ່ແມ່ນລຶບຢ່າງດຽວ ແລ້ວສົ່ງສະຫຼຸບບິນ+QR ຕາມຍອດໃໝ່"): in the order cards (tab 🧾 ອໍເດີ / ສະລິບ) every RESERVED line now has a ✏️ button next to ✖ that opens a popup to set the new quantity (1-99, shows the new bill total). Server: new RPC cf_set_item_qty (security definer; checks stock via cf_reserved_qty and the promo max_qty when increasing, recalculates the order total). After saving, the new bill + QR is sent again: for open orders the auto-sender does it when it is on (amount differs), otherwise (and for slip_attached orders, which the auto-sender skips) the app calls the same send as the 📨 button. If the customer already paid more, the money difference is handled by staff.\n// (previous text of this slot, kept) const APP_VERSION = "9.29"; // v9.29 NEW (Tar 2026-12-04, during the real Live, "ຢາກໃຫ້ມີຮູບໂສຢູ່ຂ້າງຊື່ສິນຄ້າ ເພື່ອແກ້ໄດ້ໂດຍດ່ວນ ສ່ວນຕົ້ນທຶນໃຫ້ດຶງຕາມ POS"): every Live product row (monitor list and setup list) has a ✏️ button that opens a quick-edit popup: product name (also changes the POS name), Live price (price_override of that row, same as the 💲 popup; a price equal to the POS/Excel price clears the override) and POS stock. Stock goes through the new RPC cf_live_edit_product -> POS own adjust_product_stock_logged (new ADJ lot at the product current POS cost, or FIFO consume), so lots and stock_qty stay consistent; the POS cost (avg_cost / cost_baht) is shown read-only and never edited here. The promo-edit button of 🔥 rows moved from ✏️ to 🔥. 💲 popup code is kept (hook still works).
 // (previous text of this slot, kept) const APP_VERSION = "9.28"; // v9.28 NEW (Tar 2026-12-04, during the real Live, "ອຢາກໃຫ້ເພີ່ມລະຫັດ CF ເຂົ້າໄປນຳ ເພາະຕົວນີ້ບໍ່ຮູ້ວ່າລະຫັດເປັນຕົວໃດ"): in the order cards (tab 🧾 ອໍເດີ / ສະລິບ) every product line now starts with its Live code in bold (e.g. "A915 ເຈວດາກອນບັດຫລອດແດງ") so staff know which code the customer CF-ed. The code comes from the line's live_session_products row (live_cf_items.session_product_id, else the first row of the same product in this Live; empty if the row was removed). Display only, no SQL/edge change.
 // (previous text of this slot, kept) const APP_VERSION = "9.27"; // v9.27 NEW (Tar 2026-12-04, during the real Live, "ຖ້າຢາກແກ້ໄຂລາຄາສິນຄ້າຕົວນີ້ຈາກ 47,000 ເປັນ 39,000 ຕ້ອງເຮັດຈັ່ງໃດ"): new 💲 button on every product row of the Live CF monitor table and on the setup list opens a small box "ແກ້ລາຄາ": type the new price in kip and save. It sets live_session_products.price_override for THAT row only (same field the promo code uses), so the code stays (A847), stock is unchanged and the POS / Excel price is not touched. Orders already placed keep their old price; the next CF gets the new price (cf_create_item reads price_override). A "↩️ ກັບລາຄາເດີມ" button clears the override. Note: a row with a price override is shown with 🔥 like a promo row (that is the existing promo display); its ✏️ box also offers the delete of the row, the 💲 box does not.
 // (previous text of this slot, kept) const APP_VERSION = "9.26"; // v9.26 NEW (Tar 2026-12-04, during the real Live, "ຢາກໃຫ້ມີປຸ່ມເພີ່ມສິນຄ້າດ່ວນ ເຖິງວ່າບໍ່ມີໃນ POS ... ຫຼັງໄລ້ຈົບຈະໄປສ້າງໃນ POS ຕື່ມ"): in the box of the button "➕ ເພີ່ມສິນຄ້າເຂົ້າ Live" (note: the v9.25 comment below says the orange POS button by mistake; the code box lives under ➕) there is a new block "⚡ ສ້າງສິນຄ້າດ່ວນ (ບໍ່ມີໃນ POS)": name, price (kip), stock (pieces) and the same code box (empty = next code). It calls the new RPC cf_quick_add_product, which creates a TEMPORARY pos_products row (barcode LIVE-yymmdd-hhmmss-xxxx, category "ສ້າງດ່ວນໃນ Live", vendor "LIVE-ດ່ວນ", price_1 = online_price_kip = the typed price, stock_qty = typed pieces, show_online false) and adds it to the Live with the code, so reservation, stock, slip check and the POS hand-off work like any product. After the Live staff open that row in POS (filter vendor "LIVE-ດ່ວນ") and finish it (real barcode, cost, category) instead of creating a duplicate. Duplicate code / missing name / price / stock are refused with a warning and nothing is created.
@@ -1704,7 +1704,8 @@ const APP_VERSION = "9.30"; // v9.30 NEW (Tar 2026-12-04, during the real Live, 
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.29"; // (v9.29 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.30"; // (v9.30 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.29"; // (v9.29 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.28"; // (v9.28 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.27"; // (v9.27 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.26"; // (v9.26 text kept in the history comment lines of APP_VERSION above)
@@ -1853,7 +1854,8 @@ const APP_VERSION_PREV = "9.29"; // (v9.29 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.28"; // (v9.28 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.29"; // (v9.29 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.28"; // (v9.28 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.27"; // (v9.27 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.26"; // (v9.26 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.25"; // (v9.25 text kept in the history comment lines above)
@@ -16518,7 +16520,7 @@ function courierBillChannelBucketOf(matchedShippingLabelId, matchedCrmPurchaseId
   const label = courierBillShippingLabelFor(matchedShippingLabelId);
   if(label){
     if(isPancakeLabel(label)) return "pancake";
-    if(label.source==="online_store") return "online";
+    if(label.source==="online_store" || label.source==="live_cf") return "online";
     if(label.source==="normal" || label.source==="quick") return "self";
     return "other";
   } else if(matchedCrmPurchaseId){
@@ -16745,6 +16747,7 @@ function renderCourierBillPageRow(p, displayIndex){
       : (label.source==="whatsapp" && label.waConversationId) ? "📱 WhatsApp"
       : label.source==="touk_pancake" ? "📦 Touk Pancake"
       : label.source==="online_store" ? "🛒 ອອນລາຍ"
+      : label.source==="live_cf" ? "🔴 ໄລຟ໌ສົດ (CF)"
       : label.source==="customer_chat" ? "💬 ແຊັດລູກຄ້າ"
       : (label.source==="normal" || label.source==="quick") ? "🏷️ ສ້າງເອງ"
       : (label.source || "—");
@@ -17327,7 +17330,7 @@ async function confirmOnlineOrder(order, opts){
         cod_amount: order.paymentMethod==="cod" ? Number(order.totalKip)||0 : 0, courier_name: courier ? courier.name : "",
         free_shipping: false, format: "normal",
         created_by: STATE.currentUser ? STATE.currentUser.name : "ຢືນຢັນອອນລາຍ",
-        status: 1, source: "online_store"
+        status: 1, source: /^Live CF\b/.test(String(order.notes||"")) ? "live_cf" : "online_store"
       });
       if(labelErr) throw labelErr;
       labelId = newLabelId; labelNumber = order.orderNo;
@@ -30373,7 +30376,7 @@ function renderLabelStatusTracker(){
     // v3.72: same source-pill rendering as the ພິມໃບບິນ page's own "ສ້າງໂດຍ" column, added
     // here too so Tar can see at a glance whether each bill came from ພິມດ່ວນ/ພິມທົ່ວໄປ/WhatsApp
     // without switching pages.
-    if(key==="source") { const src = l.source||"normal"; const map = {quick:"⚡ ພິມດ່ວນ", normal:"📝 ພິມທົ່ວໄປ", whatsapp:"📱 WhatsApp", touk_pancake:"📦 Touk Pancake"}; const cls = src==="whatsapp" ? "pill-sage" : "pill-gray"; return `<td><span class="pill ${cls}">${map[src]||src}</span></td>`; }
+    if(key==="source") { const src = l.source||"normal"; const map = {quick:"⚡ ພິມດ່ວນ", normal:"📝 ພິມທົ່ວໄປ", whatsapp:"📱 WhatsApp", touk_pancake:"📦 Touk Pancake", online_store:"🛒 ອອນລາຍ (ໜ້າຂາຍ)", live_cf:"🔴 ໄລຟ໌ສົດ (CF)"}; const cls = src==="whatsapp" ? "pill-sage" : "pill-gray"; return `<td><span class="pill ${cls}">${map[src]||src}</span></td>`; }
     if(key==="status") return `<td>
       <select data-change-label-status="${l.id}" style="width:auto; margin-bottom:0; color:#fff; background:${statusColor(l.status||0)}; border-color:${statusColor(l.status||0)}; font-weight:600;">
         ${labelStatusOptionsFor(l).map(code=>`<option value="${code}" ${(l.status||0)===code?'selected':''}>${esc(labelStatusName(code))}</option>`).join("")}
@@ -30404,6 +30407,8 @@ function renderLabelStatusTracker(){
           <option value="quick" ${STATE.labelStatusFilterSource==="quick"?'selected':''}>⚡ ພິມດ່ວນ</option>
           <option value="normal" ${STATE.labelStatusFilterSource==="normal"?'selected':''}>📝 ພິມທົ່ວໄປ</option>
           <option value="whatsapp" ${STATE.labelStatusFilterSource==="whatsapp"?'selected':''}>📱 WhatsApp</option>
+          <option value="online_store" ${STATE.labelStatusFilterSource==="online_store"?'selected':''}>🛒 ອອນລາຍ (ໜ້າຂາຍ)</option>
+          <option value="live_cf" ${STATE.labelStatusFilterSource==="live_cf"?'selected':''}>🔴 ໄລຟ໌ສົດ (CF)</option>
           <option value="touk_pancake" ${STATE.labelStatusFilterSource==="touk_pancake"?'selected':''}>📦 Touk Pancake</option>
         </select>
         <span class="small-muted">ວັນທີ່:</span>
@@ -35385,6 +35390,8 @@ function renderLabelHistory(d){
             <option value="quick" ${fs==="quick"?'selected':''}>⚡ ພິມດ່ວນ</option>
             <option value="normal" ${fs==="normal"?'selected':''}>📝 ພິມທົ່ວໄປ</option>
             <option value="whatsapp" ${fs==="whatsapp"?'selected':''}>📱 WhatsApp</option>
+            <option value="online_store" ${fs==="online_store"?'selected':''}>🛒 ອອນລາຍ (ໜ້າຂາຍ)</option>
+            <option value="live_cf" ${fs==="live_cf"?'selected':''}>🔴 ໄລຟ໌ສົດ (CF)</option>
           </select>
         </div>
         <div>
@@ -35448,12 +35455,12 @@ function renderLabelHistory(d){
                   <td>-</td>
                 ` : `
                   <td>${esc(l.recipientName)}<div class="small-muted">${esc(l.recipientPhone)}</div></td>
-                  <td>${esc(l.itemText)}${(l.qty>1 && l.source!=="online_store")?` x${l.qty}`:""}</td>
+                  <td>${esc(l.itemText)}${(l.qty>1 && l.source!=="online_store" && l.source!=="live_cf")?` x${l.qty}`:""}</td>
                   <td>${fmt(l.codAmount)} ກີບ</td>
                 `}
                 <td><button type="button" data-view-label-print="${l.id}" title="ເບິ່ງປະຫວັດການພິມ" style="border:none; background:none; padding:0; cursor:pointer;">${pcHtml}</button></td>
                 <td class="small-muted">${esc(l.createdBy||"-")}</td>
-                <td>${(()=>{ const src = l.source||"normal"; const map = {quick:"⚡ ພິມດ່ວນ", normal:"📝 ພິມທົ່ວໄປ", whatsapp:"📱 WhatsApp", touk_pancake:"📦 Touk Pancake"}; const cls = src==="whatsapp" ? "pill-sage" : "pill-gray"; return `<span class="pill ${cls}">${map[src]||src}</span>`; })()}</td>
+                <td>${(()=>{ const src = l.source||"normal"; const map = {quick:"⚡ ພິມດ່ວນ", normal:"📝 ພິມທົ່ວໄປ", whatsapp:"📱 WhatsApp", touk_pancake:"📦 Touk Pancake", online_store:"🛒 ອອນລາຍ (ໜ້າຂາຍ)", live_cf:"🔴 ໄລຟ໌ສົດ (CF)"}; const cls = src==="whatsapp" ? "pill-sage" : "pill-gray"; return `<span class="pill ${cls}">${map[src]||src}</span>`; })()}</td>
                 <td style="white-space:nowrap;">
                   ${STATE.labelDeleteMode
                     ? `<button class="btn btn-sm btn-danger" data-delete-label="${l.id}" data-delete-label-name="${esc(labelDisplayName)}">🗑️ ລືບ</button>`
@@ -35759,7 +35766,7 @@ function labelFieldValue(field, l, settings){
     // again printed a stray "x <total>" after the last item (e.g. "...x 2 x 4"). Manually-created
     // labels (source!=="online_store") still store one plain product name in itemText with the
     // qty entered separately, so they still need the " x "+qty suffix appended here.
-    case "item": return (l.itemText||"") + ((l.qty>1 && l.source!=="online_store") ? " x "+l.qty : "");
+    case "item": return (l.itemText||"") + ((l.qty>1 && l.source!=="online_store" && l.source!=="live_cf") ? " x "+l.qty : "");
     case "note": return l.note ? "ໝາຍເຫດ: "+l.note : "";
     case "cod": return "ເກັບເງິນ(COD): " + fmt(l.codAmount) + " K   [" + (l.freeShipping?"ຕົ້ນທາງ":"ປາຍທາງ") + "]";
     case "footer": return l.customFooter || settings.footerText||"";
@@ -36092,7 +36099,7 @@ function renderLabelInfoRows(l, settings){
       ${esc(l.address)}
     </div>
     <div class="label-row" style="font-size:14px; font-weight:600;">
-      ${labelItemLinesHtml((l.itemText||"") + ((l.qty>1 && l.source!=="online_store") ? " x "+l.qty : ""))}
+      ${labelItemLinesHtml((l.itemText||"") + ((l.qty>1 && l.source!=="online_store" && l.source!=="live_cf") ? " x "+l.qty : ""))}
     </div>
     ${l.note ? `<div class="label-row" style="font-size:13px;">ໝາຍເຫດ: ${esc(l.note)}</div>` : ""}
     <div class="label-row label-cod" style="display:flex; align-items:center; justify-content:space-between;">

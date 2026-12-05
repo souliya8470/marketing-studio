@@ -736,3 +736,9 @@ Repo `souliya8470/sykhai-pos` (POS single-file SPA), POS v2.91 → v3.00. Market
 - pickSession fallback ("the single live session of the page") now only for a session with NO fb_video_id; a session linked to a video no longer swallows comments of other posts of the same page.
 - Verified with a dry run (HTTP 200, 37 candidates, 0 failures). The enrich path itself runs on the next real Pancake comment that the webhook filed first.
 - Edge function authoritative copy lives in Supabase (no file in the repo).
+
+## v9.31 — Live CF labels get their own source (2026-12-05)
+- First REAL hand-off seen: CF000030 -> online order L00568 (confirmed) -> POS bill L00568 + shipping label L00568 (print queue). The numbers are L-codes by Tar's decision (CF number stays in the online order notes "Live CF CF000030").
+- Tar: the print page showed the label source as raw "online_store"; wants "CF / ໄລຟ໌ສົດ" so staff can filter by origin.
+- Change: `confirmOnlineOrder` sets `shipping_labels.source = "live_cf"` when the online order notes start with "Live CF", else "online_store". New names in both source maps (🔴 ໄລຟ໌ສົດ (CF), 🛒 ອອນລາຍ (ໜ້າຂາຍ)), new options in both source filters (ພິມໃບບິນ history + print-status list), and every place that special-cased `online_store` (no extra " x qty", courier-bill bucket, badge) also accepts `live_cf`. L00568 switched by SQL. No DB constraint on source. Edge functions checked: none mention online_store.
+- Not clicked in a real browser (syntax check only).
