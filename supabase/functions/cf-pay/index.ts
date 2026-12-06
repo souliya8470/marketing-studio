@@ -1,3 +1,4 @@
+// cf-pay (v2, 2026-12-06; v2 = several slips per order: live_cf_payments, paid/remaining, QR for the remaining amount, same slip sent twice -> "same")
 // cf-pay (v1, 2026-12-06): backend of the PUBLIC pay page pay.html (a Live CF customer opens the link, sees the bill, pays by QR,
 // fills the delivery info and uploads the slip). verify_jwt = false: the only secret is the per-order token (live_cf_orders.pay_token, 80 bits).
 //
@@ -56,8 +57,12 @@ async function fn(name: string, body: unknown): Promise<any | null> {
     return await r.json().catch(() => null);
   } catch (_) { return null; }
 }
+// v2: an order can hold several slips -> hints of the slips are appended (newest last, capped)
 async function setHint(orderId: string, hint: string) {
-  await sb.from("live_cf_orders").update({ slip_hint: hint }).eq("id", orderId);
+  const { data } = await sb.from("live_cf_orders").select("slip_hint").eq("id", orderId).maybeSingle();
+  const prev = data && data.slip_hint ? String(data.slip_hint) : "";
+  const next = (prev ? prev + "\n———\n" : "") + hint;
+  await sb.from("live_cf_orders").update({ slip_hint: next.slice(-1500) }).eq("id", orderId);
 }
 
 async function loadOrder(token: string): Promise<any | null> {
@@ -104,8 +109,16 @@ async function getState(o: any) {
   if (!reserved.length || total <= 0) return { ...base, state: "closed", reason: "empty" };
   const untils = reserved.map((i: any) => Date.parse(i.reserved_until)).filter((t: number) => Number.isFinite(t));
   if (untils.length) base.hold_until = new Date(Math.min(...untils)).toISOString();
-  base.banks = await qrImages(o, total);
-  base.slip = { attached: o.status === "slip_attached", amount_match: o.status === "slip_attached" ? Math.round(Number(o.slip_amount_kip) || 0) === Math.round(Number(o.total_kip) || 0) : null };
+  // v2: several slips may be counted -> paid = sum of the counted slips, the QR is for what is still missing
+  const { data: pays } = await sb.from("live_cf_payments").select("amount_kip, verified").eq("order_id", o.id).is("voided_at", null).order("created_at");
+  const paid = (pays || []).reduce((s: number, p: any) => s + (Number(p.amount_kip) || 0), 0);
+  const unreadable = (pays || []).some((p: any) => p.amount_kip == null);
+  const remaining = Math.max(Math.round(total) - Math.round(paid), 0);
+  base.paid = Math.round(paid); base.remaining = remaining;
+  base.payments = (pays || []).map((p: any) => ({ amount: p.amount_kip == null ? null : Number(p.amount_kip), verified: !!p.verified }));
+  base.banks = (pays && pays.length && remaining <= 0 && !unreadable) ? [] : await qrImages(o, pays && pays.length && remaining > 0 && remaining < total ? remaining : total);
+  base.qr_amount = pays && pays.length && remaining > 0 && remaining < total ? remaining : total;
+  base.slip = { attached: o.status === "slip_attached", count: (pays || []).length, amount_match: (pays || []).length ? !unreadable && Math.round(paid) === Math.round(total) : null };
   return { ...base, state: o.status };
 }
 
@@ -128,14 +141,17 @@ async function handleSlip(o: any, file: File): Promise<{ kind: string; amount_ma
     const lakOk = String(b.ccy || "LAK").toUpperCase() === "LAK";
     const { data: res } = await sb.rpc("cf_attach_slip", { p_order_id: o.id, p_slip_url: url, p_amount: lakOk ? Number(b.amount) : null, p_paid_at: b.txtime_iso || null, p_ref: b.ticket || null, p_bank: "BCEL OnePay", p_ocr: { source: "bcel_oneproof", verified: true, bcel: b, checks: ck, via: "pay_page" } });
     if (!res || res.status !== "ok") {
-      if (res && res.status === "duplicate_slip") { await setHint(o.id, `⚠️ ສະລິບທີ່ລູກຄ້າສົ່ງມາຖືກໃຊ້ແລ້ວກັບອໍເດີ ${res.used_by || ""} — ບໍ່ໄດ້ແນບ`); return { kind: "duplicate" }; }
+      if (res && res.status === "duplicate_slip") {
+        if (res.used_by === o.order_no) { await sb.storage.from(BUCKET).remove([path]); return { kind: "same" }; }
+        await setHint(o.id, `⚠️ ສະລິບທີ່ລູກຄ້າສົ່ງມາຖືກໃຊ້ແລ້ວກັບອໍເດີ ${res.used_by || ""} — ບໍ່ໄດ້ແນບ`); return { kind: "duplicate" };
+      }
       return { kind: "error" };
     }
     const lines = [head, "✅ BCEL ຢືນຢັນແລ້ວ (OneProof)"];
     if (ck.receiver_ok === false) lines.push("⚠️ ບັນຊີຜູ້ຮັບໃນສະລິບບໍ່ຕົງກັບບັນຊີຂອງຮ້ານ!");
     if (ck.time_ok === false) lines.push("⚠️ ເວລາໂອນກ່ອນເວລາ CF — ອາດເປັນສະລິບເກົ່າ.");
     if (!lakOk) lines.push(`⚠️ ສະກຸນເງິນ ${b.ccy} — ກວດຍອດດ້ວຍຕາ.`);
-    else if (!res.amount_match) lines.push(`⚠️ ຍອດໃນສະລິບ ${fmt(b.amount)} ກີບ ບໍ່ກົງກັບຍອດອໍເດີ ${fmt(res.total_kip)} ກີບ`);
+    else if (!res.amount_match) lines.push(`⚠️ ສະລິບໃບນີ້ ${fmt(b.amount)} ກີບ · ລວມທຸກໃບ ${fmt(res.paid_kip)} ກີບ ບໍ່ກົງກັບຍອດອໍເດີ ${fmt(res.total_kip)} ກີບ`);
     await setHint(o.id, lines.join("\n"));
     return { kind: "attached", amount_match: lakOk ? !!res.amount_match : null };
   }
@@ -154,12 +170,15 @@ async function handleSlip(o: any, file: File): Promise<{ kind: string; amount_ma
   const amount = cur === "LAK" && ocr.amount != null ? Number(ocr.amount) : null;
   const { data: res } = await sb.rpc("cf_attach_slip", { p_order_id: o.id, p_slip_url: url, p_amount: amount, p_paid_at: ocr.paid_at || null, p_ref: ocr.reference || null, p_bank: ocr.bank || null, p_ocr: Object.assign({}, ocr, { verified: false, via: "pay_page" }) });
   if (!res || res.status !== "ok") {
-    if (res && res.status === "duplicate_slip") { await setHint(o.id, `⚠️ ສະລິບທີ່ລູກຄ້າສົ່ງມາຖືກໃຊ້ແລ້ວກັບອໍເດີ ${res.used_by || ""} — ບໍ່ໄດ້ແນບ`); return { kind: "duplicate" }; }
+    if (res && res.status === "duplicate_slip") {
+      if (res.used_by === o.order_no) { await sb.storage.from(BUCKET).remove([path]); return { kind: "same" }; }
+      await setHint(o.id, `⚠️ ສະລິບທີ່ລູກຄ້າສົ່ງມາຖືກໃຊ້ແລ້ວກັບອໍເດີ ${res.used_by || ""} — ບໍ່ໄດ້ແນບ`); return { kind: "duplicate" };
+    }
     return { kind: "error" };
   }
   if (cur !== "LAK") lines.push(`⚠️ ສະລິບເປັນສະກຸນ ${cur} — ກວດຍອດດ້ວຍຕາ.`);
   else if (amount == null) lines.push("⚠️ ອ່ານຍອດໃນສະລິບບໍ່ໄດ້ — ກວດດ້ວຍຕາ.");
-  else if (!res.amount_match) lines.push(`⚠️ ຍອດໃນສະລິບ ${fmt(amount)} ກີບ ບໍ່ກົງກັບຍອດອໍເດີ ${fmt(res.total_kip)} ກີບ`);
+  else if (!res.amount_match) lines.push(`⚠️ ສະລິບໃບນີ້ ${fmt(amount)} ກີບ · ລວມທຸກໃບ ${fmt(res.paid_kip)} ກີບ ບໍ່ກົງກັບຍອດອໍເດີ ${fmt(res.total_kip)} ກີບ`);
   else lines.push(`🤖 AI ອ່ານສະລິບ: ຍອດ ${fmt(amount)} ກີບ ກົງກັບອໍເດີ (ຍັງບໍ່ໄດ້ຢືນຢັນກັບທະນາຄານ)`);
   if (ocr.confidence && ocr.confidence !== "high") lines.push("⚠️ AI ອ່ານສະລິບໄດ້ບໍ່ຊັດ — ກວດດ້ວຍຕາ.");
   await setHint(o.id, lines.join("\n"));
@@ -198,8 +217,10 @@ Deno.serve(async (req) => {
         if ((f as File).size > MAX_SLIP) return J({ ok: true, info_saved: true, slip: "too_big", state: o.status });
         try { slip = await handleSlip(o, f as File); } catch (e) { console.error("slip", e); slip = { kind: "error" }; }
       }
-      const { data: o2 } = await sb.from("live_cf_orders").select("status").eq("id", o.id).maybeSingle();
-      return J({ ok: true, info_saved: true, slip: slip.kind, amount_match: slip.amount_match ?? null, state: o2 ? o2.status : o.status });
+      const { data: o2 } = await sb.from("live_cf_orders").select("status, slip_amount_kip, total_kip").eq("id", o.id).maybeSingle();
+      const paid = o2 && o2.slip_amount_kip != null ? Math.round(Number(o2.slip_amount_kip)) : 0;
+      const total = o2 ? Math.round(Number(o2.total_kip) || 0) : 0;
+      return J({ ok: true, info_saved: true, slip: slip.kind, amount_match: slip.amount_match ?? null, paid, remaining: Math.max(total - paid, 0), state: o2 ? o2.status : o.status });
     }
 
     const body = await req.json().catch(() => ({}));

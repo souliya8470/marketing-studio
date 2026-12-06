@@ -135,11 +135,16 @@
 
   function render(){
     var d = data, attached = d.slip && d.slip.attached;
+    var paid = Number(d.paid) || 0, rem = Number(d.remaining) || 0, cnt = (d.slip && d.slip.count) || 0;
+    var full = cnt > 0 && rem <= 0 && (!d.banks || !d.banks.length), over = paid > Math.round(d.total);
     clear();
     if (attached) {
-      var m = d.slip.amount_match === false;
-      app.appendChild(h("div",{class: m ? "warnbox" : "okbox", style:"margin-top:0"},
-        m ? "ຮ້ານໄດ້ຮັບສະລິບແລ້ວ ແຕ່ຍອດໃນສະລິບບໍ່ກົງກັບຍອດອໍເດີ — ພະນັກງານຈະກວດ ແລະ ຕິດຕໍ່ກັບ ຖ້າຕ້ອງການ" : "✅ ຮ້ານໄດ້ຮັບສະລິບແລ້ວ ພະນັກງານກຳລັງກວດ. ທ່ານແກ້ຂໍ້ມູນຈັດສົ່ງຂ້າງລຸ່ມໄດ້ ຖ້າຕ້ອງການ"));
+      var bn;
+      if (over) bn = h("div",{class:"warnbox",style:"margin-top:0",text:"ຮ້ານໄດ້ຮັບສະລິບແລ້ວ ແຕ່ຍອດທີ່ໂອນ (" + fmt(paid) + " ກີບ) ຫຼາຍກວ່າຍອດອໍເດີ — ພະນັກງານຈະກວດ ແລະ ຕິດຕໍ່ກັບ ຖ້າຕ້ອງການ"});
+      else if (full) bn = h("div",{class:"okbox",style:"margin-top:0",text:"✅ ຮ້ານໄດ້ຮັບສະລິບແລ້ວ ໂອນຄົບແລ້ວ ພະນັກງານກຳລັງກວດ. ທ່ານແກ້ຂໍ້ມູນຈັດສົ່ງຂ້າງລຸ່ມໄດ້ ຖ້າຕ້ອງການ"});
+      else if (rem > 0 && paid > 0) bn = h("div",{class:"warnbox",style:"margin-top:0",text:"ຮ້ານໄດ້ຮັບສະລິບແລ້ວ ໂອນແລ້ວ " + fmt(paid) + " ກີບ ຍັງເຫຼືອ " + fmt(rem) + " ກີບ — ສະແກນ QR ຂ້າງລຸ່ມເພື່ອໂອນສ່ວນທີ່ເຫຼືອ"});
+      else bn = h("div",{class:"warnbox",style:"margin-top:0",text:"ຮ້ານໄດ້ຮັບສະລິບແລ້ວ ແຕ່ອ່ານຍອດໃນສະລິບບໍ່ໄດ້ — ພະນັກງານຈະກວດ ແລະ ຕິດຕໍ່ກັບ ຖ້າຕ້ອງການ"});
+      app.appendChild(bn);
     }
 
     // bill
@@ -149,7 +154,11 @@
     });
     if (d.shipping_fee > 0) bill.appendChild(h("div",{class:"row"}, h("div",{class:"n",text:"ຄ່າສົ່ງ"}), h("div",{class:"v",text:fmt(d.shipping_fee) + " ກີບ"})));
     bill.appendChild(h("div",{class:"sep"}));
-    bill.appendChild(h("div",{class:"total"}, h("span",{text:"ຍອດທີ່ຕ້ອງໂອນ"}), h("span",{class:"amt",text:fmt(d.total) + " ກີບ"})));
+    bill.appendChild(h("div",{class:"total"}, h("span",{text: paid > 0 ? "ຍອດອໍເດີ" : "ຍອດທີ່ຕ້ອງໂອນ"}), h("span",{class:"amt",text:fmt(d.total) + " ກີບ"})));
+    if (paid > 0) {
+      bill.appendChild(h("div",{class:"row"}, h("div",{class:"n",text:"ໂອນແລ້ວ"}), h("div",{class:"v",style:"color:var(--ok)",text:fmt(paid) + " ກີບ"})));
+      bill.appendChild(h("div",{class:"row"}, h("div",{class:"n",style:"font-weight:700",text: rem > 0 ? "ຍັງເຫຼືອທີ່ຕ້ອງໂອນ" : "ຍັງເຫຼືອ"}), h("div",{class:"v",style:"font-weight:700",text:fmt(rem) + " ກີບ"})));
+    }
     if (d.hold_until) {
       var hu = new Date(d.hold_until);
       if (hu.getTime() > Date.now()) {
@@ -162,17 +171,19 @@
     app.appendChild(bill);
 
     // step 1: pay
-    var pay = h("section",{class:"card"}, h("h2",{}, h("span",{class:"num",text:"1"}), "ໂອນເງິນ"));
+    var qrAmt = Number(d.qr_amount) || Number(d.total) || 0;
+    var pay = h("section",{class:"card"}, h("h2",{}, h("span",{class:"num",text:"1"}), full ? "ໂອນເງິນ — ຄົບແລ້ວ ✅" : (paid > 0 ? "ໂອນສ່ວນທີ່ເຫຼືອ" : "ໂອນເງິນ")));
+    if (full) pay.appendChild(h("p",{class:"hint",style:"margin-top:0",text:"ທ່ານໂອນຄົບຍອດອໍເດີແລ້ວ ບໍ່ຕ້ອງໂອນເພີ່ມ. ຖ້າ CF ເພີ່ມອີກ ເປີດລິ້ງນີ້ອີກຄັ້ງ ຈະມີ QR ສຳລັບຍອດທີ່ເພີ່ມ."}));
     (d.banks || []).forEach(function(b){
-      pay.appendChild(h("p",{class:"hint",style:"margin-top:0",text:"ສະແກນ QR ດ້ວຍແອັບທະນາຄານ (ໃສ່ຍອດເງິນໃຫ້ແລ້ວ)"}));
+      pay.appendChild(h("p",{class:"hint",style:"margin-top:0",text:"ສະແກນ QR ດ້ວຍແອັບທະນາຄານ (ໃສ່ຍອດ " + fmt(qrAmt) + " ກີບໃຫ້ແລ້ວ)"}));
       pay.appendChild(h("img",{class:"qr",src:b.qr_url,alt:"QR ໂອນເງິນ " + b.bank,width:300,height:300}));
       pay.appendChild(h("div",{class:"bank",text:b.bank}));
       if (b.account_name) pay.appendChild(h("div",{class:"acct",text:b.account_name}));
-      var cp = h("button",{type:"button",text:"ຄັດລອກຍອດເງິນ",onclick:function(){ copyText(String(Math.round(d.total)), cp); }});
+      var cp = h("button",{type:"button",text:"ຄັດລອກຍອດເງິນ",onclick:function(){ copyText(String(Math.round(qrAmt)), cp); }});
       pay.appendChild(h("div",{class:"btns",style:"justify-content:center"}, h("a",{class:"btn",href:b.qr_url,download:"qr-" + d.order_no + ".png",target:"_blank",rel:"noopener",text:"⬇️ ບັນທຶກ QR"}), cp));
     });
-    if (!d.banks || !d.banks.length) pay.appendChild(h("p",{class:"warnbox",text:"ຍັງບໍ່ມີ QR ໃຫ້ — ແຈ້ງຮ້ານໃນແຊັດ ເດີ້"}));
-    pay.appendChild(h("p",{class:"hint",text:"ໃຊ້ມືຖືເຄື່ອງດຽວກັນ? ກົດຄ້າງທີ່ຮູບ QR ເພື່ອບັນທຶກ ແລ້ວເປີດແອັບທະນາຄານ ເລືອກສະແກນຈາກຮູບໃນເຄື່ອງ."}));
+    if (!full && (!d.banks || !d.banks.length)) pay.appendChild(h("p",{class:"warnbox",text:"ຍັງບໍ່ມີ QR ໃຫ້ — ແຈ້ງຮ້ານໃນແຊັດ ເດີ້"}));
+    if (!full) pay.appendChild(h("p",{class:"hint",text:"ໃຊ້ມືຖືເຄື່ອງດຽວກັນ? ກົດຄ້າງທີ່ຮູບ QR ເພື່ອບັນທຶກ ແລ້ວເປີດແອັບທະນາຄານ ເລືອກສະແກນຈາກຮູບໃນເຄື່ອງ."}));
     app.appendChild(pay);
 
     // step 2+3: form
@@ -210,7 +221,7 @@
       pickBtn.textContent = "📷 ປ່ຽນຮູບສະລິບ";
     });
     var slip = h("section",{class:"card"}, h("h2",{}, h("span",{class:"num",text:"3"}), "ສົ່ງສະລິບ"),
-      h("div",{class:"slipbox"}, h("div",{text: attached ? "ຕ້ອງການປ່ຽນສະລິບ? ເລືອກຮູບໃໝ່ໄດ້" : "ແນບຮູບສະລິບໂອນເງິນຫຼັງຈ່າຍແລ້ວ"}), h("div",{class:"btns",style:"justify-content:center"}, pickBtn), fileIn, prev));
+      h("div",{class:"slipbox"}, h("div",{text: full ? "ໂອນເພີ່ມອີກ? ແນບສະລິບໃບໃໝ່ໄດ້ (ໃບເກົ່າຍັງຢູ່)" : (attached ? "ໂອນສ່ວນທີ່ເຫຼືອແລ້ວ? ແນບສະລິບໃບໃໝ່ (ໃບເກົ່າຍັງຢູ່)" : "ແນບຮູບສະລິບໂອນເງິນຫຼັງຈ່າຍແລ້ວ")}), h("div",{class:"btns",style:"justify-content:center"}, pickBtn), fileIn, prev));
     app.appendChild(slip);
 
     var sendBtn = h("button",{type:"button",class:"primary",text:"ສົ່ງຂໍ້ມູນ"});
@@ -255,11 +266,15 @@
 
   function done(r, s){
     clear(); window.scrollTo(0,0);
-    var got = r.slip === "attached";
+    var got = r.slip === "attached" || r.slip === "same";
+    var rPaid = Number(r.paid) || 0, rRem = Number(r.remaining) || 0;
     var card = h("section",{class:"card center"}, h("div",{class:"big",text: got ? "✅" : "📝"}),
       h("h2",{style:"justify-content:center;margin-top:12px",text: got ? "ຮັບຂໍ້ມູນ ແລະ ສະລິບແລ້ວ" : "ບັນທຶກຂໍ້ມູນຈັດສົ່ງແລ້ວ"}),
       h("p",{class:"hint",text: got ? "ພະນັກງານຈະກວດຢືນຢັນ ແລ້ວຈັດສົ່ງ ຂອບໃຈຫຼາຍໆ ເດີ້ 🙏" : "ຍັງບໍ່ໄດ້ສົ່ງສະລິບ — ເມື່ອໂອນແລ້ວ ເປີດລິ້ງນີ້ອີກຄັ້ງເພື່ອສົ່ງສະລິບ ເດີ້"}));
-    if (got && r.amount_match === false) card.appendChild(h("div",{class:"warnbox",text:"ຍອດໃນສະລິບບໍ່ກົງກັບຍອດອໍເດີ — ພະນັກງານຈະກວດ ແລະ ຕິດຕໍ່ກັບ ຖ້າຕ້ອງການ"}));
+    if (r.slip === "same") card.appendChild(h("div",{class:"okbox",style:"margin:12px 0 0",text:"ສະລິບໃບນີ້ຮ້ານໄດ້ຮັບໄວ້ແລ້ວກ່ອນໜ້ານີ້ ບໍ່ນັບຊ້ຳ"}));
+    if (got && rPaid > 0 && rRem > 0) card.appendChild(h("div",{class:"warnbox",text:"ໂອນແລ້ວ " + fmt(rPaid) + " ກີບ ຍັງເຫຼືອ " + fmt(rRem) + " ກີບ — ເປີດລິ້ງນີ້ອີກຄັ້ງ ສະແກນ QR ຍອດທີ່ເຫຼືອ ແລ້ວສົ່ງສະລິບໃບໃໝ່ ເດີ້"}));
+    else if (got && rPaid > 0 && r.amount_match === false) card.appendChild(h("div",{class:"warnbox",text:"ຍອດທີ່ໂອນ (" + fmt(rPaid) + " ກີບ) ບໍ່ກົງກັບຍອດອໍເດີ — ພະນັກງານຈະກວດ ແລະ ຕິດຕໍ່ກັບ ຖ້າຕ້ອງການ"}));
+    else if (got && r.amount_match === null) card.appendChild(h("div",{class:"warnbox",text:"ອ່ານຍອດໃນສະລິບບໍ່ໄດ້ — ພະນັກງານຈະກວດ ແລະ ຕິດຕໍ່ກັບ ຖ້າຕ້ອງການ"}));
     app.appendChild(card);
     var sum = h("dl",{class:"sum"});
     [["ອໍເດີ", data.order_no],["ຊື່ຜູ້ຮັບ", s.name],["ເບີໂທ", s.phone],["ທີ່ຢູ່", s.addr + ", " + s.dist + ", " + s.prov],["ຂົນສົ່ງ", s.courier]].forEach(function(p){ sum.appendChild(h("dt",{text:p[0]})); sum.appendChild(h("dd",{text:p[1]})); });
