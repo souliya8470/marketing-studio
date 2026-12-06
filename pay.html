@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="lo">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light">
+<title>ຈ່າຍເງິນ · ຮ້ານຕຸກຕາ ສີໄຄ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Lao:wght@400;600;700&display=swap" rel="stylesheet">
+<!--
+  pay.html — PUBLIC pay page for Live CF customers (opened from a per-order link: pay.html?t=<pay_token>).
+  No Supabase key in this file: everything goes through the edge function cf-pay (verify_jwt=false, token = live_cf_orders.pay_token).
+  Standalone file (not part of the index.html SPA, no APP_VERSION).
+-->
+<style>
+  :root{
+    --bg:#faf6f2; --card:#ffffff; --ink:#2a2220; --muted:#7a6d68; --line:#eadfd8;
+    --brand:#c2410c; --brand-ink:#ffffff; --brand-soft:#fff1e8;
+    --ok:#15803d; --ok-soft:#e8f6ec; --warn:#b45309; --warn-soft:#fff6e0; --bad:#b91c1c; --bad-soft:#fdecec;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans Lao","Phetsarath OT","Saysettha OT",system-ui,-apple-system,"Segoe UI",sans-serif}
+  .wrap{max-width:520px;margin:0 auto;padding:16px 16px calc(40px + env(safe-area-inset-bottom))}
+  header{padding:8px 2px 14px}
+  .shop{font-size:14px;color:var(--muted);margin:0}
+  h1{font-size:22px;line-height:1.3;margin:2px 0 0;font-weight:700}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 14px}
+  .card h2{font-size:17px;margin:0 0 10px;font-weight:700;display:flex;gap:8px;align-items:center}
+  .num{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--brand);color:var(--brand-ink);font-size:14px;font-weight:700;flex:none}
+  .row{display:flex;justify-content:space-between;gap:12px;padding:6px 0}
+  .row .n{flex:1;min-width:0;word-break:break-word}
+  .row .v{white-space:nowrap;font-variant-numeric:tabular-nums}
+  .sep{border-top:1px dashed var(--line);margin:8px 0}
+  .total{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+  .total .amt{font-size:28px;font-weight:700;color:var(--brand);font-variant-numeric:tabular-nums}
+  .hold{margin-top:8px;font-size:14px;color:var(--warn);background:var(--warn-soft);border-radius:10px;padding:8px 10px}
+  .qr{display:block;width:100%;max-width:300px;margin:6px auto 4px;border:1px solid var(--line);border-radius:12px;background:#fff}
+  .bank{text-align:center;font-weight:600}
+  .acct{text-align:center;color:var(--muted);font-size:14px;margin-bottom:8px;word-break:break-word}
+  .hint{font-size:14px;color:var(--muted);margin:8px 0 0}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  button,.btn{font:inherit;cursor:pointer;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:10px 14px;min-height:44px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  button.primary{background:var(--brand);color:var(--brand-ink);border-color:var(--brand);font-weight:700;width:100%;font-size:17px;min-height:52px}
+  button[disabled]{opacity:.6;cursor:default}
+  label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+  input[type=text],input[type=tel],select{width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);min-height:48px}
+  input:focus,select:focus,button:focus-visible,.btn:focus-visible{outline:3px solid #f6b99a;outline-offset:1px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{position:relative}
+  .chip input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+  .chip span{display:block;padding:10px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;min-height:44px}
+  .chip input:checked + span{background:var(--brand-soft);border-color:var(--brand);color:var(--brand);font-weight:700}
+  .chip input:focus-visible + span{outline:3px solid #f6b99a}
+  .slipbox{border:2px dashed var(--line);border-radius:14px;padding:14px;text-align:center;background:#fffdfb}
+  .slipbox img{max-width:100%;max-height:260px;border-radius:10px;margin-top:10px}
+  .err{color:var(--bad);background:var(--bad-soft);border-radius:10px;padding:10px 12px;margin:12px 0 0;font-size:15px}
+  .okbox{color:var(--ok);background:var(--ok-soft);border-radius:10px;padding:10px 12px;margin:0 0 14px;font-size:15px}
+  .warnbox{color:var(--warn);background:var(--warn-soft);border-radius:10px;padding:10px 12px;margin:12px 0 0;font-size:15px}
+  .center{text-align:center;padding:28px 8px}
+  .big{font-size:42px;line-height:1}
+  .sum dt{font-size:13px;color:var(--muted);margin-top:8px}
+  .sum dd{margin:0;word-break:break-word}
+  .foot{text-align:center;font-size:13px;color:var(--muted);margin-top:18px}
+  .spin{display:inline-block;width:18px;height:18px;border:3px solid #fff7;border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.spin{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="shop">ຮ້ານຕຸກຕາ ສີໄຄ</p>
+    <h1 id="title">ຈ່າຍເງິນ ແລະ ຢືນຢັນທີ່ຢູ່</h1>
+  </header>
+  <main id="app" aria-live="polite"><div class="center">ກຳລັງໂຫຼດ...</div></main>
+  <p class="foot">ມີບັນຫາ ຖາມຮ້ານໄດ້ໃນແຊັດ Facebook ເດີ້ 🙏</p>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var FN = "https://swrijpkkufarddsyqhrh.supabase.co/functions/v1/cf-pay";
+  var PROVINCES = ["ນະຄອນຫຼວງວຽງຈັນ","ວຽງຈັນ","ຫຼວງພະບາງ","ສະຫວັນນະເຂດ","ຈຳປາສັກ","ຄຳມ່ວນ","ບໍລິຄຳໄຊ","ໄຊຍະບູລີ","ບໍ່ແກ້ວ","ຫຼວງນໍ້າທາ","ອຸດົມໄຊ","ຜົ້ງສາລີ","ຫົວພັນ","ຊຽງຂວາງ","ໄຊສົມບູນ","ສາລະວັນ","ອັດຕະປື","ເຊກອງ"];
+  var app = document.getElementById("app");
+  var token = (new URLSearchParams(location.search).get("t") || "").trim();
+  var data = null, slipFile = null, slipUrl = null;
+
+  function h(tag, attrs){
+    var el = document.createElement(tag);
+    if (attrs) for (var k in attrs){
+      if (k === "class") el.className = attrs[k];
+      else if (k === "text") el.textContent = attrs[k];
+      else if (k.slice(0,2) === "on") el.addEventListener(k.slice(2), attrs[k]);
+      else if (attrs[k] !== false && attrs[k] != null) el.setAttribute(k, attrs[k] === true ? "" : attrs[k]);
+    }
+    for (var i = 2; i < arguments.length; i++){
+      var c = arguments[i]; if (c == null || c === false) continue;
+      el.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+    }
+    return el;
+  }
+  function fmt(n){ return Math.round(Number(n)||0).toLocaleString("en-US"); }
+  function clear(){ while (app.firstChild) app.removeChild(app.firstChild); }
+  function post(body, isForm){
+    return fetch(FN, { method:"POST", headers: isForm ? undefined : {"Content-Type":"application/json"}, body: isForm ? body : JSON.stringify(body) })
+      .then(function(r){ return r.json().catch(function(){ return {ok:false,error:"bad_response"}; }); });
+  }
+  function message(icon, title, text){
+    clear();
+    app.appendChild(h("div",{class:"card center"}, h("div",{class:"big",text:icon}), h("h2",{style:"justify-content:center;margin-top:12px",text:title}), text ? h("p",{class:"hint",text:text}) : null));
+  }
+
+  function load(){
+    if (!token) return message("🔍","ບໍ່ພົບລິ້ງນີ້","ກະລຸນາເປີດລິ້ງທີ່ຮ້ານສົ່ງໃຫ້ໃນແຊັດອີກຄັ້ງ");
+    post({action:"get", token:token}).then(function(d){
+      if (!d || d.ok === false) return message("⚠️","ໂຫຼດຂໍ້ມູນບໍ່ໄດ້","ກະລຸນາລອງໃໝ່ອີກຄັ້ງ ຫຼື ແຈ້ງຮ້ານໃນແຊັດ");
+      data = d;
+      if (d.state === "not_found") return message("🔍","ບໍ່ພົບລິ້ງນີ້","ກະລຸນາເປີດລິ້ງທີ່ຮ້ານສົ່ງໃຫ້ໃນແຊັດອີກຄັ້ງ");
+      if (d.state === "done") return message("📦","ຮ້ານກຳລັງຈັດສົ່ງອໍເດີ " + d.order_no,"ຂໍ້ມູນຄົບແລ້ວ ຂອບໃຈທີ່ອຸດໜູນ ເດີ້ 🙏");
+      if (d.state === "closed") {
+        var why = d.reason === "expired" ? "ໝົດເວລາຈອງສິນຄ້າແລ້ວ" : d.reason === "cancelled" ? "ອໍເດີນີ້ຖືກຍົກເລີກແລ້ວ" : "ອໍເດີນີ້ປິດແລ້ວ";
+        return message("⏰", why, "ຖ້າຍັງຢາກໄດ້ ແຈ້ງຮ້ານໃນແຊັດ ເພື່ອເປີດອໍເດີໃຫ້ໃໝ່ ເດີ້");
+      }
+      render();
+    }).catch(function(){ message("⚠️","ໂຫຼດຂໍ້ມູນບໍ່ໄດ້","ກວດອິນເຕີເນັດ ແລ້ວລອງໃໝ່ອີກຄັ້ງ"); });
+  }
+
+  function copyText(txt, btn){
+    function done(){ var o = btn.textContent; btn.textContent = "ຄັດລອກແລ້ວ ✓"; setTimeout(function(){ btn.textContent = o; }, 1800); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function(){});
+    else { var t = h("textarea",{style:"position:fixed;opacity:0"}); t.value = txt; document.body.appendChild(t); t.select(); try{ document.execCommand("copy"); done(); }catch(e){} document.body.removeChild(t); }
+  }
+
+  function render(){
+    var d = data, attached = d.slip && d.slip.attached;
+    clear();
+    if (attached) {
+      var m = d.slip.amount_match === false;
+      app.appendChild(h("div",{class: m ? "warnbox" : "okbox", style:"margin-top:0"},
+        m ? "ຮ້ານໄດ້ຮັບສະລິບແລ້ວ ແຕ່ຍອດໃນສະລິບບໍ່ກົງກັບຍອດອໍເດີ — ພະນັກງານຈະກວດ ແລະ ຕິດຕໍ່ກັບ ຖ້າຕ້ອງການ" : "✅ ຮ້ານໄດ້ຮັບສະລິບແລ້ວ ພະນັກງານກຳລັງກວດ. ທ່ານແກ້ຂໍ້ມູນຈັດສົ່ງຂ້າງລຸ່ມໄດ້ ຖ້າຕ້ອງການ"));
+    }
+
+    // bill
+    var bill = h("section",{class:"card"}, h("h2",{text:"ອໍເດີ " + d.order_no}));
+    d.items.forEach(function(i){
+      bill.appendChild(h("div",{class:"row"}, h("div",{class:"n",text:i.name + " × " + fmt(i.qty)}), h("div",{class:"v",text:fmt(i.line_total) + " ກີບ"})));
+    });
+    if (d.shipping_fee > 0) bill.appendChild(h("div",{class:"row"}, h("div",{class:"n",text:"ຄ່າສົ່ງ"}), h("div",{class:"v",text:fmt(d.shipping_fee) + " ກີບ"})));
+    bill.appendChild(h("div",{class:"sep"}));
+    bill.appendChild(h("div",{class:"total"}, h("span",{text:"ຍອດທີ່ຕ້ອງໂອນ"}), h("span",{class:"amt",text:fmt(d.total) + " ກີບ"})));
+    if (d.hold_until) {
+      var hu = new Date(d.hold_until);
+      if (hu.getTime() > Date.now()) {
+        var hh = ("0"+hu.getHours()).slice(-2) + ":" + ("0"+hu.getMinutes()).slice(-2);
+        var sameDay = hu.toDateString() === new Date().toDateString();
+        var dd = sameDay ? "" : (" ຂອງວັນທີ " + hu.getDate() + "/" + (hu.getMonth()+1));
+        bill.appendChild(h("div",{class:"hold",text:"⏰ ຮ້ານຈອງສິນຄ້າໃຫ້ເຖິງເວລາ " + hh + dd}));
+      }
+    }
+    app.appendChild(bill);
+
+    // step 1: pay
+    var pay = h("section",{class:"card"}, h("h2",{}, h("span",{class:"num",text:"1"}), "ໂອນເງິນ"));
+    (d.banks || []).forEach(function(b){
+      pay.appendChild(h("p",{class:"hint",style:"margin-top:0",text:"ສະແກນ QR ດ້ວຍແອັບທະນາຄານ (ໃສ່ຍອດເງິນໃຫ້ແລ້ວ)"}));
+      pay.appendChild(h("img",{class:"qr",src:b.qr_url,alt:"QR ໂອນເງິນ " + b.bank,width:300,height:300}));
+      pay.appendChild(h("div",{class:"bank",text:b.bank}));
+      if (b.account_name) pay.appendChild(h("div",{class:"acct",text:b.account_name}));
+      var cp = h("button",{type:"button",text:"ຄັດລອກຍອດເງິນ",onclick:function(){ copyText(String(Math.round(d.total)), cp); }});
+      pay.appendChild(h("div",{class:"btns",style:"justify-content:center"}, h("a",{class:"btn",href:b.qr_url,download:"qr-" + d.order_no + ".png",target:"_blank",rel:"noopener",text:"⬇️ ບັນທຶກ QR"}), cp));
+    });
+    if (!d.banks || !d.banks.length) pay.appendChild(h("p",{class:"warnbox",text:"ຍັງບໍ່ມີ QR ໃຫ້ — ແຈ້ງຮ້ານໃນແຊັດ ເດີ້"}));
+    pay.appendChild(h("p",{class:"hint",text:"ໃຊ້ມືຖືເຄື່ອງດຽວກັນ? ກົດຄ້າງທີ່ຮູບ QR ເພື່ອບັນທຶກ ແລ້ວເປີດແອັບທະນາຄານ ເລືອກສະແກນຈາກຮູບໃນເຄື່ອງ."}));
+    app.appendChild(pay);
+
+    // step 2+3: form
+    var c = d.customer || {};
+    var fName = h("input",{type:"text",id:"f-name",autocomplete:"name",maxlength:"80",value:c.name || ""});
+    var fPhone = h("input",{type:"tel",id:"f-phone",autocomplete:"tel",inputmode:"tel",maxlength:"20",placeholder:"020 xxxx xxxx",value:c.phone || ""});
+    var fProv = h("select",{id:"f-prov",autocomplete:"off"}, h("option",{value:"",text:"— ເລືອກແຂວງ —"}));
+    var list = PROVINCES.slice(); if (c.province && list.indexOf(c.province) < 0) list.unshift(c.province);
+    list.forEach(function(p){ fProv.appendChild(h("option",{value:p,text:p,selected: p === c.province})); });
+    var fDist = h("input",{type:"text",id:"f-dist",maxlength:"80",value:c.district || ""});
+    var fAddr = h("input",{type:"text",id:"f-addr",maxlength:"200",placeholder:"ບ້ານ... ຫຼື ສາຂາຂົນສົ່ງທີ່ຢາກໄປຮັບ",value:c.address_detail || ""});
+    var chips = h("div",{class:"chips",role:"radiogroup","aria-label":"ຂົນສົ່ງທີ່ຕ້ອງການ"});
+    (d.couriers || []).forEach(function(cr){
+      chips.appendChild(h("label",{class:"chip",style:"margin:0;font-weight:400"}, h("input",{type:"radio",name:"courier",value:cr.id,checked: cr.id === c.courier_id}), h("span",{text:cr.name})));
+    });
+    var errBox = h("div",{class:"err",hidden:true,role:"alert"});
+    var form = h("section",{class:"card"}, h("h2",{}, h("span",{class:"num",text:"2"}), "ຂໍ້ມູນຈັດສົ່ງ"),
+      h("label",{for:"f-name",text:"ຊື່ຜູ້ຮັບ"}), fName,
+      h("label",{for:"f-phone",text:"ເບີໂທ"}), fPhone,
+      h("label",{for:"f-prov",text:"ແຂວງ"}), fProv,
+      h("label",{for:"f-dist",text:"ເມືອງ"}), fDist,
+      h("label",{for:"f-addr",text:"ບ້ານ / ສາຂາຂົນສົ່ງປາຍທາງ"}), fAddr,
+      h("label",{text:"ຂົນສົ່ງທີ່ຕ້ອງການ"}), chips);
+    app.appendChild(form);
+
+    var fileIn = h("input",{type:"file",accept:"image/*",id:"f-slip",hidden:true});
+    var prev = h("div",{});
+    var pickBtn = h("button",{type:"button",text:"📷 ເລືອກຮູບສະລິບ",onclick:function(){ fileIn.click(); }});
+    fileIn.addEventListener("change", function(){
+      var f = fileIn.files && fileIn.files[0]; slipFile = null; if (slipUrl){ URL.revokeObjectURL(slipUrl); slipUrl = null; }
+      while (prev.firstChild) prev.removeChild(prev.firstChild);
+      if (!f) return;
+      slipFile = f; slipUrl = URL.createObjectURL(f);
+      prev.appendChild(h("img",{src:slipUrl,alt:"ຮູບສະລິບທີ່ເລືອກ"}));
+      pickBtn.textContent = "📷 ປ່ຽນຮູບສະລິບ";
+    });
+    var slip = h("section",{class:"card"}, h("h2",{}, h("span",{class:"num",text:"3"}), "ສົ່ງສະລິບ"),
+      h("div",{class:"slipbox"}, h("div",{text: attached ? "ຕ້ອງການປ່ຽນສະລິບ? ເລືອກຮູບໃໝ່ໄດ້" : "ແນບຮູບສະລິບໂອນເງິນຫຼັງຈ່າຍແລ້ວ"}), h("div",{class:"btns",style:"justify-content:center"}, pickBtn), fileIn, prev));
+    app.appendChild(slip);
+
+    var sendBtn = h("button",{type:"button",class:"primary",text:"ສົ່ງຂໍ້ມູນ"});
+    app.appendChild(sendBtn);
+    app.appendChild(errBox);
+
+    function fail(msg){ errBox.textContent = msg; errBox.hidden = false; errBox.scrollIntoView({block:"center",behavior:"smooth"}); }
+    sendBtn.addEventListener("click", function(){
+      errBox.hidden = true;
+      var name = fName.value.trim(), phone = fPhone.value.trim(), prov = fProv.value, dist = fDist.value.trim(), addr = fAddr.value.trim();
+      var cr = document.querySelector('input[name="courier"]:checked');
+      if (name.length < 2) { fName.focus(); return fail("ກະລຸນາໃສ່ຊື່ຜູ້ຮັບ"); }
+      if (phone.replace(/\D/g,"").length < 8) { fPhone.focus(); return fail("ກະລຸນາໃສ່ເບີໂທໃຫ້ຖືກຕ້ອງ"); }
+      if (!prov) { fProv.focus(); return fail("ກະລຸນາເລືອກແຂວງ"); }
+      if (!dist) { fDist.focus(); return fail("ກະລຸນາໃສ່ເມືອງ"); }
+      if (!addr) { fAddr.focus(); return fail("ກະລຸນາໃສ່ບ້ານ ຫຼື ສາຂາຂົນສົ່ງປາຍທາງ"); }
+      if (!cr) return fail("ກະລຸນາເລືອກຂົນສົ່ງທີ່ຕ້ອງການ");
+      sendBtn.disabled = true; sendBtn.textContent = "";
+      sendBtn.appendChild(h("span",{class:"spin","aria-hidden":"true"})); sendBtn.appendChild(document.createTextNode(" ກຳລັງສົ່ງ... (ກວດສະລິບອາດໃຊ້ 10–20 ວິນາທີ)"));
+      var go = slipFile ? compress(slipFile) : Promise.resolve(null);
+      go.then(function(file){
+        var fd = new FormData();
+        fd.append("action","submit"); fd.append("token",token);
+        fd.append("name",name); fd.append("phone",phone); fd.append("province",prov); fd.append("district",dist); fd.append("address_detail",addr); fd.append("courier_id",cr.value);
+        if (file) fd.append("slip", file, file.name || "slip.jpg");
+        return post(fd, true);
+      }).then(function(r){
+        sendBtn.disabled = false; sendBtn.textContent = "ສົ່ງຂໍ້ມູນ";
+        if (!r || r.ok === false) {
+          if (r && r.error === "closed") return load();
+          var m = { bad_name:"ກະລຸນາໃສ່ຊື່ຜູ້ຮັບ", bad_phone:"ກະລຸນາໃສ່ເບີໂທໃຫ້ຖືກຕ້ອງ", bad_address:"ກະລຸນາໃສ່ທີ່ຢູ່ໃຫ້ຄົບ", bad_courier:"ກະລຸນາເລືອກຂົນສົ່ງ" };
+          return fail((r && m[r.error]) || "ສົ່ງບໍ່ສຳເລັດ ກະລຸນາລອງໃໝ່ອີກຄັ້ງ");
+        }
+        if (r.slip === "duplicate") return fail("ສະລິບນີ້ເຄີຍໃຊ້ກັບອໍເດີອື່ນແລ້ວ — ຂໍ້ມູນຈັດສົ່ງຖືກບັນທຶກແລ້ວ ແຕ່ຍັງບໍ່ໄດ້ຮັບສະລິບ. ກະລຸນາແຈ້ງຮ້ານໃນແຊັດ");
+        if (r.slip === "not_slip") return fail("ຮູບທີ່ເລືອກບໍ່ແມ່ນສະລິບໂອນເງິນ — ຂໍ້ມູນຈັດສົ່ງຖືກບັນທຶກແລ້ວ ກະລຸນາເລືອກຮູບສະລິບໃໝ່ ແລ້ວກົດສົ່ງອີກຄັ້ງ");
+        if (r.slip === "too_big") return fail("ຮູບສະລິບໃຫຍ່ເກີນໄປ — ຂໍ້ມູນຈັດສົ່ງຖືກບັນທຶກແລ້ວ ກະລຸນາເລືອກຮູບໃໝ່ (ບໍ່ເກີນ 6 MB)");
+        if (r.slip === "error") return fail("ອ່ານສະລິບບໍ່ໄດ້ ຂໍ້ມູນຈັດສົ່ງຖືກບັນທຶກແລ້ວ — ກະລຸນາລອງສົ່ງສະລິບອີກຄັ້ງ ຫຼື ສົ່ງໃນແຊັດ");
+        done(r, {name:name, phone:phone, prov:prov, dist:dist, addr:addr, courier:cr.parentNode.textContent});
+      }).catch(function(){ sendBtn.disabled = false; sendBtn.textContent = "ສົ່ງຂໍ້ມູນ"; fail("ສົ່ງບໍ່ສຳເລັດ ກວດອິນເຕີເນັດ ແລ້ວລອງໃໝ່ອີກຄັ້ງ"); });
+    });
+  }
+
+  function done(r, s){
+    clear(); window.scrollTo(0,0);
+    var got = r.slip === "attached";
+    var card = h("section",{class:"card center"}, h("div",{class:"big",text: got ? "✅" : "📝"}),
+      h("h2",{style:"justify-content:center;margin-top:12px",text: got ? "ຮັບຂໍ້ມູນ ແລະ ສະລິບແລ້ວ" : "ບັນທຶກຂໍ້ມູນຈັດສົ່ງແລ້ວ"}),
+      h("p",{class:"hint",text: got ? "ພະນັກງານຈະກວດຢືນຢັນ ແລ້ວຈັດສົ່ງ ຂອບໃຈຫຼາຍໆ ເດີ້ 🙏" : "ຍັງບໍ່ໄດ້ສົ່ງສະລິບ — ເມື່ອໂອນແລ້ວ ເປີດລິ້ງນີ້ອີກຄັ້ງເພື່ອສົ່ງສະລິບ ເດີ້"}));
+    if (got && r.amount_match === false) card.appendChild(h("div",{class:"warnbox",text:"ຍອດໃນສະລິບບໍ່ກົງກັບຍອດອໍເດີ — ພະນັກງານຈະກວດ ແລະ ຕິດຕໍ່ກັບ ຖ້າຕ້ອງການ"}));
+    app.appendChild(card);
+    var sum = h("dl",{class:"sum"});
+    [["ອໍເດີ", data.order_no],["ຊື່ຜູ້ຮັບ", s.name],["ເບີໂທ", s.phone],["ທີ່ຢູ່", s.addr + ", " + s.dist + ", " + s.prov],["ຂົນສົ່ງ", s.courier]].forEach(function(p){ sum.appendChild(h("dt",{text:p[0]})); sum.appendChild(h("dd",{text:p[1]})); });
+    app.appendChild(h("section",{class:"card"}, sum, h("p",{class:"hint",text:"ຂໍ້ມູນບໍ່ຖືກ? ເປີດລິ້ງນີ້ອີກຄັ້ງເພື່ອແກ້ໄຂ ຫຼື ແຈ້ງຮ້ານໃນແຊັດ"})));
+  }
+
+  // keep the QR readable: only shrink big photos (phone screenshots are usually small already)
+  function compress(file){
+    return new Promise(function(res){
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 1200 * 1024) return res(file);
+      var img = new Image(), u = URL.createObjectURL(file);
+      img.onload = function(){
+        var max = 1800, w = img.naturalWidth, hgt = img.naturalHeight, k = Math.min(1, max / Math.max(w, hgt));
+        w = Math.round(w * k); hgt = Math.round(hgt * k);
+        var cv = document.createElement("canvas"); cv.width = w; cv.height = hgt;
+        cv.getContext("2d").drawImage(img, 0, 0, w, hgt); URL.revokeObjectURL(u);
+        cv.toBlob(function(b){ res(b ? new File([b], "slip.jpg", {type:"image/jpeg"}) : file); }, "image/jpeg", 0.9);
+      };
+      img.onerror = function(){ URL.revokeObjectURL(u); res(file); };
+      img.src = u;
+    });
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>
