@@ -1012,7 +1012,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.32"; // v9.32 FIX (Tar 2026-12-06, "ໜ້າອໍເດີອອນລາຍບໍ່ເຫັນລາຍການສິນຄ້າ ເຫັນແຕ່ຍອດເງິນ"): online_order_items reached 1009 rows and loadOnlineOrdersData (run each time the 🛒 ອໍເດີອອນລາຍ page opens / reloads) read it with a plain select("*"), which the API caps at 1000 rows in unspecified order, so items of the newest orders were cut off. It now pages through ALL rows with fetchAllRows (same as the first app load) for both online_orders and online_order_items, and shows a warning toast if any load fails. Data unchanged (all items were in the DB).
+const APP_VERSION = "9.33"; // v9.33 NEW (Tar 2026-12-06, "ລູກຄ້າໂອນຫຼາຍສະລິບຕໍ່ອໍເດີ ຕ້ອງບວກຍອດ ແລະ ບອກວ່າເຫຼືອເທົ່າໃດ"): an order can now hold SEVERAL slips (new table live_cf_payments; live_cf_orders.slip_* stay as the summary: slip_amount_kip = SUM of the counted slips, slip_url/ref = latest, slip_ocr.verified = all verified). In the order cards (tab 🧾 ອໍເດີ / ສະລິບ) every counted slip shows as its own thumbnail with its amount, BCEL ✅ / OCR flag and a 🗑 button (RPC cf_void_payment: a wrong slip is voided, the sum is recomputed, an order left without slips goes back to open); the summary line reads "ໂອນແລ້ວ X · ຍອດບິນ Y · ເຫຼືອ Z"; the upload button now ADDS a slip (before it replaced the single slip); new button 🔗 copies the customer pay link (https://marketing.touktashop.online/pay?t=<pay_token>). The customer link page (pay.html + edge cf-pay v2) shows paid / remaining and a QR only for the remaining amount. Orders are loaded with their payments embedded (live_cf_payments FK order_id).
+// (previous text of this slot, kept) const APP_VERSION = "9.32"; // v9.32 FIX (Tar 2026-12-06, "ໜ້າອໍເດີອອນລາຍບໍ່ເຫັນລາຍການສິນຄ້າ ເຫັນແຕ່ຍອດເງິນ"): online_order_items reached 1009 rows and loadOnlineOrdersData (run each time the 🛒 ອໍເດີອອນລາຍ page opens / reloads) read it with a plain select("*"), which the API caps at 1000 rows in unspecified order, so items of the newest orders were cut off. It now pages through ALL rows with fetchAllRows (same as the first app load) for both online_orders and online_order_items, and shows a warning toast if any load fails. Data unchanged (all items were in the DB).
 // (previous text of this slot, kept) const APP_VERSION = "9.31"; // v9.31 NEW (Tar 2026-12-05, "ໃບບິນທີ່ມາຈາກ Live CF ຂຶ້ນວ່າ online_store ຢາກໃຫ້ຂຽນ CF/ໄລຟ໌ສົດ ເພື່ອກອງຕາມແຫຼ່ງທີ່ມາ"): labels created from a Live CF hand-off (online order whose notes start with "Live CF") now get shipping_labels.source = "live_cf" instead of "online_store". Shown as "🔴 ໄລຟ໌ສົດ (CF)" in the ສ້າງໂດຍ column; the online-store source now also has a readable name "🛒 ອອນລາຍ (ໜ້າຂາຍ)" (before the raw text online_store showed). Both source filters (ພິມໃບບິນ history list and the print-status list) got the two new options. live_cf behaves exactly like online_store everywhere else (no extra " x qty" after the item lines, courier-bill bucket "online", badge). Existing label L00568 was switched by SQL.\n// (previous text of this slot, kept) const APP_VERSION = "9.30"; // v9.30 NEW (Tar 2026-12-04, during the real Live, "ລູກຄ້າ CF 3 ແຕ່ປ່ຽນໃຈເອົາ 1 ຫຼື 2 — ຢາກແກ້ຈຳນວນໄດ້ ບໍ່ແມ່ນລຶບຢ່າງດຽວ ແລ້ວສົ່ງສະຫຼຸບບິນ+QR ຕາມຍອດໃໝ່"): in the order cards (tab 🧾 ອໍເດີ / ສະລິບ) every RESERVED line now has a ✏️ button next to ✖ that opens a popup to set the new quantity (1-99, shows the new bill total). Server: new RPC cf_set_item_qty (security definer; checks stock via cf_reserved_qty and the promo max_qty when increasing, recalculates the order total). After saving, the new bill + QR is sent again: for open orders the auto-sender does it when it is on (amount differs), otherwise (and for slip_attached orders, which the auto-sender skips) the app calls the same send as the 📨 button. If the customer already paid more, the money difference is handled by staff.\n// (previous text of this slot, kept) const APP_VERSION = "9.29"; // v9.29 NEW (Tar 2026-12-04, during the real Live, "ຢາກໃຫ້ມີຮູບໂສຢູ່ຂ້າງຊື່ສິນຄ້າ ເພື່ອແກ້ໄດ້ໂດຍດ່ວນ ສ່ວນຕົ້ນທຶນໃຫ້ດຶງຕາມ POS"): every Live product row (monitor list and setup list) has a ✏️ button that opens a quick-edit popup: product name (also changes the POS name), Live price (price_override of that row, same as the 💲 popup; a price equal to the POS/Excel price clears the override) and POS stock. Stock goes through the new RPC cf_live_edit_product -> POS own adjust_product_stock_logged (new ADJ lot at the product current POS cost, or FIFO consume), so lots and stock_qty stay consistent; the POS cost (avg_cost / cost_baht) is shown read-only and never edited here. The promo-edit button of 🔥 rows moved from ✏️ to 🔥. 💲 popup code is kept (hook still works).
 // (previous text of this slot, kept) const APP_VERSION = "9.28"; // v9.28 NEW (Tar 2026-12-04, during the real Live, "ອຢາກໃຫ້ເພີ່ມລະຫັດ CF ເຂົ້າໄປນຳ ເພາະຕົວນີ້ບໍ່ຮູ້ວ່າລະຫັດເປັນຕົວໃດ"): in the order cards (tab 🧾 ອໍເດີ / ສະລິບ) every product line now starts with its Live code in bold (e.g. "A915 ເຈວດາກອນບັດຫລອດແດງ") so staff know which code the customer CF-ed. The code comes from the line's live_session_products row (live_cf_items.session_product_id, else the first row of the same product in this Live; empty if the row was removed). Display only, no SQL/edge change.
 // (previous text of this slot, kept) const APP_VERSION = "9.27"; // v9.27 NEW (Tar 2026-12-04, during the real Live, "ຖ້າຢາກແກ້ໄຂລາຄາສິນຄ້າຕົວນີ້ຈາກ 47,000 ເປັນ 39,000 ຕ້ອງເຮັດຈັ່ງໃດ"): new 💲 button on every product row of the Live CF monitor table and on the setup list opens a small box "ແກ້ລາຄາ": type the new price in kip and save. It sets live_session_products.price_override for THAT row only (same field the promo code uses), so the code stays (A847), stock is unchanged and the POS / Excel price is not touched. Orders already placed keep their old price; the next CF gets the new price (cf_create_item reads price_override). A "↩️ ກັບລາຄາເດີມ" button clears the override. Note: a row with a price override is shown with 🔥 like a promo row (that is the existing promo display); its ✏️ box also offers the delete of the row, the 💲 box does not.
@@ -1705,7 +1706,8 @@ const APP_VERSION = "9.32"; // v9.32 FIX (Tar 2026-12-06, "ໜ້າອໍເດ
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.31"; // (v9.31 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.32"; // (v9.32 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.31"; // (v9.31 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.30"; // (v9.30 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.29"; // (v9.29 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.28"; // (v9.28 text kept in the history comment lines of APP_VERSION above)
@@ -1856,7 +1858,8 @@ const APP_VERSION_PREV = "9.31"; // (v9.31 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.30"; // (v9.30 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.31"; // (v9.31 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.30"; // (v9.30 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.29"; // (v9.29 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.28"; // (v9.28 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.27"; // (v9.27 text kept in the history comment lines above)
@@ -13527,7 +13530,7 @@ async function loadLiveCfSessionData(silent){
   if(!s){ L.orders=[]; L.items=[]; L.comments=[]; L.feed=[]; L.lsp=[]; L.currentProduct=null; if(!silent) render(); return; }
   try{
     const [oRes, iRes, cRes, lRes, fRes, aRes] = await Promise.all([
-      sb.from("live_cf_orders").select("*").eq("session_id", s.id).order("created_at",{ascending:true}),
+      sb.from("live_cf_orders").select("*, payments:live_cf_payments(id,slip_url,amount_kip,paid_at,ref,bank,verified,via,created_at,voided_at)").eq("session_id", s.id).order("created_at",{ascending:true}),
       sb.from("live_cf_items").select("*").eq("session_id", s.id).order("created_at",{ascending:true}),
       sb.from("live_comments").select("*").eq("session_id", s.id).eq("parse_status","cf_no_product").is("cf_item_id", null).order("received_at",{ascending:false}).limit(100),
       sb.rpc("cf_session_products", {p_session_id: s.id}),
@@ -13630,7 +13633,7 @@ function lcfSig(){
   const L = lcf();
   try{
     return JSON.stringify([
-      (L.orders||[]).map(o=>[o.id,o.status,o.updated_at,o.total_kip,o.payment_msg_status,o.payment_msg_sent_at,o.slip_url,o.slip_hint,o.chat_text,o.phone,o.province,o.district,o.address_detail,o.courier_id,o.customer_name]),
+      (L.orders||[]).map(o=>[o.id,o.status,o.updated_at,o.total_kip,o.payment_msg_status,o.payment_msg_sent_at,o.slip_url,o.slip_hint,o.chat_text,o.phone,o.province,o.district,o.address_detail,o.courier_id,o.customer_name,o.slip_amount_kip,(o.payments||[]).map(p=>[p.id,p.voided_at])]),
       (L.items||[]).map(i=>[i.id,i.status,i.qty]),
       (L.comments||[]).map(c=>c.id),
       (L.feed||[]).map(c=>[c.id,c.parse_status]),
@@ -14712,8 +14715,10 @@ function renderLcfOrder(o){
   const busy = !!L.busy[o.id];
   const slipRes = L.slip[o.id];
   const total = Number(o.total_kip)||0;
-  const hasSlip = !!o.slip_url;
+  const pays = (o.payments||[]).filter(p=>!p.voided_at).sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)));
+  const hasSlip = pays.length>0 || !!o.slip_url;
   const slipAmt = o.slip_amount_kip==null ? null : Number(o.slip_amount_kip);
+  const remaining = Math.max(total - (slipAmt||0), 0);
   const match = hasSlip && slipAmt!=null && slipAmt===total;
   const diff = (hasSlip && slipAmt!=null) ? slipAmt - total : null;
   const couriers = STATE.data.couriers||[];
@@ -14757,10 +14762,16 @@ function renderLcfOrder(o){
     </div>
     ${editable ? `<div style="margin-bottom:10px;"><button class="btn btn-sm btn-outline" data-lcf-save="${esc(o.id)}" ${busy?"disabled":""}>💾 ບັນທຶກຂໍ້ມູນລູກຄ້າ/ຄ່າສົ່ງ</button></div>` : ""}
     <div style="border-top:1px solid var(--border,#eee); padding-top:10px; display:flex; flex-wrap:wrap; gap:12px; align-items:flex-start;">
-      ${hasSlip ? `<a href="${esc(o.slip_url)}" target="_blank" rel="noopener" onclick="return openSlipPopup(this.href)"><img src="${esc(o.slip_url)}" alt="ສະລິບ" style="height:110px; border-radius:6px; border:1px solid var(--border,#ddd);"></a>` : ""}
+      ${pays.length ? `<div style="display:flex; flex-wrap:wrap; gap:8px; max-width:360px;">${pays.map(p=>`<div style="width:${pays.length>1?104:150}px; font-size:12px; line-height:1.35;">
+          <a href="${esc(p.slip_url)}" target="_blank" rel="noopener" onclick="return openSlipPopup(this.href)"><img src="${esc(p.slip_url)}" alt="ສະລິບ" style="width:100%; height:${pays.length>1?104:150}px; object-fit:cover; border-radius:6px; border:1px solid var(--border,#ddd);"></a>
+          <div><b>${p.amount_kip==null?"ອ່ານບໍ່ໄດ້":fmt(p.amount_kip)}</b> ${p.verified?'<span style="color:var(--sage-dark,#3a7d44);">✅ BCEL</span>':'<span style="color:var(--danger,#c0392b);">OCR</span>'}</div>
+          <div class="small-muted">${p.paid_at?esc(lcfTime(p.paid_at)):""}</div>
+          ${editable ? `<button class="btn btn-sm btn-outline" data-lcf-void="${esc(p.id)}|${esc(o.id)}" ${busy?"disabled":""} title="ລຶບສະລິບໃບນີ້ (ແນບຜິດ)" style="color:var(--danger); border-color:var(--danger); padding:2px 8px;">🗑</button>` : ""}
+        </div>`).join("")}</div>`
+      : (o.slip_url ? `<a href="${esc(o.slip_url)}" target="_blank" rel="noopener" onclick="return openSlipPopup(this.href)"><img src="${esc(o.slip_url)}" alt="ສະລິບ" style="height:110px; border-radius:6px; border:1px solid var(--border,#ddd);"></a>` : "")}
       <div style="flex:1; min-width:220px;">
         ${hasSlip ? `
-          <div>ຍອດໃນສະລິບ: <b>${slipAmt==null?"ອ່ານບໍ່ໄດ້":fmt(slipAmt)+" ກີບ"}</b> · ຍອດບິນ: <b>${fmt(total)} ກີບ</b></div>
+          <div>ໂອນແລ້ວ${pays.length>1?` (${pays.length} ສະລິບ)`:""}: <b>${slipAmt==null?"ອ່ານບໍ່ໄດ້":fmt(slipAmt)+" ກີບ"}</b> · ຍອດບິນ: <b>${fmt(total)} ກີບ</b>${slipAmt!=null && remaining>0 ? ` · ເຫຼືອ: <b style="color:var(--danger,#c0392b);">${fmt(remaining)} ກີບ</b>` : ""}</div>
           <div style="margin:4px 0; font-weight:700; color:${match?"var(--sage-dark,#3a7d44)":"var(--danger,#c0392b)"};">
             ${match ? "✅ ຍອດກົງກັນ" : (diff==null ? "⚠️ ອ່ານຍອດບໍ່ໄດ້ — ກວດດ້ວຍຕາ" : `⚠️ ຍອດບໍ່ກົງ (${diff>0?"+":""}${fmt(diff)} ກີບ)`)}
           </div>
@@ -14774,9 +14785,10 @@ function renderLcfOrder(o){
           <div class="small-muted" style="margin-bottom:2px;">💬 ຂໍ້ຄວາມຈາກລູກຄ້າໃນແຊັດ${o.chat_synced_at?" · ອັບເດດ "+esc(lcfTime(o.chat_synced_at)):""}</div>
           <div style="white-space:pre-wrap; font-size:13px;">${esc(o.chat_text)}</div></div>` : ""}
         ${editable ? `<div style="margin-top:8px; display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-          <label class="btn btn-sm btn-outline" style="cursor:pointer;">${busy?"⏳ ກຳລັງອ່ານສະລິບ...":(hasSlip?"📷 ປ່ຽນສະລິບ":"📷 ອັບໂຫຼດສະລິບ")}
+          <label class="btn btn-sm btn-outline" style="cursor:pointer;">${busy?"⏳ ກຳລັງອ່ານສະລິບ...":(hasSlip?"📷 ເພີ່ມສະລິບ":"📷 ອັບໂຫຼດສະລິບ")}
             <input type="file" accept="image/*" data-lcf-slip="${esc(o.id)}" style="display:none;" ${busy?"disabled":""}></label>
           ${o.status==="slip_attached" ? `<button class="btn btn-sm" data-lcf-handoff="${esc(o.id)}" ${busy?"disabled":""} style="background:var(--sage-dark,#3a7d44);">✅ ຢືນຢັນສະລິບ → ສົ່ງ POS</button>` : ""}
+          ${o.pay_token ? `<button class="btn btn-sm btn-outline" data-lcf-paylink="${esc(o.pay_token)}" title="ກ໊ອບປີ້ລິ້ງໜ້າຈ່າຍເງິນຂອງລູກຄ້າ">🔗 ກ໊ອບລິ້ງຈ່າຍເງິນ</button>` : ""}
           <button class="btn btn-sm btn-outline" data-lcf-pay="${esc(o.id)}" ${busy?"disabled":""}>${o.payment_msg_status==="sent" ? "📨 ສົ່ງຍອດ+QR ອີກຄັ້ງ" : "📨 ສົ່ງຍອດ+QR ໃຫ້ລູກຄ້າ"}</button>
           <button class="btn btn-sm btn-outline" data-lcf-cancel="${esc(o.id)}" style="color:var(--danger); border-color:var(--danger);">❌ ຍົກເລີກອໍເດີ</button>
         </div>
@@ -14933,6 +14945,21 @@ async function lcfUploadSlip(orderId, file){
   L.busy[orderId] = false;
   await loadLiveCfSessionData(true); render();
 }
+async function lcfVoidPayment(payId, orderId){
+  const L = lcf();
+  const o = L.orders.find(x=>x.id===orderId); if(!o) return;
+  const p = (o.payments||[]).find(x=>x.id===payId);
+  const what = p && p.amount_kip!=null ? fmt(p.amount_kip)+" ກີບ" : "ອ່ານຍອດບໍ່ໄດ້";
+  if(!await customConfirm(`ລຶບສະລິບໃບນີ້ (${what}) ອອກຈາກອໍເດີ ${o.order_no}?\nຍອດທີ່ໂອນແລ້ວຈະຖືກຫັກອອກ ແລະ ຄິດໃໝ່. ໃຊ້ເມື່ອແນບສະລິບຜິດເທົ່ານັ້ນ.`, {danger:true})) return;
+  L.busy[orderId] = true; render();
+  try{
+    const res = await lcfRpc("cf_void_payment", {p_payment_id: payId, p_by: STATE.currentUser ? STATE.currentUser.name : ""});
+    if(res.status!=="ok") showToast("⚠️ ລຶບສະລິບບໍ່ໄດ້: "+res.status, "error");
+    else showToast("🗑 ລຶບສະລິບແລ້ວ");
+  }catch(e){ console.error("lcfVoidPayment failed:", e); showToast("⚠️ ລຶບສະລິບບໍ່ສຳເລັດ: "+lcfErr(e), "error"); }
+  L.busy[orderId] = false;
+  await loadLiveCfSessionData(true); render();
+}
 async function lcfSaveOrder(orderId){
   const L = lcf();
   const d = L.drafts[orderId];
@@ -14956,7 +14983,7 @@ async function lcfHandoff(orderId){
   const bankVerified = !!(o.slip_ocr && o.slip_ocr.verified);
   const mismatch = slipAmt!==total || !bankVerified;
   const msg = mismatch
-    ? `⚠️ ${slipAmt!==total ? `ຍອດສະລິບ (${slipAmt==null?"ອ່ານບໍ່ໄດ້":fmt(slipAmt)}) ບໍ່ກົງກັບຍອດບິນ (${fmt(total)}) ກີບ.` : ""}${!bankVerified ? " ສະລິບນີ້ຍັງບໍ່ໄດ້ຢືນຢັນກັບ BCEL." : ""}\nຖ້າກວດດ້ວຍຕາ/ໃນແອັບທະນາຄານແລ້ວວ່າເງິນເຂົ້າຄົບແທ້ ຈຶ່ງຢືນຢັນ.\n\nຢືນຢັນສົ່ງ ${o.order_no} ເຂົ້າ POS (ຂຶ້ນບິນ + ຕັດສະຕັອກ)?`
+    ? `⚠️ ${slipAmt!==total ? `ຍອດໂອນລວມທຸກສະລິບ (${slipAmt==null?"ອ່ານບໍ່ໄດ້":fmt(slipAmt)}) ບໍ່ກົງກັບຍອດບິນ (${fmt(total)}) ກີບ.` : ""}${!bankVerified ? " ສະລິບນີ້ຍັງບໍ່ໄດ້ຢືນຢັນກັບ BCEL." : ""}\nຖ້າກວດດ້ວຍຕາ/ໃນແອັບທະນາຄານແລ້ວວ່າເງິນເຂົ້າຄົບແທ້ ຈຶ່ງຢືນຢັນ.\n\nຢືນຢັນສົ່ງ ${o.order_no} ເຂົ້າ POS (ຂຶ້ນບິນ + ຕັດສະຕັອກ)?`
     : `ຢືນຢັນວ່າເງິນເຂົ້າແທ້ ${fmt(total)} ກີບ ແລ້ວສົ່ງ ${o.order_no} ເຂົ້າ POS (ຂຶ້ນບິນ + ຕັດສະຕັອກ + ສ້າງໃບບິນຂົນສົ່ງ)?`;
   if(!await customConfirm(msg, mismatch ? {danger:true} : undefined)) return;
   L.busy[orderId] = true; render();
@@ -15242,6 +15269,12 @@ function attachLiveCfEvents(){
   document.querySelectorAll("[data-lcf-save]").forEach(el=>el.addEventListener("click", ()=>lcfSaveOrder(el.getAttribute("data-lcf-save"))));
   document.querySelectorAll("[data-lcf-slip]").forEach(el=>el.addEventListener("change", e=>{
     const f = e.target.files && e.target.files[0]; if(f) lcfUploadSlip(el.getAttribute("data-lcf-slip"), f);
+  }));
+  document.querySelectorAll("[data-lcf-void]").forEach(el=>el.addEventListener("click", ()=>{ const [pid, oid] = el.getAttribute("data-lcf-void").split("|"); lcfVoidPayment(pid, oid); }));
+  document.querySelectorAll("[data-lcf-paylink]").forEach(el=>el.addEventListener("click", async ()=>{
+    const url = "https://marketing.touktashop.online/pay?t=" + el.getAttribute("data-lcf-paylink");
+    try{ await navigator.clipboard.writeText(url); showToast("🔗 ກ໊ອບລິ້ງຈ່າຍເງິນແລ້ວ"); }
+    catch(e){ showToast("⚠️ ກ໊ອບບໍ່ໄດ້ — ລິ້ງ: "+url, "error"); }
   }));
   document.querySelectorAll("[data-lcf-handoff]").forEach(el=>el.addEventListener("click", ()=>lcfHandoff(el.getAttribute("data-lcf-handoff"))));
   document.querySelectorAll("[data-lcf-pay]").forEach(el=>el.addEventListener("click", ()=>lcfSendPayment(el.getAttribute("data-lcf-pay"))));
