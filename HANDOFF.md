@@ -742,3 +742,6 @@ Repo `souliya8470/sykhai-pos` (POS single-file SPA), POS v2.91 → v3.00. Market
 - Tar: the print page showed the label source as raw "online_store"; wants "CF / ໄລຟ໌ສົດ" so staff can filter by origin.
 - Change: `confirmOnlineOrder` sets `shipping_labels.source = "live_cf"` when the online order notes start with "Live CF", else "online_store". New names in both source maps (🔴 ໄລຟ໌ສົດ (CF), 🛒 ອອນລາຍ (ໜ້າຂາຍ)), new options in both source filters (ພິມໃບບິນ history + print-status list), and every place that special-cased `online_store` (no extra " x qty", courier-bill bucket, badge) also accepts `live_cf`. L00568 switched by SQL. No DB constraint on source. Edge functions checked: none mention online_store.
 - Not clicked in a real browser (syntax check only).
+
+### MS chat — online orders page missing items (2026-12-06, v9.32)
+- Cause: `loadOnlineOrdersData()` (runs when 🛒 ອໍເດີອອນລາຍ opens/reloads) read `online_order_items` with plain `select("*")` → API cap 1000 rows; table reached 1009 rows, so items of the newest orders were dropped (order cards then show only the total). DB was fine (e.g. L00585 has 4 items). Fix: `fetchAllRows` for both online_orders and online_order_items. Not live-tested in a browser. Watch: any other reload function using plain `select("*")` on a table that can pass 1000 rows has the same problem.
