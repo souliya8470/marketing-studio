@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="lo">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Live Overlay</title>
+<style>
+  /* Transparent page for OBS Browser Source. Options in the URL:
+     ?t=<token>  secret token of the Live (required)
+     &pos=center|left|right|bottom-left|bottom-right   where the picture sits (default center)
+     &size=60    picture height in % of the screen (default 70)
+     &test=1     checkerboard background, to preview in a normal browser */
+  html,body{margin:0; padding:0; width:100%; height:100%; background:transparent; overflow:hidden;}
+  body.test{background:repeating-conic-gradient(#555 0% 25%, #777 0% 50%) 50% / 40px 40px;}
+  #stage{position:fixed; inset:0; display:flex; padding:3vh 3vw; box-sizing:border-box;}
+  #stage.pos-center{align-items:center; justify-content:center;}
+  #stage.pos-left{align-items:center; justify-content:flex-start;}
+  #stage.pos-right{align-items:center; justify-content:flex-end;}
+  #stage.pos-bottom-left{align-items:flex-end; justify-content:flex-start;}
+  #stage.pos-bottom-right{align-items:flex-end; justify-content:flex-end;}
+  #box{opacity:0; transform:translateY(14px) scale(.97); transition:opacity .35s ease, transform .35s ease;}
+  #box.on{opacity:1; transform:none;}
+  #img{display:block; max-width:94vw; object-fit:contain; filter:drop-shadow(0 6px 18px rgba(0,0,0,.35));}
+  /* fallback card when a code has no picture yet */
+  #card{display:none; min-width:30vw; max-width:60vw; padding:2.4vh 2.2vw; border-radius:22px; color:#fff; font-family:"Noto Sans Lao","Phetsarath OT",system-ui,sans-serif; background:linear-gradient(135deg,#3a4bc7,#8e44ad); box-shadow:0 8px 30px rgba(0,0,0,.4); text-align:center;}
+  #card.promo{background:linear-gradient(135deg,#d63a45,#e08a00);}
+  #card .code{font-size:9vh; font-weight:800; line-height:1.1; letter-spacing:.04em;}
+  #card .name{font-size:3.6vh; margin-top:1vh; line-height:1.3;}
+  #card .price{display:inline-block; margin-top:1.6vh; padding:.6vh 1.6vw; border-radius:999px; background:#fff; color:#222; font-size:5vh; font-weight:800;}
+</style>
+</head>
+<body>
+<div id="stage"><div id="box"><img id="img" alt=""><div id="card"><div class="code" id="c-code"></div><div class="name" id="c-name"></div><div class="price" id="c-price"></div></div></div></div>
+<script>
+(function(){
+  var SUPABASE_URL = "https://swrijpkkufarddsyqhrh.supabase.co";
+  var KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3cmlqcGtrdWZhcmRkc3lxaHJoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI5MDQ4ODYsImV4cCI6MjA5ODQ4MDg4Nn0.GoGsR4Z4u4UiCJ03-jZkJAgjJtjD8J4MosiBh4cpths";
+  var q = new URLSearchParams(location.search);
+  var token = q.get("t") || "";
+  var pos = q.get("pos") || "center";
+  var size = Math.max(10, Math.min(100, parseInt(q.get("size"),10) || 70));
+  if(q.get("test")==="1") document.body.classList.add("test");
+  var stage = document.getElementById("stage"), box = document.getElementById("box"), img = document.getElementById("img"), card = document.getElementById("card");
+  stage.className = "pos-" + (["center","left","right","bottom-left","bottom-right"].indexOf(pos)>=0 ? pos : "center");
+  img.style.maxHeight = size + "vh";
+  var lastKey = null, busy = false, hideTimer = null, fails = 0;
+
+  function fmt(n){ try{ return Math.round(Number(n)||0).toLocaleString("en-US"); }catch(e){ return String(n); } }
+  function show(d){
+    clearTimeout(hideTimer);
+    var apply = function(){
+      if(d.image_path){
+        img.onerror = function(){ img.style.display = "none"; card.style.display = "block"; fillCard(d); };
+        img.onload = function(){ box.classList.add("on"); };
+        img.style.display = "block"; card.style.display = "none";
+        img.src = SUPABASE_URL + "/storage/v1/object/public/live-overlay/" + d.image_path.split("/").map(encodeURIComponent).join("/") + "?v=" + d.v;
+      } else {
+        img.style.display = "none"; card.style.display = "block"; fillCard(d);
+        box.classList.add("on");
+      }
+    };
+    if(box.classList.contains("on")){ box.classList.remove("on"); setTimeout(apply, 380); } else apply();
+  }
+  function fillCard(d){
+    card.className = d.promo ? "promo" : "";
+    document.getElementById("c-code").textContent = d.code || "";
+    document.getElementById("c-name").textContent = d.name || "";
+    document.getElementById("c-price").textContent = fmt(d.price) + " \u20AD";
+  }
+  function hide(){ box.classList.remove("on"); }
+  async function tick(){
+    if(busy) return; busy = true;
+    try{
+      var r = await fetch(SUPABASE_URL + "/rest/v1/rpc/cf_overlay_get", {method:"POST", headers:{"apikey":KEY, "Authorization":"Bearer "+KEY, "Content-Type":"application/json"}, body: JSON.stringify({p_token: token})});
+      if(!r.ok) throw new Error("http "+r.status);
+      var d = await r.json(); fails = 0;
+      var k = d.visible ? (d.code+"|"+d.image_path+"|"+d.v+"|"+d.price+"|"+d.name) : "hidden";
+      if(k !== lastKey){ lastKey = k; if(d.visible) show(d); else hide(); }
+    }catch(e){ fails++; /* keep the current picture on a short network error; hide after ~30 s of failures */ if(fails>30){ hide(); lastKey = null; } }
+    busy = false;
+  }
+  if(!token){ document.getElementById("card").style.display="block"; card.className=""; document.getElementById("c-code").textContent="?"; document.getElementById("c-name").textContent="Missing ?t=token"; document.getElementById("c-price").style.display="none"; box.classList.add("on"); return; }
+  tick(); setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>
