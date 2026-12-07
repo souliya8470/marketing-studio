@@ -380,6 +380,29 @@
   .cfp-bulk{display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px 12px; margin-bottom:10px; border-radius:10px; background:#f3eefb; border:2px solid #8e44ad;}
   .cfp-bulk b{color:#6c2f8a;} .cfp-bulk input{width:150px !important; text-transform:uppercase;}
   .lcf-prow.p-closed{background:#6b7280;}
+  /* v9.42: 🎬 OBS picture view */
+  .ovl-bar{display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:12px 14px; margin-bottom:10px; border-radius:12px; border:2px solid #c0392b; background:#fff1ef;}
+  .ovl-bar.off{border-color:#9aa1ad; background:#f1f2f5;}
+  .ovl-link{display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:12px 14px; margin-bottom:10px; border-radius:12px; border:2px solid #3a4bc7; background:#eef0fd;}
+  .ovl-link code{flex:1; min-width:240px; padding:6px 10px; border-radius:8px; background:#fff; border:1px solid #c5caf0; font-size:12.5px; word-break:break-all; user-select:all;}
+  .ovl-drop{display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; padding:14px 16px; margin-bottom:10px; border-radius:12px; border:3px dashed #1f9d5c; background:#eaf8f0;}
+  .ovl-drop.drag{background:#c9f0da; border-color:#0f7a43;}
+  .ovl-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:12px;}
+  .ovl-card{display:flex; flex-direction:column; border-radius:12px; overflow:hidden; background:#fff; border:3px solid #d9dcef; box-shadow:0 1px 4px rgba(0,0,0,.08);}
+  .ovl-card.on{border-color:#d63a45; box-shadow:0 0 0 3px rgba(214,58,69,.3);}
+  .ovl-card.drag{border-color:#1f9d5c;}
+  .ovl-thumb{position:relative; aspect-ratio:4/5; cursor:pointer; background:repeating-conic-gradient(#e7e9f3 0% 25%, #f6f7fb 0% 50%) 50% / 18px 18px; display:flex; align-items:center; justify-content:center;}
+  .ovl-thumb img{max-width:100%; max-height:100%; object-fit:contain; display:block;}
+  .ovl-noimg{display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px; text-align:center; color:#fff; width:100%; height:100%; justify-content:center; background:linear-gradient(135deg,#7d8591,#5b6470);}
+  .ovl-noimg b{font-size:26px;} .ovl-noimg span{font-size:11.5px; opacity:.9;}
+  .ovl-live{position:absolute; left:6px; top:6px; background:#d63a45; color:#fff; border-radius:999px; padding:2px 9px; font-size:12px; font-weight:800;}
+  .ovl-meta{padding:6px 10px 2px; font-size:13px; min-height:52px;} .ovl-meta b{font-size:15px;} .ovl-meta span{display:block; opacity:.85; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .ovl-btns{display:flex; gap:6px; padding:6px 10px 10px; margin-top:auto;}
+  .ovl-btns .btn{flex:1; text-align:center; padding-left:4px; padding-right:4px;}
+  .ovl-btns .ovl-up{flex:0 0 auto; cursor:pointer;}
+  .ovl-btns [data-ovl-del]{flex:0 0 auto;}
+  [data-theme="dark"] .ovl-bar{background:#3a1d1a;} [data-theme="dark"] .ovl-bar.off{background:#262a31;} [data-theme="dark"] .ovl-link{background:#1d2140;} [data-theme="dark"] .ovl-link code{background:#14172e; border-color:#3a4bc7; color:#e6e8ff;}
+  [data-theme="dark"] .ovl-drop{background:#173326;} [data-theme="dark"] .ovl-card{background:#20232b; border-color:#34384a;}
   [data-theme="dark"] .cfp-row.cfp-closed{--bg:#262a31;} [data-theme="dark"] .cfp-bulk{background:#2a2038; border-color:#8e44ad;} [data-theme="dark"] .cfp-bulk b{color:#d9b3f0;}
   .lcf-rbtn{border:0; background:rgba(255,255,255,.25); color:#fff; border-radius:5px; cursor:pointer; padding:0; width:24px; height:22px; font-size:13px; line-height:1;}
   .lcf-phead{background:transparent !important; color:var(--muted,#777); font-size:12px; font-weight:700; padding-top:0; padding-bottom:2px;}
@@ -1040,7 +1063,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.41"; // v9.41 NEW (Tar 2026-12-07, open/close CF codes step by step, promo codes prepared in advance but closed): DB column live_session_products.is_open. A CLOSED code does not book: the comment is kept with parse_status cf_closed (no order, no auto reply; staff can still assign it by hand from the comments tab). Promo rows (price_override) are created CLOSED, normal rows OPEN. Setup tab 2: lock/unlock button per row, "speak about" button (opens the code and sets the target), bulk bar (close all / open all / open up to a code / open next +5 +10 +20 +50; promo rows are untouched by up-to/next), grey filter chip. Monitor rows: grey + lock button. RPCs cf_set_code_open, cf_set_all_open, cf_open_up_to, cf_open_next.
+const APP_VERSION = "9.42"; // v9.42 NEW (Tar 2026-12-07, "admin clicks a code in the Live CF system and the prepared picture (product + CF code + price, made with GPT) appears on the live through OBS"): new Live CF view "🎬 ຮູບໃນ Live". DB: live_session_products.image_path, live_sessions.overlay_token/overlay_lsp_id/overlay_visible/overlay_updated_at (token is shared by all Lives of the same shop+page, so OBS is set up once), storage bucket live-overlay, RPCs cf_overlay_get (read by token, used by overlay/index.html), cf_overlay_show, cf_overlay_hide, cf_overlay_new_token. Page overlay/index.html = transparent OBS Browser Source (polls every second, fade, fallback text card when a code has no picture, ?pos= ?size= ?test=1). App: link + copy/preview/regenerate + OBS how-to, now-showing bar with prev/next/hide, multi-file upload (file name = code, or drag a picture onto a card), card grid (click = show). The 🎤 speak button now also puts the picture on screen.
+// (previous text of this slot, kept) const APP_VERSION = "9.41"; // v9.41 NEW (Tar 2026-12-07, open/close CF codes step by step, promo codes prepared in advance but closed): DB column live_session_products.is_open. A CLOSED code does not book: the comment is kept with parse_status cf_closed (no order, no auto reply; staff can still assign it by hand from the comments tab). Promo rows (price_override) are created CLOSED, normal rows OPEN. Setup tab 2: lock/unlock button per row, "speak about" button (opens the code and sets the target), bulk bar (close all / open all / open up to a code / open next +5 +10 +20 +50; promo rows are untouched by up-to/next), grey filter chip. Monitor rows: grey + lock button. RPCs cf_set_code_open, cf_set_all_open, cf_open_up_to, cf_open_next.
 // (previous text of this slot, kept) const APP_VERSION = "9.40"; // v9.40 CHANGE (Tar 2026-12-07, "ໜ້າຕັ້ງຄ່າລະຫັດ CF ໃຫ້ເບິ່ງງ່າຍຂຶ້ນ ໃສ່ສີ ທຸກໜ້າເປັນສີຄີມ ຂຽວ ສົ້ມ ເບື່ອ ເອົາສະເພາະໜ້ານີ້ກ່ອນ"): only the setup tab 2 "ສິນຄ້າ & ລະຫັດ CF" (renderLcfProductList) is redesigned. Each product row is a coloured card with the same colour meaning as the monitor (blue = no CF yet, green = has CF buyers, amber = 3 or fewer left, red = sold out, gold frame = current product), the code is a coloured badge (still editable), price / stock / reserved / left / CF buyers are chips, promo and current are badges, the buttons are colour-coded (blue edit, purple promo, red remove). New purple header band, a search box (code or name) and filter chips with counts (all / no CF yet / has CF / <=3 left / sold out / promo), filtering in place with no redraw. Same data-attributes and handlers as before (data-lsp-code, data-lsp-current, data-lcf-edit, data-lcf-promo, data-lsp-del). No DB change. Other pages untouched.
 // (previous text of this slot, kept) const APP_VERSION = "9.39"; // v9.39 CHANGE (Tar 2026-12-07, "ຈັດໜ້າຕັ້ງຄ່າ Live ໃໝ່ ມັນສັບສົນ ຢາກໃຫ້ແບ່ງເປັນໜ້າ ແຕ່ລະໜ້າເຮັດວຽກດຽວ"): Live CF ⚙️ setup view is split into 4 step tabs (cards with number, short description and a status line): 1 ເຊື່ອມ Live (Page/Video ID, reserve minutes, find Live from the page / paste link, backfill comments, end Live), 2 ສິນຄ້າ & ລະຫັດ CF (current product, pick from POS, add product, product/code list), 3 ອັດຕະໂນມັດ & ກວດລະບົບ (auto-send payment, live updates, webhook check; each button has a one-line explanation), 4 ສຽງແຈ້ງເຕືອນ (own-voice recording panel, always shown in this tab, no more toggle button). The chosen tab is remembered per device (localStorage lcf_setup_tab). Same element ids and handlers as before, only the layout changed; no DB change.
 // (previous text of this slot, kept) const APP_VERSION = "9.38"; // v9.38 CHANGE (Tar 2026-12-07, "ຊ່ອງທາງຈ່າຍໃສ່ເປັນ BCEL QR ໄດ້ ແຕ່ໃຫ້ໃສ່ໝາຍເຫດອັດຕະໂນມັດວາ ເກັບ COD ຂອງ CF"): the POS bill of a Live CF COD order keeps payment channel bcel_qr and its note is now filled automatically: "ອອນລາຍ <no> · 💵 ເກັບເງິນປາຍທາງ (COD) ຂອງ CF CFxxxxxx — ຍັງບໍ່ໄດ້ຮັບເງິນ ຂົນສົ່ງເກັບ <total> ກີບ" (CF number read from the online order notes). Nothing else changed.
@@ -1741,7 +1765,8 @@ const APP_VERSION = "9.41"; // v9.41 NEW (Tar 2026-12-07, open/close CF codes st
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.40"; // (v9.40 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.41"; // (v9.41 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.40"; // (v9.40 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.39"; // (v9.39 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.38"; // (v9.38 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.37"; // (v9.37 text kept in the history comment lines of APP_VERSION above)
@@ -1901,7 +1926,8 @@ const APP_VERSION_PREV = "9.40"; // (v9.40 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.39"; // (v9.39 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.40"; // (v9.40 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.39"; // (v9.39 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.38"; // (v9.38 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.37"; // (v9.37 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.36"; // (v9.36 text kept in the history comment lines above)
@@ -13535,8 +13561,8 @@ function attachOnlineOrdersEvents(){
    Data is loaded only on page open / manual reload (no polling); live updates are an opt-in Realtime toggle.
    Schema + functions: live_cf_migration.sql (tables live_sessions, live_cf_orders, live_cf_items, live_comments). */
 // v9.18: the Live CF page has two views: "setup" (page/video, product list + codes) and "monitor" (money, CF customers, live comments, AI questions, slips). The choice is remembered per device.
-function lcfViewPref(){ try{ const v = localStorage.getItem("lcf_view"); return (v==="monitor"||v==="orders"||v==="track") ? v : "setup"; }catch(e){ return "setup"; } }
-function lcfSetViewPref(v){ try{ localStorage.setItem("lcf_view", (v==="monitor"||v==="orders"||v==="track")?v:"setup"); }catch(e){} }
+function lcfViewPref(){ try{ const v = localStorage.getItem("lcf_view"); return (v==="monitor"||v==="orders"||v==="track"||v==="overlay") ? v : "setup"; }catch(e){ return "setup"; } }
+function lcfSetViewPref(v){ try{ localStorage.setItem("lcf_view", (v==="monitor"||v==="orders"||v==="track"||v==="overlay")?v:"setup"); }catch(e){} }
 function lcf(){
   if(!STATE.liveCf) STATE.liveCf = {
     view:lcfViewPref(),
@@ -13729,7 +13755,7 @@ const LCF_ITEM_STATUS = {reserved:"ຈອງແລ້ວ", oos:"❌ ສະຕັ
 function renderLiveCf(){
   const L = lcf();
   const s = lcfSession();
-  try{ const ae = document.activeElement; L.prodFocus = !!(ae && ae.id==="lcf-prod-q"); L.cfpFocus = !!(ae && ae.id==="cfp-q"); }catch(e){} // v9.21: keep the product search box focused across a redraw
+  try{ const ae = document.activeElement; L.prodFocus = !!(ae && ae.id==="lcf-prod-q"); L.cfpFocus = !!(ae && ae.id==="cfp-q"); L.ovlFocus = !!(ae && ae.id==="ovl-q"); }catch(e){} // v9.21: keep the product search box focused across a redraw
   return `
     <div class="page-head">
       <h1>🔴 Live CF</h1>
@@ -13739,6 +13765,7 @@ function renderLiveCf(){
       <div style="display:flex; flex-wrap:wrap; gap:8px;">
         <button type="button" class="btn btn-sm ${L.view==="setup"?"":"btn-outline"}" id="lcf-view-setup">⚙️ ຕັ້ງຄ່າ Live (ສິນຄ້າ / ລະຫັດ)</button>
         <button type="button" class="btn btn-sm ${L.view==="monitor"?"":"btn-outline"}" id="lcf-view-monitor">📺 ຕິດຕາມ Live (ຍອດເງິນ / ລູກຄ້າ CF)</button>
+        <button type="button" class="btn btn-sm ${L.view==="overlay"?"":"btn-outline"}" id="lcf-view-overlay">🎬 ຮູບໃນ Live (OBS)</button>
         <button type="button" class="btn btn-sm ${L.view==="track"?"":"btn-outline"}" id="lcf-view-track">📦 ຕິດຕາມອໍເດີ CF</button>
         <button type="button" class="btn btn-sm ${L.view==="orders"?"":"btn-outline"}" id="lcf-view-orders">🧾 ອໍເດີ / ສະລິບ${lcfOrdersTodo()?` <span style="background:var(--danger,#c0392b); color:#fff; border-radius:10px; padding:0 7px; margin-left:4px; font-size:12px;">${fmt(lcfOrdersTodo())}</span>`:""}</button>
       </div>
@@ -13924,6 +13951,7 @@ function renderLcfSession(s){
     ${renderLcfDash(s)}
   `;
   }
+  if(L.view==="overlay") return renderLcfOverlay(s); // v9.42
   if(L.view==="orders"){ // v9.24: customer order cards live on their own tab so they do not sit under the comment feed / product codes
     return `
     <div class="card" style="margin-bottom:14px;">${lcfPickerHtml(s, true)}</div>
@@ -14672,6 +14700,12 @@ function lcfPromoHook(){
   document.addEventListener("click", e=>{
     const qb = e.target && e.target.closest ? e.target.closest("[data-lcf-qty]") : null;
     if(qb && STATE.page==="liveCf"){ lcfQtyModal(qb.getAttribute("data-lcf-qty")); return; }
+    const ovs = e.target && e.target.closest ? e.target.closest("[data-ovl-show]") : null;
+    if(ovs && STATE.page==="liveCf"){ lcfOvlShow(ovs.getAttribute("data-ovl-show")); return; }
+    const ovd = e.target && e.target.closest ? e.target.closest("[data-ovl-del]") : null;
+    if(ovd && STATE.page==="liveCf"){ lcfOvlRemoveImage(ovd.getAttribute("data-ovl-del")); return; }
+    const ova = e.target && e.target.closest ? e.target.closest("[data-ovl-act]") : null;
+    if(ova && STATE.page==="liveCf"){ lcfOvlAct(ova.getAttribute("data-ovl-act")); return; }
     const ob = e.target && e.target.closest ? e.target.closest("[data-lsp-open]") : null;
     if(ob && STATE.page==="liveCf"){ lcfLspToggleOpen(ob.getAttribute("data-lsp-open"), ob.getAttribute("data-to")==="1"); return; }
     const sb2 = e.target && e.target.closest ? e.target.closest("[data-lsp-speak]") : null;
@@ -14906,6 +14940,190 @@ async function lcfLspSetCode(id, raw){
   }catch(e){ showToast(/duplicate|unique/i.test(lcfErr(e)) ? "⚠️ ລະຫັດນີ້ຖືກໃຊ້ແລ້ວ" : "⚠️ "+lcfErr(e), "error"); }
   await loadLiveCfSessionData(true); render();
 }
+/* ---------- v9.42: 🎬 pictures on the live through OBS ---------- */
+const LCF_OVL_BASE = "https://marketing.touktashop.online/overlay/?t=";
+function lcfOvlUrl(s){ return LCF_OVL_BASE + (s.overlay_token||""); }
+function lcfOvlPublicUrl(path){ return SUPABASE_URL + "/storage/v1/object/public/live-overlay/" + String(path).split("/").map(encodeURIComponent).join("/"); }
+function lcfOvlCardOk(el, q, noImg){
+  if(noImg && el.getAttribute("data-ovl-img")==="1") return false;
+  return !q || (el.getAttribute("data-ovl-q")||"").includes(q);
+}
+function renderLcfOverlay(s){
+  const L = lcf(); const rows = L.lsp||[]; const ended = s.status==="ended";
+  const curId = s.overlay_visible ? s.overlay_lsp_id : null;
+  const cur = curId ? rows.find(r=>r.id===curId) : null;
+  const withImg = rows.filter(r=>r.image_path).length;
+  const q = String(L.ovlQ||"").trim().toLowerCase(), noImg = !!L.ovlNo;
+  const cards = rows.map(r=>{
+    const on = curId===r.id, promo = lcfIsPromo(r), closed = r.is_open===false;
+    const hidden = !lcfOvlCardOk({getAttribute:k=>({"data-ovl-img":r.image_path?"1":"0","data-ovl-q":(String(r.code||"")+" "+String(r.name||"")).toLowerCase()})[k]}, q, noImg);
+    return `<div class="ovl-card${on?" on":""}" data-ovl-card="${esc(r.id)}" data-ovl-img="${r.image_path?1:0}" data-ovl-q="${esc((String(r.code||"")+" "+String(r.name||"")).toLowerCase())}" ${hidden?'style="display:none;"':""}>
+      <div class="ovl-thumb" ${ended?"":`data-ovl-show="${esc(r.id)}"`} title="${ended?"":"ກົດເພື່ອສະແດງໃນ OBS"}">
+        ${r.image_path ? `<img loading="lazy" alt="" src="${esc(lcfOvlPublicUrl(r.image_path))}">` : `<div class="ovl-noimg"><b>${esc(r.code)}</b><span>ບໍ່ມີຮູບ — ຈະສະແດງເປັນບັດຂໍ້ຄວາມ</span></div>`}
+        ${on?`<span class="ovl-live">🔴 ກຳລັງສະແດງ</span>`:""}
+      </div>
+      <div class="ovl-meta"><b>${esc(r.code)}</b>${promo?" 🔥":""}${closed?" 🔒":""}<span>${esc(r.name||"")}</span><span>💰 ${fmt(r.price)} ກີບ</span></div>
+      ${ended?"":`<div class="ovl-btns">
+        <button type="button" class="btn btn-sm" data-ovl-show="${esc(r.id)}">🎬 ສະແດງ</button>
+        <label class="btn btn-sm btn-outline ovl-up" title="ອັບໂຫຼດ / ປ່ຽນຮູບຂອງລະຫັດນີ້">📤<input type="file" accept="image/png,image/jpeg,image/webp" data-ovl-file="${esc(r.id)}" hidden></label>
+        ${r.image_path?`<button type="button" class="btn btn-sm btn-outline" data-ovl-del="${esc(r.id)}" title="ລຶບຮູບ" style="color:#d63a45; border-color:#d63a45;">🗑</button>`:""}
+      </div>`}
+    </div>`;
+  }).join("");
+  return `
+    <div class="cfp-head"><b>🎬 ຮູບສິນຄ້າຂຶ້ນ OBS</b><span style="font-weight:700;">ມີຮູບແລ້ວ ${fmt(withImg)} / ${fmt(rows.length)} ລະຫັດ</span></div>
+    <div class="small-muted" style="margin-bottom:10px;">ກົດຮູບຂອງສິນຄ້າທີ່ກຳລັງເວົ້າເຖິງ → ຮູບຈະຂຶ້ນເທິງໜ້າ Live ໃນ OBS ທັນທີ. ລະຫັດທີ່ບໍ່ມີຮູບ ຈະສະແດງເປັນບັດຂໍ້ຄວາມ (ລະຫັດ + ຊື່ + ລາຄາ).</div>
+    <div class="ovl-link">
+      <b>🔗 ລິ້ງສຳລັບ OBS</b>
+      <code id="ovl-url">${esc(lcfOvlUrl(s))}</code>
+      <button type="button" class="btn btn-sm" data-ovl-act="copy">📋 ກ໊ອບລິ້ງ</button>
+      <button type="button" class="btn btn-sm btn-outline" data-ovl-act="preview">👁️ ເບິ່ງຕົວຢ່າງ</button>
+      <button type="button" class="btn btn-sm btn-outline" data-ovl-act="help">❓ ວິທີຕັ້ງ OBS</button>
+      <button type="button" class="btn btn-sm btn-outline" data-ovl-act="newtoken" style="color:#d63a45; border-color:#d63a45;">🔄 ສ້າງລິ້ງໃໝ່</button>
+      <div class="small-muted" style="flex-basis:100%;">ລິ້ງດຽວໃຊ້ໄດ້ທຸກ Live ຂອງເພຈນີ້ — ຕັ້ງໃນ OBS ຄັ້ງດຽວ ບໍ່ຕ້ອງປ່ຽນທຸກ Live. ລິ້ງນີ້ເປັນຄວາມລັບ: ຢ່າສົ່ງໃຫ້ຄົນນອກ.</div>
+      ${L.ovlHelp ? `<div style="flex-basis:100%; background:rgba(255,255,255,.6); border-radius:8px; padding:10px 14px; line-height:1.7;" class="ovl-help">
+        <b>ວິທີຕັ້ງໃນ OBS (ເຮັດຄັ້ງດຽວ):</b><br>
+        1. ໃນ OBS ກົດ <b>+</b> ຢູ່ຊ່ອງ Sources ແລ້ວເລືອກ <b>Browser</b>.<br>
+        2. ວາງລິ້ງທີ່ກ໊ອບໄວ້ໃສ່ຊ່ອງ <b>URL</b>.<br>
+        3. ຕັ້ງ <b>Width 1920</b> ແລະ <b>Height 1080</b> (ໃຫ້ເທົ່າຂະໜາດ Live ຂອງທ່ານ).<br>
+        4. ກົດ OK. ພື້ນຫຼັງໂປ່ງໃສຢູ່ແລ້ວ ບໍ່ຕ້ອງໃສ່ຫຍັງເພີ່ມ.<br>
+        5. ລາກ Source ນີ້ໄວ້ເທິງສຸດຂອງ Scene. ເວລາກົດ "🎬 ສະແດງ" ໃນລະບົບ ຮູບຈະຂຶ້ນເອງ.<br>
+        <b>ປັບຕຳແໜ່ງຮູບ (ບໍ່ບັງຄັບ):</b> ເພີ່ມທ້າຍລິ້ງ <b>&amp;pos=left</b> (ຊ້າຍ), <b>&amp;pos=right</b> (ຂວາ), <b>&amp;pos=bottom-left</b> (ລຸ່ມຊ້າຍ), <b>&amp;pos=bottom-right</b> (ລຸ່ມຂວາ). ປັບຂະໜາດ: <b>&amp;size=60</b> (ຄວາມສູງຮູບເປັນ % ຂອງໜ້າຈໍ, ຄ່າປົກກະຕິ 70).
+      </div>` : ""}
+    </div>
+    <div class="ovl-bar ${cur?"":"off"}">
+      <b style="flex:1; min-width:200px;">${cur ? "🔴 ກຳລັງສະແດງໃນ OBS: "+esc(cur.code)+" · "+esc(cur.name||"") : "⚪ ຕອນນີ້ບໍ່ມີຮູບຂຶ້ນໃນ OBS"}</b>
+      ${ended?"":`<button type="button" class="btn btn-sm btn-outline" data-ovl-act="prev">◀ ກ່ອນໜ້າ</button>
+      <button type="button" class="btn btn-sm btn-outline" data-ovl-act="next">ຖັດໄປ ▶</button>
+      <button type="button" class="btn btn-sm" data-ovl-act="hide" style="background:#5b6470; border-color:#5b6470; color:#fff;" ${cur?"":"disabled"}>🚫 ເຊື່ອງຮູບ</button>`}
+    </div>
+    ${ended ? `<div class="small-muted">Live ນີ້ຈົບແລ້ວ — ສະແດງ ແລະອັບໂຫຼດຮູບບໍ່ໄດ້.</div>` : `<div class="ovl-drop" id="ovl-drop">
+      <div style="flex:1; min-width:240px;"><b>📤 ລາກຮູບມາວາງບ່ອນນີ້</b> ຫຼືກົດເລືອກໄຟລ໌ (ເລືອກໄດ້ຫຼາຍໄຟລ໌ພ້ອມກັນ)<div class="small-muted">ຕັ້ງຊື່ໄຟລ໌ເປັນລະຫັດ ເຊັ່ນ <b>A100.png</b> ລະບົບຈະໃສ່ຮູບໃຫ້ຖືກລະຫັດເອງ. ຮອງຮັບ PNG / JPG / WEBP.</div></div>
+      <label class="btn btn-sm" style="cursor:pointer;">📂 ເລືອກໄຟລ໌ຮູບ<input type="file" id="ovl-multi" accept="image/png,image/jpeg,image/webp" multiple hidden></label>
+    </div>`}
+    <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:10px;">
+      <input type="text" id="ovl-q" value="${esc(L.ovlQ||"")}" placeholder="🔍 ຄົ້ນຫາ ລະຫັດ ຫຼື ຊື່ສິນຄ້າ" style="flex:1; min-width:220px;">
+      <label style="display:flex; gap:6px; align-items:center;"><input type="checkbox" id="ovl-noimg" ${noImg?"checked":""}> ສະແດງສະເພາະລະຫັດທີ່ຍັງບໍ່ມີຮູບ</label>
+    </div>
+    ${rows.length ? `<div class="ovl-grid" id="ovl-grid">${cards}</div>` : `<div class="small-muted">ຍັງບໍ່ມີສິນຄ້າໃນ Live ນີ້ — ໄປທີ່ ⚙️ ຕັ້ງຄ່າ Live ເພື່ອເພີ່ມສິນຄ້າ ແລະລະຫັດກ່ອນ.</div>`}`;
+}
+function lcfOvlApply(){
+  const L = lcf(); const q = String(L.ovlQ||"").trim().toLowerCase(), noImg = !!L.ovlNo;
+  document.querySelectorAll("#ovl-grid .ovl-card").forEach(el=>{ el.style.display = lcfOvlCardOk(el, q, noImg) ? "" : "none"; });
+}
+async function lcfOvlShow(id){
+  const L = lcf(); const row = (L.lsp||[]).find(x=>x.id===id); if(!row) return;
+  try{
+    const r = await lcfRpc("cf_overlay_show", {p_session_id:L.sessionId, p_lsp_id:id});
+    if(!r || r.status!=="ok") throw new Error(r&&r.status||"error");
+    const s = lcfSession(); if(s){ s.overlay_lsp_id = id; s.overlay_visible = true; }
+    showToast("🎬 ສະແດງ "+row.code+" ໃນ OBS ແລ້ວ");
+  }catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
+  render();
+}
+async function lcfOvlHide(){
+  const L = lcf();
+  try{
+    await lcfRpc("cf_overlay_hide", {p_session_id:L.sessionId});
+    const s = lcfSession(); if(s) s.overlay_visible = false;
+    showToast("🚫 ເຊື່ອງຮູບໃນ OBS ແລ້ວ");
+  }catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
+  render();
+}
+function lcfOvlStep(dir){
+  const L = lcf(); const rows = L.lsp||[]; if(!rows.length) return;
+  const s = lcfSession(); let i = s && s.overlay_lsp_id ? rows.findIndex(r=>r.id===s.overlay_lsp_id) : -1;
+  i = i<0 ? (dir>0 ? 0 : rows.length-1) : Math.max(0, Math.min(rows.length-1, i+dir));
+  lcfOvlShow(rows[i].id);
+}
+function lcfOvlLoadImage(file){
+  return new Promise((res, rej)=>{
+    const u = URL.createObjectURL(file); const im = new Image();
+    im.onload = ()=>{ URL.revokeObjectURL(u); res(im); };
+    im.onerror = ()=>{ URL.revokeObjectURL(u); rej(new Error("ອ່ານຮູບບໍ່ໄດ້: "+file.name)); };
+    im.src = u;
+  });
+}
+// big GPT pictures are scaled down to 1600 px on the long side (PNG transparency is kept) so the overlay loads fast
+async function lcfOvlPrepare(file){
+  if(!/^image\/(png|jpeg|webp)$/.test(file.type)) throw new Error("ຮອງຮັບສະເພາະ PNG / JPG / WEBP: "+file.name);
+  const MAX = 1600, LIM = 7*1024*1024;
+  const im = await lcfOvlLoadImage(file);
+  const w = im.naturalWidth, h = im.naturalHeight;
+  if(Math.max(w,h) <= MAX && file.size <= LIM) return {blob:file, type:file.type};
+  const k = Math.min(1, MAX/Math.max(w,h));
+  const c = document.createElement("canvas"); c.width = Math.max(1,Math.round(w*k)); c.height = Math.max(1,Math.round(h*k));
+  c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+  let type = file.type==="image/jpeg" ? "image/jpeg" : "image/png";
+  let blob = await new Promise(r=>c.toBlob(r, type, 0.92));
+  if(blob && blob.size > LIM){ type = "image/webp"; blob = await new Promise(r=>c.toBlob(r, type, 0.9)); }
+  if(!blob || blob.size > LIM) throw new Error("ຮູບໃຫຍ່ເກີນໄປ: "+file.name);
+  return {blob, type};
+}
+async function lcfOvlUploadOne(row, file){
+  const L = lcf();
+  const {blob, type} = await lcfOvlPrepare(file);
+  const ext = type==="image/jpeg" ? "jpg" : (type==="image/webp" ? "webp" : "png");
+  const path = L.sessionId+"/"+String(row.code).replace(/[^A-Za-z0-9_-]/g,"_")+"-"+Date.now()+"."+ext; // a new name each time: no cache problem, no overwrite right needed
+  const {error} = await sb.storage.from("live-overlay").upload(path, blob, {contentType:type, upsert:false});
+  if(error) throw error;
+  const {error:e2} = await sb.from("live_session_products").update({image_path:path}).eq("id", row.id);
+  if(e2) throw e2;
+  if(row.image_path){ try{ await sb.storage.from("live-overlay").remove([row.image_path]); }catch(e){} }
+  row.image_path = path;
+}
+async function lcfOvlUploadMany(files){
+  const L = lcf(); const rows = L.lsp||[]; const list = Array.from(files||[]);
+  if(!list.length) return;
+  const byCode = new Map(rows.map(r=>[String(r.code).toUpperCase(), r]));
+  const missed = []; let ok = 0, fail = 0;
+  for(let i=0; i<list.length; i++){
+    const f = list[i]; const base = f.name.replace(/\.[^.]+$/,"").trim().toUpperCase();
+    let row = byCode.get(base);
+    if(!row){ const m = base.match(/^[A-Z0-9]+/); row = m ? byCode.get(m[0]) : null; }
+    if(!row){ missed.push(f.name); continue; }
+    showToast("📤 ກຳລັງອັບໂຫຼດ "+(i+1)+" / "+list.length+" ("+row.code+")");
+    try{ await lcfOvlUploadOne(row, f); ok++; }catch(e){ fail++; console.error("overlay upload failed:", e); showToast("⚠️ "+row.code+": "+lcfErr(e), "error"); }
+  }
+  const parts = [];
+  if(ok) parts.push("✅ ອັບໂຫຼດແລ້ວ "+ok+" ຮູບ");
+  if(fail) parts.push("⚠️ ບໍ່ສຳເລັດ "+fail+" ໄຟລ໌");
+  if(missed.length) parts.push("⚠️ ບໍ່ພົບລະຫັດຂອງ "+missed.length+" ໄຟລ໌: "+missed.slice(0,4).join(", ")+(missed.length>4?" ...":""));
+  showToast(parts.join(" · ")||"ບໍ່ມີໄຟລ໌", (fail||missed.length)&&!ok ? "error" : undefined);
+  render();
+}
+async function lcfOvlRemoveImage(id){
+  const L = lcf(); const row = (L.lsp||[]).find(x=>x.id===id); if(!row || !row.image_path) return;
+  if(!await customConfirm("ລຶບຮູບຂອງລະຫັດ "+row.code+"? (ຫຼັງຈາກນັ້ນຈະສະແດງເປັນບັດຂໍ້ຄວາມ)")) return;
+  try{
+    const old = row.image_path;
+    const {error} = await sb.from("live_session_products").update({image_path:null}).eq("id", id);
+    if(error) throw error;
+    row.image_path = null;
+    try{ await sb.storage.from("live-overlay").remove([old]); }catch(e){}
+    showToast("🗑 ລຶບຮູບແລ້ວ");
+  }catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
+  render();
+}
+async function lcfOvlAct(kind){
+  const L = lcf(); const s = lcfSession(); if(!s) return;
+  if(kind==="copy"){ copyText(lcfOvlUrl(s)); showToast("📋 ກ໊ອບລິ້ງ OBS ແລ້ວ"); }
+  else if(kind==="preview"){ window.open(lcfOvlUrl(s)+"&test=1", "_blank"); }
+  else if(kind==="help"){ L.ovlHelp = !L.ovlHelp; render(); }
+  else if(kind==="hide") lcfOvlHide();
+  else if(kind==="prev") lcfOvlStep(-1);
+  else if(kind==="next") lcfOvlStep(1);
+  else if(kind==="newtoken"){
+    if(!await customConfirm("ສ້າງລິ້ງ OBS ໃໝ່? ລິ້ງເກົ່າໃນ OBS ຈະໃຊ້ບໍ່ໄດ້ ແລະຕ້ອງວາງລິ້ງໃໝ່ໃນ OBS.")) return;
+    try{
+      const old = s.overlay_token;
+      const t = await lcfRpc("cf_overlay_new_token", {p_session_id:s.id});
+      (L.sessions||[]).forEach(x=>{ if(x.id===s.id || x.overlay_token===old) x.overlay_token = t; });
+      showToast("🔄 ສ້າງລິ້ງໃໝ່ແລ້ວ — ກ໊ອບໄປວາງໃນ OBS");
+    }catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
+    render();
+  }
+}
 // v9.41: open / close codes
 async function lcfLspToggleOpen(id, open){
   try{
@@ -14925,7 +15143,11 @@ async function lcfLspSpeak(id){
       const s = lcfSession(); if(s) s.current_product_id = row.product_id;
       L.currentProduct = null;
     }
-    showToast("🎤 ກຳລັງເວົ້າເຖິງ "+row.code+" — ເປີດລະຫັດແລ້ວ");
+    try{ // v9.42: also put the picture on the live (OBS); never blocks the speak action
+      const r2 = await lcfRpc("cf_overlay_show", {p_session_id:L.sessionId, p_lsp_id:id});
+      if(r2 && r2.status==="ok"){ const s2 = lcfSession(); if(s2){ s2.overlay_lsp_id = id; s2.overlay_visible = true; } }
+    }catch(e2){ console.error("overlay show failed:", e2); }
+    showToast("🎤 ກຳລັງເວົ້າເຖິງ "+row.code+" — ເປີດລະຫັດ ແລະສະແດງຮູບໃນ OBS ແລ້ວ");
   }catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
   await loadLiveCfSessionData(true); render();
 }
@@ -15639,8 +15861,39 @@ function attachLiveCfEvents(){
   on("lcf-view-monitor", ()=>{ L.view = "monitor"; lcfSetViewPref("monitor"); render(); });
   on("lcf-view-orders", ()=>{ L.view = "orders"; lcfSetViewPref("orders"); render(); });
   on("lcf-view-track", ()=>{ L.view = "track"; lcfSetViewPref("track"); render(); });
+  on("lcf-view-overlay", ()=>{ L.view = "overlay"; lcfSetViewPref("overlay"); render(); });
   on("lcf-voice-open", ()=>{ lcfVoice.open = !lcfVoice.open; if(lcfVoice.open) lcfVoiceLoad(); render(); });
   // v9.40: product list filters (in place)
+  // v9.42: 🎬 picture view inputs
+  const ovq = $("ovl-q");
+  if(ovq){
+    ovq.addEventListener("input", e=>{ L.ovlQ = e.target.value; lcfOvlApply(); });
+    if(L.ovlFocus){ try{ ovq.focus(); ovq.setSelectionRange(ovq.value.length, ovq.value.length); }catch(e){} }
+  }
+  const ovn = $("ovl-noimg"); if(ovn) ovn.addEventListener("change", e=>{ L.ovlNo = !!e.target.checked; lcfOvlApply(); });
+  const ovm = $("ovl-multi"); if(ovm) ovm.addEventListener("change", async e=>{ const f = Array.from(e.target.files||[]); e.target.value = ""; await lcfOvlUploadMany(f); });
+  document.querySelectorAll("[data-ovl-file]").forEach(el=>el.addEventListener("change", async e=>{
+    const f = e.target.files && e.target.files[0]; const id = el.getAttribute("data-ovl-file"); e.target.value = "";
+    const row = (L.lsp||[]).find(x=>x.id===id); if(!f || !row) return;
+    try{ showToast("📤 ກຳລັງອັບໂຫຼດ "+row.code+"..."); await lcfOvlUploadOne(row, f); showToast("✅ ອັບໂຫຼດຮູບ "+row.code+" ແລ້ວ"); }catch(err){ showToast("⚠️ "+lcfErr(err), "error"); }
+    render();
+  }));
+  const ovdrop = $("ovl-drop");
+  if(ovdrop){
+    ovdrop.addEventListener("dragover", e=>{ e.preventDefault(); ovdrop.classList.add("drag"); });
+    ovdrop.addEventListener("dragleave", ()=>ovdrop.classList.remove("drag"));
+    ovdrop.addEventListener("drop", e=>{ e.preventDefault(); ovdrop.classList.remove("drag"); lcfOvlUploadMany(e.dataTransfer && e.dataTransfer.files); });
+  }
+  document.querySelectorAll("[data-ovl-card]").forEach(card=>{
+    card.addEventListener("dragover", e=>{ e.preventDefault(); card.classList.add("drag"); });
+    card.addEventListener("dragleave", ()=>card.classList.remove("drag"));
+    card.addEventListener("drop", async e=>{
+      e.preventDefault(); e.stopPropagation(); card.classList.remove("drag");
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; const row = (L.lsp||[]).find(x=>x.id===card.getAttribute("data-ovl-card")); if(!f || !row) return;
+      try{ showToast("📤 ກຳລັງອັບໂຫຼດ "+row.code+"..."); await lcfOvlUploadOne(row, f); showToast("✅ ອັບໂຫຼດຮູບ "+row.code+" ແລ້ວ"); }catch(err){ showToast("⚠️ "+lcfErr(err), "error"); }
+      render();
+    });
+  });
   const cfpq = $("cfp-q");
   if(cfpq){
     cfpq.addEventListener("input", e=>{ L.cfpQ = e.target.value; lcfCfpApply(); });
