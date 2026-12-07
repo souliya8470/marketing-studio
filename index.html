@@ -1012,7 +1012,7 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.35"; // v9.35 NEW (Tar 2026-12-07, "ເມື່ອປ່ຽນມາໃຊ້ Token ຂອງເພຈ ແຕ່ຢາກຮູ້ທັນທີຖ້າ Token ເສຍອີກ"): a red warning bar appears at the top of the screen when a Pancake PAGE token stops working (orange when the health check itself has not run for 90+ minutes). Source: edge function pancake-token-health (pg_cron every 15 min, result stored in cf_poll_state key token_health) read through the new RPC pancake_token_status (security definer, ms_ok guard). The app polls it after login and every 5 minutes. Display only; nothing else changed. Backend of the same change (no index.html): every Pancake-using Live CF edge function (cf-send-bill, cf-send-arrival, cf-send-payment, cf-chat-poll, cf-pancake-poll, cf-qr-on-reply) now uses the long-lived page token from the Supabase secret PANCAKE_PAGE_TOKEN_<page_id> first; the old user token is only a fallback.
+const APP_VERSION = "9.36"; // v9.36 FIX (Tar 2026-12-07, screenshot of the red toast "ໂຫຼດຂໍ້ມູນ Live ບໍ່ສຳເລັດ: canceling statement due to statement timeout", "ຫາສາເຫດ ແລະ ແກ້ບໍ່ໃຫ້ມີແຈ້ງເຕືອນອີກ"): cause = short database stalls (cron "job startup timeout" at the same minute) made the Live page queries exceed the API statement timeout. Root causes fixed in the database (migration perf_order_indexes_for_app_paging): the app pages big tables with ORDER BY created_at DESC, id DESC (or date DESC) + OFFSET and there was NO matching index on package_scans, shipping_labels, ad_spend_daily, products, insights, so each page sorted the whole table on disk (~500k+290k+230k page calls so far). Now index scans, no temp-file sort. App side: loadLiveCfSessionData retries ONCE after 2.5 s on a timeout / network error and only then shows the warning (a stall that clears by itself shows nothing).\n// (previous text of this slot, kept) const APP_VERSION = "9.35"; // v9.35 NEW (Tar 2026-12-07, "ເມື່ອປ່ຽນມາໃຊ້ Token ຂອງເພຈ ແຕ່ຢາກຮູ້ທັນທີຖ້າ Token ເສຍອີກ"): a red warning bar appears at the top of the screen when a Pancake PAGE token stops working (orange when the health check itself has not run for 90+ minutes). Source: edge function pancake-token-health (pg_cron every 15 min, result stored in cf_poll_state key token_health) read through the new RPC pancake_token_status (security definer, ms_ok guard). The app polls it after login and every 5 minutes. Display only; nothing else changed. Backend of the same change (no index.html): every Pancake-using Live CF edge function (cf-send-bill, cf-send-arrival, cf-send-payment, cf-chat-poll, cf-pancake-poll, cf-qr-on-reply) now uses the long-lived page token from the Supabase secret PANCAKE_PAGE_TOKEN_<page_id> first; the old user token is only a fallback.
 // (previous text of this slot, kept) const APP_VERSION = "9.34"; // v9.34 NEW (Tar 2026-12-07, "ຢາກໃຫ້ເຮັດຄື POS ໃນ Pancake ທີ່ລວບລວມອໍເດີ CF ເພື່ອສົ່ງບິນ/ຕິດຕາມລູກຄ້າງ່າຍ: ເລກບິນ, ລິ້ງແຊັດ, ເບີໂທ, ທີ່ຢູ່, ຂົນສົ່ງ"): the Live CF page has a 4th view 📦 ຕິດຕາມອໍເດີ CF (all Live sessions together, newest first, up to 600). One row per CF order: CF no + POS label no + date, customer name with a 💬 chat link, phone (tap to call + 📋 copy), address + courier, courier bill number (📋 copy) + deposit time, total, and status badges (paid / sent to POS / bill message sent / parcel arrived at the branch / arrival message sent or failed). Filter chips with counts (sent to POS, parcel arrived, still with courier, arrival message failed, waiting for payment, cancelled, all) and a search box (CF no, name, phone, bill no, address). Data from the new RPC cf_track_orders (security definer, ms_ok guard) which joins live_cf_orders, live_sessions, couriers, online_orders, shipping_labels and the latest courier_bill_import_pages row. Chat link: https://pancake.vn/<page_id>?customer_id=<uuid> when the Pancake customer id is known (courier bill import, or an older Pancake order with the same phone), else the guessed form https://pancake.vn/<page_id>?c_id=<page_id>_<psid> (not verified yet, see HANDOFF). Display only for the existing tabs; the choice of view is remembered per device (lcf_view = track).
 // (previous text of this slot, kept) const APP_VERSION = "9.33"; // v9.33 NEW (Tar 2026-12-06, "ລູກຄ້າໂອນຫຼາຍສະລິບຕໍ່ອໍເດີ ຕ້ອງບວກຍອດ ແລະ ບອກວ່າເຫຼືອເທົ່າໃດ"): an order can now hold SEVERAL slips (new table live_cf_payments; live_cf_orders.slip_* stay as the summary: slip_amount_kip = SUM of the counted slips, slip_url/ref = latest, slip_ocr.verified = all verified). In the order cards (tab 🧾 ອໍເດີ / ສະລິບ) every counted slip shows as its own thumbnail with its amount, BCEL ✅ / OCR flag and a 🗑 button (RPC cf_void_payment: a wrong slip is voided, the sum is recomputed, an order left without slips goes back to open); the summary line reads "ໂອນແລ້ວ X · ຍອດບິນ Y · ເຫຼືອ Z"; the upload button now ADDS a slip (before it replaced the single slip); new button 🔗 copies the customer pay link (https://marketing.touktashop.online/pay?t=<pay_token>). The customer link page (pay.html + edge cf-pay v2) shows paid / remaining and a QR only for the remaining amount. Orders are loaded with their payments embedded (live_cf_payments FK order_id).
 // (previous text of this slot, kept) const APP_VERSION = "9.32"; // v9.32 FIX (Tar 2026-12-06, "ໜ້າອໍເດີອອນລາຍບໍ່ເຫັນລາຍການສິນຄ້າ ເຫັນແຕ່ຍອດເງິນ"): online_order_items reached 1009 rows and loadOnlineOrdersData (run each time the 🛒 ອໍເດີອອນລາຍ page opens / reloads) read it with a plain select("*"), which the API caps at 1000 rows in unspecified order, so items of the newest orders were cut off. It now pages through ALL rows with fetchAllRows (same as the first app load) for both online_orders and online_order_items, and shows a warning toast if any load fails. Data unchanged (all items were in the DB).
@@ -1708,7 +1708,8 @@ const APP_VERSION = "9.35"; // v9.35 NEW (Tar 2026-12-07, "ເມື່ອປ່
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.34"; // (v9.34 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.35"; // (v9.35 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.34"; // (v9.34 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.33"; // (v9.33 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.32"; // (v9.32 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.31"; // (v9.31 text kept in the history comment lines of APP_VERSION above)
@@ -1862,7 +1863,8 @@ const APP_VERSION_PREV = "9.34"; // (v9.34 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.33"; // (v9.33 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.34"; // (v9.34 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.33"; // (v9.33 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.32"; // (v9.32 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.31"; // (v9.31 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.30"; // (v9.30 text kept in the history comment lines above)
@@ -13530,7 +13532,7 @@ async function loadLiveCfSessions(keepSelection){
   L.loading = false; render();
 }
 // silent=true: don't toggle the loading flag / re-render (caller renders)
-async function loadLiveCfSessionData(silent){
+async function loadLiveCfSessionData(silent, _retried){
   const L = lcf();
   const s = lcfSession();
   if(!s){ L.orders=[]; L.items=[]; L.comments=[]; L.feed=[]; L.lsp=[]; L.currentProduct=null; if(!silent) render(); return; }
@@ -13563,6 +13565,11 @@ async function loadLiveCfSessionData(silent){
     } else L.currentProduct = null;
   }catch(e){
     console.error("loadLiveCfSessionData failed:", e);
+    // v9.36: a short database stall ("statement timeout", "Failed to fetch") is retried once quietly before any warning is shown
+    if(!_retried && /timeout|failed to fetch|network/i.test(lcfErr(e))){
+      await new Promise(r=>setTimeout(r, 2500));
+      return loadLiveCfSessionData(silent, true);
+    }
     showToast("⚠️ ໂຫຼດຂໍ້ມູນ Live ບໍ່ສຳເລັດ: "+lcfErr(e), "error");
   }
   if(!silent) render();
