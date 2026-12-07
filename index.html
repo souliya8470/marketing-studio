@@ -1012,7 +1012,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.38"; // v9.38 CHANGE (Tar 2026-12-07, "ຊ່ອງທາງຈ່າຍໃສ່ເປັນ BCEL QR ໄດ້ ແຕ່ໃຫ້ໃສ່ໝາຍເຫດອັດຕະໂນມັດວາ ເກັບ COD ຂອງ CF"): the POS bill of a Live CF COD order keeps payment channel bcel_qr and its note is now filled automatically: "ອອນລາຍ <no> · 💵 ເກັບເງິນປາຍທາງ (COD) ຂອງ CF CFxxxxxx — ຍັງບໍ່ໄດ້ຮັບເງິນ ຂົນສົ່ງເກັບ <total> ກີບ" (CF number read from the online order notes). Nothing else changed.
+const APP_VERSION = "9.39"; // v9.39 CHANGE (Tar 2026-12-07, "ຈັດໜ້າຕັ້ງຄ່າ Live ໃໝ່ ມັນສັບສົນ ຢາກໃຫ້ແບ່ງເປັນໜ້າ ແຕ່ລະໜ້າເຮັດວຽກດຽວ"): Live CF ⚙️ setup view is split into 4 step tabs (cards with number, short description and a status line): 1 ເຊື່ອມ Live (Page/Video ID, reserve minutes, find Live from the page / paste link, backfill comments, end Live), 2 ສິນຄ້າ & ລະຫັດ CF (current product, pick from POS, add product, product/code list), 3 ອັດຕະໂນມັດ & ກວດລະບົບ (auto-send payment, live updates, webhook check; each button has a one-line explanation), 4 ສຽງແຈ້ງເຕືອນ (own-voice recording panel, always shown in this tab, no more toggle button). The chosen tab is remembered per device (localStorage lcf_setup_tab). Same element ids and handlers as before, only the layout changed; no DB change.
+// (previous text of this slot, kept) const APP_VERSION = "9.38"; // v9.38 CHANGE (Tar 2026-12-07, "ຊ່ອງທາງຈ່າຍໃສ່ເປັນ BCEL QR ໄດ້ ແຕ່ໃຫ້ໃສ່ໝາຍເຫດອັດຕະໂນມັດວາ ເກັບ COD ຂອງ CF"): the POS bill of a Live CF COD order keeps payment channel bcel_qr and its note is now filled automatically: "ອອນລາຍ <no> · 💵 ເກັບເງິນປາຍທາງ (COD) ຂອງ CF CFxxxxxx — ຍັງບໍ່ໄດ້ຮັບເງິນ ຂົນສົ່ງເກັບ <total> ກີບ" (CF number read from the online order notes). Nothing else changed.
 // (previous text of this slot, kept) const APP_VERSION = "9.37"; // v9.37 NEW (Tar 2026-12-07, "ໃຫ້ CF ເກັບເງິນປາຍທາງ (COD) ໄດ້ໃນກໍລະນີພິເສດ ແລະ ມີແຈ້ງເຕືອນແອດມິນໃນອໍເດີ ບໍ່ໃຫ້ລໍສະລິບ"): Live CF orders can be marked COD. New button 💵 ເກັບປາຍທາງ (COD) on an OPEN order without a slip (RPC cf_set_cod; undo with ↩️ ປ່ຽນເປັນໂອນເງິນ). A COD order shows a yellow banner (who set it, the amount the courier must collect), moves to its own tab 💵 COD (ເກັບປາຍທາງ) so it is no longer mixed with the orders waiting for a slip, never expires (cf_release_expired skips it, reservation time limit cleared) and gets NO automatic QR message (cf_auto_send_payments skips it). Hand-off for a COD order needs no slip: button ✅ ສົ່ງ POS (COD) -> cf_handoff_to_online (needs name, phone and address; creates online_orders.payment_method = cod) -> existing confirmOnlineOrder, which already sets shipping_labels.cod_amount = order total. The POS bill note gets \" · COD\". NOTE: POS has no COD payment channel, so the bill still records channel bcel_qr like every online order (asked Tar). DB: live_cf_orders.payment_mode (transfer|cod), cod_set_by, cod_set_at (migration live_cf_cod_support).
 // (previous text of this slot, kept) const APP_VERSION = "9.36"; // v9.36 FIX (Tar 2026-12-07, screenshot of the red toast "ໂຫຼດຂໍ້ມູນ Live ບໍ່ສຳເລັດ: canceling statement due to statement timeout", "ຫາສາເຫດ ແລະ ແກ້ບໍ່ໃຫ້ມີແຈ້ງເຕືອນອີກ"): cause = short database stalls (cron "job startup timeout" at the same minute) made the Live page queries exceed the API statement timeout. Root causes fixed in the database (migration perf_order_indexes_for_app_paging): the app pages big tables with ORDER BY created_at DESC, id DESC (or date DESC) + OFFSET and there was NO matching index on package_scans, shipping_labels, ad_spend_daily, products, insights, so each page sorted the whole table on disk (~500k+290k+230k page calls so far). Now index scans, no temp-file sort. App side: loadLiveCfSessionData retries ONCE after 2.5 s on a timeout / network error and only then shows the warning (a stall that clears by itself shows nothing).\n// (previous text of this slot, kept) const APP_VERSION = "9.35"; // v9.35 NEW (Tar 2026-12-07, "ເມື່ອປ່ຽນມາໃຊ້ Token ຂອງເພຈ ແຕ່ຢາກຮູ້ທັນທີຖ້າ Token ເສຍອີກ"): a red warning bar appears at the top of the screen when a Pancake PAGE token stops working (orange when the health check itself has not run for 90+ minutes). Source: edge function pancake-token-health (pg_cron every 15 min, result stored in cf_poll_state key token_health) read through the new RPC pancake_token_status (security definer, ms_ok guard). The app polls it after login and every 5 minutes. Display only; nothing else changed. Backend of the same change (no index.html): every Pancake-using Live CF edge function (cf-send-bill, cf-send-arrival, cf-send-payment, cf-chat-poll, cf-pancake-poll, cf-qr-on-reply) now uses the long-lived page token from the Supabase secret PANCAKE_PAGE_TOKEN_<page_id> first; the old user token is only a fallback.
 // (previous text of this slot, kept) const APP_VERSION = "9.34"; // v9.34 NEW (Tar 2026-12-07, "ຢາກໃຫ້ເຮັດຄື POS ໃນ Pancake ທີ່ລວບລວມອໍເດີ CF ເພື່ອສົ່ງບິນ/ຕິດຕາມລູກຄ້າງ່າຍ: ເລກບິນ, ລິ້ງແຊັດ, ເບີໂທ, ທີ່ຢູ່, ຂົນສົ່ງ"): the Live CF page has a 4th view 📦 ຕິດຕາມອໍເດີ CF (all Live sessions together, newest first, up to 600). One row per CF order: CF no + POS label no + date, customer name with a 💬 chat link, phone (tap to call + 📋 copy), address + courier, courier bill number (📋 copy) + deposit time, total, and status badges (paid / sent to POS / bill message sent / parcel arrived at the branch / arrival message sent or failed). Filter chips with counts (sent to POS, parcel arrived, still with courier, arrival message failed, waiting for payment, cancelled, all) and a search box (CF no, name, phone, bill no, address). Data from the new RPC cf_track_orders (security definer, ms_ok guard) which joins live_cf_orders, live_sessions, couriers, online_orders, shipping_labels and the latest courier_bill_import_pages row. Chat link: https://pancake.vn/<page_id>?customer_id=<uuid> when the Pancake customer id is known (courier bill import, or an older Pancake order with the same phone), else the guessed form https://pancake.vn/<page_id>?c_id=<page_id>_<psid> (not verified yet, see HANDOFF). Display only for the existing tabs; the choice of view is remembered per device (lcf_view = track).
@@ -1710,7 +1711,8 @@ const APP_VERSION = "9.38"; // v9.38 CHANGE (Tar 2026-12-07, "ຊ່ອງທາ
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.37"; // (v9.37 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.38"; // (v9.38 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.37"; // (v9.37 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.36"; // (v9.36 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.35"; // (v9.35 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.34"; // (v9.34 text kept in the history comment lines of APP_VERSION above)
@@ -1867,7 +1869,8 @@ const APP_VERSION_PREV = "9.37"; // (v9.37 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.36"; // (v9.36 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.37"; // (v9.37 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.36"; // (v9.36 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.35"; // (v9.35 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.34"; // (v9.34 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.33"; // (v9.33 text kept in the history comment lines above)
@@ -13893,42 +13896,93 @@ function renderLcfSession(s){
     ${renderLcfTabs()}
   `;
   }
-  return `
-    <div class="card" style="margin-bottom:14px;">
-      ${lcfPickerHtml(s, false)}
-      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; background:var(--tint-highlight); border-radius:8px; padding:10px 14px; margin-bottom:10px;">
+  return renderLcfSetup(s);
+}
+/* ---------- v9.39: setup view split into 4 steps (one job per tab) ---------- */
+const LCF_SETUP_TABS = ["live","products","auto","voice"];
+function lcfSetupTabPref(){ try{ const v = localStorage.getItem("lcf_setup_tab"); return LCF_SETUP_TABS.includes(v) ? v : "live"; }catch(e){ return "live"; } }
+function lcfSetSetupTabPref(v){ try{ localStorage.setItem("lcf_setup_tab", v); }catch(e){} }
+function renderLcfSetup(s){
+  const L = lcf();
+  if(!L.setupTab) L.setupTab = lcfSetupTabPref();
+  const tab = L.setupTab;
+  const ended = s.status==="ended";
+  const nProd = (L.lsp||[]).length;
+  let voiceTxt = "—";
+  try{ if(lcfVoice.loaded){ const rows = lcfVoiceRows(); voiceTxt = fmt(rows.filter(r=>lcfVoice.clips[r.key]).length)+" / "+fmt(rows.length)+" ຄລິບ"; } else voiceTxt = "ອັດສຽງຂອງຂ້ອຍ"; }catch(e){}
+  const steps = [
+    {k:"live", n:"1", t:"ເຊື່ອມ Live", sub: ended ? "⚫ ຈົບແລ້ວ" : (s.fb_video_id ? "✅ ເຊື່ອມ Video ແລ້ວ" : "⚠️ ຍັງບໍ່ໄດ້ເຊື່ອມ"), d:"Facebook Live + ເວລາຈອງ"},
+    {k:"products", n:"2", t:"ສິນຄ້າ & ລະຫັດ CF", sub: nProd ? "✅ "+fmt(nProd)+" ລາຍການ" : "⚠️ ຍັງບໍ່ມີສິນຄ້າ", d:"ເລືອກສິນຄ້າ ແລະ ແກ້ລະຫັດ"},
+    {k:"auto", n:"3", t:"ອັດຕະໂນມັດ & ກວດລະບົບ", sub: s.auto_send_payment===false ? "⚪ ສົ່ງຍອດ: ປິດ" : "🟢 ສົ່ງຍອດ: ເປີດ", d:"ສົ່ງຍອດ+QR, ອັບເດດສົດ, ກວດການເຊື່ອມຕໍ່"},
+    {k:"voice", n:"4", t:"ສຽງແຈ້ງເຕືອນ", sub: voiceTxt, d:"ອັດສຽງຂອງຕົນເອງ"}
+  ];
+  const stepBar = `<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; margin-bottom:14px;">${steps.map(x=>`
+    <button type="button" data-lcf-stab="${x.k}" style="text-align:left; cursor:pointer; padding:10px 12px; border-radius:10px; border:2px solid ${tab===x.k?"var(--primary,#c8553d)":"var(--border,#ddd)"}; background:${tab===x.k?"var(--tint-highlight,#fbf1ea)":"var(--card,#fff)"}; color:inherit; font:inherit;">
+      <div style="display:flex; align-items:center; gap:8px;"><span style="display:inline-flex; width:24px; height:24px; border-radius:50%; align-items:center; justify-content:center; background:${tab===x.k?"var(--primary,#c8553d)":"var(--border,#ddd)"}; color:${tab===x.k?"#fff":"inherit"}; font-weight:700; font-size:13px;">${x.n}</span><b>${x.t}</b></div>
+      <div class="small-muted" style="margin-top:4px;">${x.d}</div>
+      <div style="margin-top:2px; font-size:12px; font-weight:600;">${x.sub}</div>
+    </button>`).join("")}</div>`;
+  const sec = (title, hint)=>`<div style="margin:0 0 8px;"><b style="font-size:15px;">${title}</b>${hint?`<div class="small-muted">${hint}</div>`:""}</div>`;
+  const row = (btn, desc)=>`<div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:10px 0; border-bottom:1px solid var(--border,#eee);"><div style="min-width:260px;">${btn}</div><div class="small-muted" style="flex:1; min-width:200px;">${desc}</div></div>`;
+  let body = "";
+  if(tab==="live"){
+    body = `
+      ${sec("ຂໍ້ມູນ Live", "ຂໍ້ມູນການເຊື່ອມຕໍ່ກັບ Facebook ຂອງ Live ນີ້")}
+      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; background:var(--tint-highlight); border-radius:8px; padding:10px 14px; margin-bottom:16px;">
         <div><span class="small-muted">Page ID</span><div>${esc(s.fb_page_id||"—")}</div></div>
-        <div><span class="small-muted">Video ID</span><div>${esc(s.fb_video_id||"—")}</div></div>
-        <div><span class="small-muted">ຈອງສະຕັອກ (ນາທີ)</span>
-          <div style="display:flex; gap:6px;"><input type="number" min="0" id="lcf-hold-input" value="${esc(s.reserve_minutes)}" style="width:90px;">
-          <button class="btn btn-sm btn-outline" id="lcf-hold-save">💾</button></div></div>
-        <div><span class="small-muted">ສິນຄ້າທີ່ກຳລັງຂາຍ (ຄອມເມັ້ນ "CF" ເປົ່າໆ ຈະຖືກນັບເປັນສິນຄ້ານີ້)</span>
-          <div><b>${L.currentProduct ? esc(L.currentProduct.name)+` <span class="small-muted">(${fmt(L.currentProduct.online_price_kip||L.currentProduct.price_1)} ກີບ · ສະຕັອກ ${fmt(L.currentProduct.stock_qty)})</span>` : "— ຍັງບໍ່ໄດ້ຕັ້ງ —"}</b></div></div>
+        <div><span class="small-muted">Video ID</span><div>${esc(s.fb_video_id||"—")} ${s.fb_video_id?"✅":"⚠️"}</div></div>
+        <div><span class="small-muted">ຈອງສະຕັອກ (ນາທີ, 0 = ບໍ່ປ່ອຍ)</span>
+          <div style="display:flex; gap:6px;"><input type="number" min="0" id="lcf-hold-input" value="${esc(s.reserve_minutes)}" style="width:120px;">
+          <button class="btn btn-sm btn-outline" id="lcf-hold-save">💾 ບັນທຶກ</button></div></div>
       </div>
-      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-        <button class="btn btn-sm btn-outline" id="lcf-set-product">➕ ເພີ່ມສິນຄ້າເຂົ້າ Live</button>
-        <a class="btn btn-sm" href="https://pos.touktashop.online/#stock/live" target="_blank" rel="noopener" style="text-decoration:none;">🏪 ເລືອກສິນຄ້າຈາກ POS</a>
-        ${L.currentProduct ? `<button class="btn btn-sm btn-outline" id="lcf-clear-product">ລ້າງສິນຄ້າ</button>` : ""}
-        ${s.status!=="ended" ? `<button class="btn btn-sm btn-outline" id="lcf-find-video">🔍 ຫາ Live ຈາກເພຈ</button>` : ""}
-        ${s.fb_video_id ? `<button class="btn btn-sm btn-outline" id="lcf-backfill">📥 ດຶງຄອມເມັ້ນຍ້ອນຫຼັງ</button>` : ""}
-        <button class="btn btn-sm btn-outline" id="lcf-webhook-check">🔌 ກວດ Webhook</button>
-        <button class="btn btn-sm ${lcfVoice.open?"":"btn-outline"}" id="lcf-voice-open">🎙️ ອັດສຽງຂອງຂ້ອຍ</button>
-        <button class="btn btn-sm btn-outline" id="lcf-autosend">${s.auto_send_payment===false?"⚪ 🤖 ສົ່ງຍອດອັດຕະໂນມັດ: ປິດ (ກົດເປີດ)":"🟢 🤖 ສົ່ງຍອດອັດຕະໂນມັດ: ເປີດ (ກົດປິດ)"}</button>
-        <button class="btn btn-sm btn-outline" id="lcf-realtime">${L.realtime?"🟢 ອັບເດດສົດ: ເປີດ (ກົດປິດ)":"⚪ ເປີດອັບເດດສົດ"}</button>
-        ${s.status!=="ended" ? `<button class="btn btn-sm btn-outline" id="lcf-end" style="color:var(--danger); border-color:var(--danger);">⏹️ ຈົບ Live</button>` : ""}
-      </div>
-      ${L.productTarget==="list" ? renderLcfProductSearch("ຄົ້ນຫາສິນຄ້າທີ່ຈະເພີ່ມ (ຊື່ ຫຼື ບາໂຄດ)") : ""}
-      ${renderLcfProductList(s)}
-      ${L.videos.length ? `<div style="margin-top:8px;"><b>ເລືອກ Live ທີ່ກຳລັງອອກອາກາດ:</b>${L.videos.map(v=>`
+      ${ended ? "" : `
+      ${sec("ເຊື່ອມກັບ Facebook Live", "ຕ້ອງເຊື່ອມ Video ID ກ່ອນ ລະບົບຈຶ່ງດຶງຄອມເມັ້ນຂອງ Live ນີ້ໄດ້")}
+      ${row(`<button class="btn btn-sm btn-outline" id="lcf-find-video">🔍 ຫາ Live ຈາກເພຈ</button>`, "ກົດເພື່ອໃຫ້ລະບົບຫາ Live ທີ່ກຳລັງອອກອາກາດຂອງເພຈ ແລ້ວເລືອກ")}
+      ${L.videos.length ? `<div style="margin:6px 0;"><b>ເລືອກ Live ທີ່ກຳລັງອອກອາກາດ:</b>${L.videos.map(v=>`
         <div style="display:flex; gap:8px; align-items:center; padding:6px 0; border-bottom:1px solid var(--border,#eee);">
           <div style="flex:1;"><div>${esc(v.title||"(ບໍ່ມີຊື່)")}</div><div class="small-muted">${esc(v.status)} · ${esc(v.video_id)}</div></div>
           <button class="btn btn-sm" data-lcf-pick-video="${esc(v.video_id)}">ໃຊ້ອັນນີ້</button>
         </div>`).join("")}</div>` : ""}
-      ${s.status!=="ended" ? `<div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-        <span class="small-muted">ຫຼືວາງລິ້ງ Live / Video ID ເອງ:</span><input type="text" id="lcf-video-manual" placeholder="https://www.facebook.com/.../videos/123..." style="max-width:320px; flex:1;">
-        <button class="btn btn-sm btn-outline" id="lcf-video-manual-save">ເຊື່ອມ</button></div>` : ""}
-      ${L.webhookInfo ? `<div class="small-muted" style="margin-top:8px;">${L.webhookInfo}</div>` : ""}
-      ${lcfVoice.open ? renderLcfVoicePanel() : ""}
+      <div style="padding:10px 0; display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+        <span class="small-muted">ຫຼືວາງລິ້ງ Live / Video ID ເອງ:</span><input type="text" id="lcf-video-manual" placeholder="https://www.facebook.com/.../videos/123..." style="max-width:360px; flex:1;">
+        <button class="btn btn-sm btn-outline" id="lcf-video-manual-save">ເຊື່ອມ</button></div>
+      ${s.fb_video_id ? row(`<button class="btn btn-sm btn-outline" id="lcf-backfill">📥 ດຶງຄອມເມັ້ນຍ້ອນຫຼັງ</button>`, "ໃຊ້ເມື່ອເປີດລະບົບຊ້າ ຫຼື ຄອມເມັ້ນຫາຍ — ດຶງຄອມເມັ້ນທີ່ຜ່ານມາຂອງ Live ນີ້ເຂົ້າມາ") : ""}
+      <div style="margin-top:18px; padding-top:12px; border-top:2px solid var(--border,#eee);">
+        ${sec("ຈົບ Live", "ກົດເມື່ອ Live ຈົບແລ້ວ — ລະບົບຈະຢຸດດຶງຄອມເມັ້ນຂອງ Live ນີ້")}
+        <button class="btn btn-sm btn-outline" id="lcf-end" style="color:var(--danger); border-color:var(--danger);">⏹️ ຈົບ Live</button>
+      </div>`}`;
+  } else if(tab==="products"){
+    body = `
+      ${sec("ສິນຄ້າທີ່ໄລ້ໃນ Live ນີ້", "ເລືອກສິນຄ້າ ແລະ ກຳນົດລະຫັດ — ລູກຄ້າພິມລະຫັດ (ເຊັ່ນ A1 ຫຼື A1 2) ເພື່ອສັ່ງ")}
+      <div style="background:var(--tint-highlight); border-radius:8px; padding:10px 14px; margin-bottom:10px;">
+        <span class="small-muted">ສິນຄ້າທີ່ກຳລັງຂາຍ (ຄອມເມັ້ນ "CF" ເປົ່າໆ ຈະຖືກນັບເປັນສິນຄ້ານີ້)</span>
+        <div><b>${L.currentProduct ? esc(L.currentProduct.name)+` <span class="small-muted">(${fmt(L.currentProduct.online_price_kip||L.currentProduct.price_1)} ກີບ · ສະຕັອກ ${fmt(L.currentProduct.stock_qty)})</span>` : "— ຍັງບໍ່ໄດ້ຕັ້ງ —"}</b></div>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <a class="btn btn-sm" href="https://pos.touktashop.online/#stock/live" target="_blank" rel="noopener" style="text-decoration:none;">🏪 ເລືອກສິນຄ້າຈາກ POS (ແນະນຳ)</a>
+        <button class="btn btn-sm btn-outline" id="lcf-set-product">➕ ເພີ່ມສິນຄ້າເຂົ້າ Live</button>
+        ${L.currentProduct ? `<button class="btn btn-sm btn-outline" id="lcf-clear-product">ລ້າງສິນຄ້າທີ່ກຳລັງຂາຍ</button>` : ""}
+      </div>
+      ${L.productTarget==="list" ? renderLcfProductSearch("ຄົ້ນຫາສິນຄ້າທີ່ຈະເພີ່ມ (ຊື່ ຫຼື ບາໂຄດ)") : ""}
+      ${renderLcfProductList(s)}`;
+  } else if(tab==="auto"){
+    body = `
+      ${sec("ລະບົບອັດຕະໂນມັດ", "ເປີດ/ປິດ ການເຮັດວຽກອັດຕະໂນມັດຂອງ Live ນີ້")}
+      ${row(`<button class="btn btn-sm btn-outline" id="lcf-autosend">${s.auto_send_payment===false?"⚪ 🤖 ສົ່ງຍອດອັດຕະໂນມັດ: ປິດ (ກົດເປີດ)":"🟢 🤖 ສົ່ງຍອດອັດຕະໂນມັດ: ເປີດ (ກົດປິດ)"}</button>`, "ເມື່ອລູກຄ້າ CF ລະບົບສົ່ງຍອດເງິນ + QR ໃຫ້ລູກຄ້າໃນແຊັດເອງ. ອໍເດີ COD ບໍ່ສົ່ງ.")}
+      ${row(`<button class="btn btn-sm btn-outline" id="lcf-realtime">${L.realtime?"🟢 ອັບເດດສົດ: ເປີດ (ກົດປິດ)":"⚪ ເປີດອັບເດດສົດ"}</button>`, "ໜ້າຈໍອັບເດດເອງທັນທີເມື່ອມີຄອມເມັ້ນ/ອໍເດີໃໝ່ (ບໍ່ຕ້ອງກົດໂຫຼດຄືນ)")}
+      <div style="margin-top:18px;">${sec("ກວດລະບົບ", "ໃຊ້ເມື່ອສົງໄສວ່າຄອມເມັ້ນບໍ່ເຂົ້າ")}</div>
+      ${row(`<button class="btn btn-sm btn-outline" id="lcf-webhook-check">🔌 ກວດ Webhook</button>`, "ກວດວ່າ Facebook ສົ່ງຄອມເມັ້ນມາຫາລະບົບຢູ່ບໍ")}
+      ${L.webhookInfo ? `<div class="small-muted" style="margin-top:8px;">${L.webhookInfo}</div>` : ""}`;
+  } else {
+    body = `
+      ${sec("ສຽງແຈ້ງເຕືອນ", "ອັດສຽງຂອງຕົນເອງ ເພື່ອໃຫ້ລະບົບເວົ້າແຈ້ງເຕືອນຕອນໄລ້ (ເຊັ່ນ ສິນຄ້າ A5 ໝົດແລ້ວ)")}
+      ${renderLcfVoicePanel()}`;
+  }
+  return `
+    ${stepBar}
+    <div class="card" style="margin-bottom:14px;">
+      ${lcfPickerHtml(s, false)}
+      ${body}
     </div>
   `;
 }
@@ -15429,6 +15483,12 @@ function attachLiveCfEvents(){
   on("lcf-view-orders", ()=>{ L.view = "orders"; lcfSetViewPref("orders"); render(); });
   on("lcf-view-track", ()=>{ L.view = "track"; lcfSetViewPref("track"); render(); });
   on("lcf-voice-open", ()=>{ lcfVoice.open = !lcfVoice.open; if(lcfVoice.open) lcfVoiceLoad(); render(); });
+  // v9.39: setup view step tabs
+  document.querySelectorAll("[data-lcf-stab]").forEach(el=>el.addEventListener("click", ()=>{
+    const k = el.getAttribute("data-lcf-stab"); L.setupTab = k; lcfSetSetupTabPref(k);
+    if(k==="voice" && !lcfVoice.loaded) lcfVoiceLoad();
+    render();
+  }));
   on("lcf-voice-test1", ()=>lcfVoiceTest(["v_askcode","v_maybe","c_a","d_4","v_or","c_a","d_2"]));
   on("lcf-voice-test2", ()=>lcfVoiceTest(["v_item","c_a","d_5","v_out"]));
   document.querySelectorAll("[data-vc-rec]").forEach(el=>el.addEventListener("click", ()=>lcfVoiceRecToggle(el.getAttribute("data-vc-rec"))));
