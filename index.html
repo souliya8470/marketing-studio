@@ -1012,7 +1012,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.34"; // v9.34 NEW (Tar 2026-12-07, "ຢາກໃຫ້ເຮັດຄື POS ໃນ Pancake ທີ່ລວບລວມອໍເດີ CF ເພື່ອສົ່ງບິນ/ຕິດຕາມລູກຄ້າງ່າຍ: ເລກບິນ, ລິ້ງແຊັດ, ເບີໂທ, ທີ່ຢູ່, ຂົນສົ່ງ"): the Live CF page has a 4th view 📦 ຕິດຕາມອໍເດີ CF (all Live sessions together, newest first, up to 600). One row per CF order: CF no + POS label no + date, customer name with a 💬 chat link, phone (tap to call + 📋 copy), address + courier, courier bill number (📋 copy) + deposit time, total, and status badges (paid / sent to POS / bill message sent / parcel arrived at the branch / arrival message sent or failed). Filter chips with counts (sent to POS, parcel arrived, still with courier, arrival message failed, waiting for payment, cancelled, all) and a search box (CF no, name, phone, bill no, address). Data from the new RPC cf_track_orders (security definer, ms_ok guard) which joins live_cf_orders, live_sessions, couriers, online_orders, shipping_labels and the latest courier_bill_import_pages row. Chat link: https://pancake.vn/<page_id>?customer_id=<uuid> when the Pancake customer id is known (courier bill import, or an older Pancake order with the same phone), else the guessed form https://pancake.vn/<page_id>?c_id=<page_id>_<psid> (not verified yet, see HANDOFF). Display only for the existing tabs; the choice of view is remembered per device (lcf_view = track).
+const APP_VERSION = "9.35"; // v9.35 NEW (Tar 2026-12-07, "ເມື່ອປ່ຽນມາໃຊ້ Token ຂອງເພຈ ແຕ່ຢາກຮູ້ທັນທີຖ້າ Token ເສຍອີກ"): a red warning bar appears at the top of the screen when a Pancake PAGE token stops working (orange when the health check itself has not run for 90+ minutes). Source: edge function pancake-token-health (pg_cron every 15 min, result stored in cf_poll_state key token_health) read through the new RPC pancake_token_status (security definer, ms_ok guard). The app polls it after login and every 5 minutes. Display only; nothing else changed. Backend of the same change (no index.html): every Pancake-using Live CF edge function (cf-send-bill, cf-send-arrival, cf-send-payment, cf-chat-poll, cf-pancake-poll, cf-qr-on-reply) now uses the long-lived page token from the Supabase secret PANCAKE_PAGE_TOKEN_<page_id> first; the old user token is only a fallback.
+// (previous text of this slot, kept) const APP_VERSION = "9.34"; // v9.34 NEW (Tar 2026-12-07, "ຢາກໃຫ້ເຮັດຄື POS ໃນ Pancake ທີ່ລວບລວມອໍເດີ CF ເພື່ອສົ່ງບິນ/ຕິດຕາມລູກຄ້າງ່າຍ: ເລກບິນ, ລິ້ງແຊັດ, ເບີໂທ, ທີ່ຢູ່, ຂົນສົ່ງ"): the Live CF page has a 4th view 📦 ຕິດຕາມອໍເດີ CF (all Live sessions together, newest first, up to 600). One row per CF order: CF no + POS label no + date, customer name with a 💬 chat link, phone (tap to call + 📋 copy), address + courier, courier bill number (📋 copy) + deposit time, total, and status badges (paid / sent to POS / bill message sent / parcel arrived at the branch / arrival message sent or failed). Filter chips with counts (sent to POS, parcel arrived, still with courier, arrival message failed, waiting for payment, cancelled, all) and a search box (CF no, name, phone, bill no, address). Data from the new RPC cf_track_orders (security definer, ms_ok guard) which joins live_cf_orders, live_sessions, couriers, online_orders, shipping_labels and the latest courier_bill_import_pages row. Chat link: https://pancake.vn/<page_id>?customer_id=<uuid> when the Pancake customer id is known (courier bill import, or an older Pancake order with the same phone), else the guessed form https://pancake.vn/<page_id>?c_id=<page_id>_<psid> (not verified yet, see HANDOFF). Display only for the existing tabs; the choice of view is remembered per device (lcf_view = track).
 // (previous text of this slot, kept) const APP_VERSION = "9.33"; // v9.33 NEW (Tar 2026-12-06, "ລູກຄ້າໂອນຫຼາຍສະລິບຕໍ່ອໍເດີ ຕ້ອງບວກຍອດ ແລະ ບອກວ່າເຫຼືອເທົ່າໃດ"): an order can now hold SEVERAL slips (new table live_cf_payments; live_cf_orders.slip_* stay as the summary: slip_amount_kip = SUM of the counted slips, slip_url/ref = latest, slip_ocr.verified = all verified). In the order cards (tab 🧾 ອໍເດີ / ສະລິບ) every counted slip shows as its own thumbnail with its amount, BCEL ✅ / OCR flag and a 🗑 button (RPC cf_void_payment: a wrong slip is voided, the sum is recomputed, an order left without slips goes back to open); the summary line reads "ໂອນແລ້ວ X · ຍອດບິນ Y · ເຫຼືອ Z"; the upload button now ADDS a slip (before it replaced the single slip); new button 🔗 copies the customer pay link (https://marketing.touktashop.online/pay?t=<pay_token>). The customer link page (pay.html + edge cf-pay v2) shows paid / remaining and a QR only for the remaining amount. Orders are loaded with their payments embedded (live_cf_payments FK order_id).
 // (previous text of this slot, kept) const APP_VERSION = "9.32"; // v9.32 FIX (Tar 2026-12-06, "ໜ້າອໍເດີອອນລາຍບໍ່ເຫັນລາຍການສິນຄ້າ ເຫັນແຕ່ຍອດເງິນ"): online_order_items reached 1009 rows and loadOnlineOrdersData (run each time the 🛒 ອໍເດີອອນລາຍ page opens / reloads) read it with a plain select("*"), which the API caps at 1000 rows in unspecified order, so items of the newest orders were cut off. It now pages through ALL rows with fetchAllRows (same as the first app load) for both online_orders and online_order_items, and shows a warning toast if any load fails. Data unchanged (all items were in the DB).
 // (previous text of this slot, kept) const APP_VERSION = "9.31"; // v9.31 NEW (Tar 2026-12-05, "ໃບບິນທີ່ມາຈາກ Live CF ຂຶ້ນວ່າ online_store ຢາກໃຫ້ຂຽນ CF/ໄລຟ໌ສົດ ເພື່ອກອງຕາມແຫຼ່ງທີ່ມາ"): labels created from a Live CF hand-off (online order whose notes start with "Live CF") now get shipping_labels.source = "live_cf" instead of "online_store". Shown as "🔴 ໄລຟ໌ສົດ (CF)" in the ສ້າງໂດຍ column; the online-store source now also has a readable name "🛒 ອອນລາຍ (ໜ້າຂາຍ)" (before the raw text online_store showed). Both source filters (ພິມໃບບິນ history list and the print-status list) got the two new options. live_cf behaves exactly like online_store everywhere else (no extra " x qty" after the item lines, courier-bill bucket "online", badge). Existing label L00568 was switched by SQL.\n// (previous text of this slot, kept) const APP_VERSION = "9.30"; // v9.30 NEW (Tar 2026-12-04, during the real Live, "ລູກຄ້າ CF 3 ແຕ່ປ່ຽນໃຈເອົາ 1 ຫຼື 2 — ຢາກແກ້ຈຳນວນໄດ້ ບໍ່ແມ່ນລຶບຢ່າງດຽວ ແລ້ວສົ່ງສະຫຼຸບບິນ+QR ຕາມຍອດໃໝ່"): in the order cards (tab 🧾 ອໍເດີ / ສະລິບ) every RESERVED line now has a ✏️ button next to ✖ that opens a popup to set the new quantity (1-99, shows the new bill total). Server: new RPC cf_set_item_qty (security definer; checks stock via cf_reserved_qty and the promo max_qty when increasing, recalculates the order total). After saving, the new bill + QR is sent again: for open orders the auto-sender does it when it is on (amount differs), otherwise (and for slip_attached orders, which the auto-sender skips) the app calls the same send as the 📨 button. If the customer already paid more, the money difference is handled by staff.\n// (previous text of this slot, kept) const APP_VERSION = "9.29"; // v9.29 NEW (Tar 2026-12-04, during the real Live, "ຢາກໃຫ້ມີຮູບໂສຢູ່ຂ້າງຊື່ສິນຄ້າ ເພື່ອແກ້ໄດ້ໂດຍດ່ວນ ສ່ວນຕົ້ນທຶນໃຫ້ດຶງຕາມ POS"): every Live product row (monitor list and setup list) has a ✏️ button that opens a quick-edit popup: product name (also changes the POS name), Live price (price_override of that row, same as the 💲 popup; a price equal to the POS/Excel price clears the override) and POS stock. Stock goes through the new RPC cf_live_edit_product -> POS own adjust_product_stock_logged (new ADJ lot at the product current POS cost, or FIFO consume), so lots and stock_qty stay consistent; the POS cost (avg_cost / cost_baht) is shown read-only and never edited here. The promo-edit button of 🔥 rows moved from ✏️ to 🔥. 💲 popup code is kept (hook still works).
@@ -1707,7 +1708,8 @@ const APP_VERSION = "9.34"; // v9.34 NEW (Tar 2026-12-07, "ຢາກໃຫ້ເ
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.33"; // (v9.33 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.34"; // (v9.34 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.33"; // (v9.33 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.32"; // (v9.32 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.31"; // (v9.31 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.30"; // (v9.30 text kept in the history comment lines of APP_VERSION above)
@@ -1860,7 +1862,8 @@ const APP_VERSION_PREV = "9.33"; // (v9.33 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.32"; // (v9.32 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.33"; // (v9.33 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.32"; // (v9.32 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.31"; // (v9.31 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.30"; // (v9.30 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.29"; // (v9.29 text kept in the history comment lines above)
@@ -13716,6 +13719,35 @@ async function lcfTrackLoad(){
   }catch(e){ console.error("lcfTrackLoad failed:", e); T.err = lcfErr(e); }
   T.loading = false; render();
 }
+// v9.35: red warning bar when a Pancake page token stops working (see edge function pancake-token-health)
+function msPancakeBannerSet(kind, html){
+  try{
+    let el = document.getElementById("ms-pancake-banner");
+    if(!kind){ if(el) el.remove(); return; }
+    if(!el){
+      el = document.createElement("div"); el.id = "ms-pancake-banner";
+      el.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:99999;padding:8px 14px;font-size:13px;font-weight:600;text-align:center;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25);";
+      document.body.appendChild(el);
+    }
+    el.style.background = kind==="bad" ? "#c62828" : "#e65100";
+    el.innerHTML = html;
+  }catch(e){ /* banner is best effort */ }
+}
+async function msPancakeHealthTick(){
+  try{
+    if(typeof STATE==="undefined" || !STATE.currentUser || typeof sb==="undefined"){ msPancakeBannerSet(null); return; }
+    const {data, error} = await sb.rpc("pancake_token_status");
+    if(error || !data || !data.known) return;
+    const bad = Array.isArray(data.bad) ? data.bad : [];
+    if(bad.length){
+      msPancakeBannerSet("bad", "🔴 Token Pancake ເສຍແລ້ວ — ລະບົບສົ່ງຂໍ້ຄວາມ/ອ່ານແຊັດ/ດຶງຄອມເມັ້ນບໍ່ໄດ້. ແຈ້ງ Tar ໃຫ້ເອົາ Token ຂອງເພຈໃໝ່ໄປໃສ່ Supabase (" + bad.map(b=>esc(String(b.page_id||""))).join(", ") + ")");
+    }else if(Number(data.age_min) > 90){
+      msPancakeBannerSet("stale", "🟠 ລະບົບກວດ Token Pancake ບໍ່ໄດ້ເຮັດວຽກມາ " + Math.round(Number(data.age_min)) + " ນາທີແລ້ວ — ແຈ້ງ Tar ໃຫ້ກວດ");
+    }else msPancakeBannerSet(null);
+  }catch(e){ /* ignore */ }
+}
+setTimeout(msPancakeHealthTick, 5000);
+setInterval(msPancakeHealthTick, 5*60*1000);
 function lcfChatUrl(r){
   if(!r.fb_page_id) return "";
   if(r.chat_customer_id) return `https://pancake.vn/${encodeURIComponent(r.fb_page_id)}?customer_id=${encodeURIComponent(r.chat_customer_id)}`;
