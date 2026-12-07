@@ -350,7 +350,7 @@
   /* v9.21: Live CF monitor (Kaiymuan-style): two columns, compact coloured product rows, tall live-comment column, top-right CF pop-ups */
   .lcf-mon{display:grid; grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr); gap:14px; align-items:start;}
   @media (max-width:900px){ .lcf-mon{grid-template-columns:1fr;} }
-  .lcf-prow{display:grid; grid-template-columns:minmax(0,1fr) 74px 52px 86px 54px; gap:6px; align-items:center; padding:4px 10px; margin-bottom:3px; border-radius:6px; color:#fff; font-size:14px; line-height:1.35;}
+  .lcf-prow{display:grid; grid-template-columns:minmax(0,1fr) 74px 52px 86px 80px; gap:6px; align-items:center; padding:4px 10px; margin-bottom:3px; border-radius:6px; color:#fff; font-size:14px; line-height:1.35;}
   .lcf-prow.p-new{background:#2b61c4;} .lcf-prow.p-sold{background:#2e8b57;} .lcf-prow.p-low{background:#e67e22;} .lcf-prow.p-out{background:#c0252d;}
   .lcf-prow.p-cur{outline:3px solid #ffd54f; outline-offset:-2px;}
   /* v9.40: setup tab "ສິນຄ້າ & ລະຫັດ CF" (same colour meaning as the monitor: blue = no CF yet, green = has CF buyers, amber = 3 or fewer left, red = sold out) */
@@ -374,6 +374,13 @@
   .cfp-act{display:flex; flex-wrap:wrap; gap:6px;}
   [data-theme="dark"] .cfp-row.cfp-new{--bg:#1d2a45;} [data-theme="dark"] .cfp-row.cfp-sold{--bg:#173326;} [data-theme="dark"] .cfp-row.cfp-low{--bg:#3a2c12;} [data-theme="dark"] .cfp-row.cfp-out{--bg:#3b1a1e;}
   [data-theme="dark"] .cfp-chip{background:rgba(255,255,255,.12);}
+  /* v9.41: closed codes (grey) + bulk open/close bar */
+  .cfp-row.cfp-closed{--c:#7d8591; --bg:#eceef1;} .cfp-row.cfp-closed .cfp-name{opacity:.8;}
+  .cfp-chip.closed{background:#5b6470; color:#fff; font-weight:700;} .cfp-chip.open{background:#1f9d5c; color:#fff; font-weight:700;}
+  .cfp-bulk{display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px 12px; margin-bottom:10px; border-radius:10px; background:#f3eefb; border:2px solid #8e44ad;}
+  .cfp-bulk b{color:#6c2f8a;} .cfp-bulk input{width:150px !important; text-transform:uppercase;}
+  .lcf-prow.p-closed{background:#6b7280;}
+  [data-theme="dark"] .cfp-row.cfp-closed{--bg:#262a31;} [data-theme="dark"] .cfp-bulk{background:#2a2038; border-color:#8e44ad;} [data-theme="dark"] .cfp-bulk b{color:#d9b3f0;}
   .lcf-rbtn{border:0; background:rgba(255,255,255,.25); color:#fff; border-radius:5px; cursor:pointer; padding:0; width:24px; height:22px; font-size:13px; line-height:1;}
   .lcf-phead{background:transparent !important; color:var(--muted,#777); font-size:12px; font-weight:700; padding-top:0; padding-bottom:2px;}
   .lcf-plist{max-height:calc(100vh - 360px); min-height:200px; overflow:auto;}
@@ -1033,7 +1040,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.40"; // v9.40 CHANGE (Tar 2026-12-07, "ໜ້າຕັ້ງຄ່າລະຫັດ CF ໃຫ້ເບິ່ງງ່າຍຂຶ້ນ ໃສ່ສີ ທຸກໜ້າເປັນສີຄີມ ຂຽວ ສົ້ມ ເບື່ອ ເອົາສະເພາະໜ້ານີ້ກ່ອນ"): only the setup tab 2 "ສິນຄ້າ & ລະຫັດ CF" (renderLcfProductList) is redesigned. Each product row is a coloured card with the same colour meaning as the monitor (blue = no CF yet, green = has CF buyers, amber = 3 or fewer left, red = sold out, gold frame = current product), the code is a coloured badge (still editable), price / stock / reserved / left / CF buyers are chips, promo and current are badges, the buttons are colour-coded (blue edit, purple promo, red remove). New purple header band, a search box (code or name) and filter chips with counts (all / no CF yet / has CF / <=3 left / sold out / promo), filtering in place with no redraw. Same data-attributes and handlers as before (data-lsp-code, data-lsp-current, data-lcf-edit, data-lcf-promo, data-lsp-del). No DB change. Other pages untouched.
+const APP_VERSION = "9.41"; // v9.41 NEW (Tar 2026-12-07, open/close CF codes step by step, promo codes prepared in advance but closed): DB column live_session_products.is_open. A CLOSED code does not book: the comment is kept with parse_status cf_closed (no order, no auto reply; staff can still assign it by hand from the comments tab). Promo rows (price_override) are created CLOSED, normal rows OPEN. Setup tab 2: lock/unlock button per row, "speak about" button (opens the code and sets the target), bulk bar (close all / open all / open up to a code / open next +5 +10 +20 +50; promo rows are untouched by up-to/next), grey filter chip. Monitor rows: grey + lock button. RPCs cf_set_code_open, cf_set_all_open, cf_open_up_to, cf_open_next.
+// (previous text of this slot, kept) const APP_VERSION = "9.40"; // v9.40 CHANGE (Tar 2026-12-07, "ໜ້າຕັ້ງຄ່າລະຫັດ CF ໃຫ້ເບິ່ງງ່າຍຂຶ້ນ ໃສ່ສີ ທຸກໜ້າເປັນສີຄີມ ຂຽວ ສົ້ມ ເບື່ອ ເອົາສະເພາະໜ້ານີ້ກ່ອນ"): only the setup tab 2 "ສິນຄ້າ & ລະຫັດ CF" (renderLcfProductList) is redesigned. Each product row is a coloured card with the same colour meaning as the monitor (blue = no CF yet, green = has CF buyers, amber = 3 or fewer left, red = sold out, gold frame = current product), the code is a coloured badge (still editable), price / stock / reserved / left / CF buyers are chips, promo and current are badges, the buttons are colour-coded (blue edit, purple promo, red remove). New purple header band, a search box (code or name) and filter chips with counts (all / no CF yet / has CF / <=3 left / sold out / promo), filtering in place with no redraw. Same data-attributes and handlers as before (data-lsp-code, data-lsp-current, data-lcf-edit, data-lcf-promo, data-lsp-del). No DB change. Other pages untouched.
 // (previous text of this slot, kept) const APP_VERSION = "9.39"; // v9.39 CHANGE (Tar 2026-12-07, "ຈັດໜ້າຕັ້ງຄ່າ Live ໃໝ່ ມັນສັບສົນ ຢາກໃຫ້ແບ່ງເປັນໜ້າ ແຕ່ລະໜ້າເຮັດວຽກດຽວ"): Live CF ⚙️ setup view is split into 4 step tabs (cards with number, short description and a status line): 1 ເຊື່ອມ Live (Page/Video ID, reserve minutes, find Live from the page / paste link, backfill comments, end Live), 2 ສິນຄ້າ & ລະຫັດ CF (current product, pick from POS, add product, product/code list), 3 ອັດຕະໂນມັດ & ກວດລະບົບ (auto-send payment, live updates, webhook check; each button has a one-line explanation), 4 ສຽງແຈ້ງເຕືອນ (own-voice recording panel, always shown in this tab, no more toggle button). The chosen tab is remembered per device (localStorage lcf_setup_tab). Same element ids and handlers as before, only the layout changed; no DB change.
 // (previous text of this slot, kept) const APP_VERSION = "9.38"; // v9.38 CHANGE (Tar 2026-12-07, "ຊ່ອງທາງຈ່າຍໃສ່ເປັນ BCEL QR ໄດ້ ແຕ່ໃຫ້ໃສ່ໝາຍເຫດອັດຕະໂນມັດວາ ເກັບ COD ຂອງ CF"): the POS bill of a Live CF COD order keeps payment channel bcel_qr and its note is now filled automatically: "ອອນລາຍ <no> · 💵 ເກັບເງິນປາຍທາງ (COD) ຂອງ CF CFxxxxxx — ຍັງບໍ່ໄດ້ຮັບເງິນ ຂົນສົ່ງເກັບ <total> ກີບ" (CF number read from the online order notes). Nothing else changed.
 // (previous text of this slot, kept) const APP_VERSION = "9.37"; // v9.37 NEW (Tar 2026-12-07, "ໃຫ້ CF ເກັບເງິນປາຍທາງ (COD) ໄດ້ໃນກໍລະນີພິເສດ ແລະ ມີແຈ້ງເຕືອນແອດມິນໃນອໍເດີ ບໍ່ໃຫ້ລໍສະລິບ"): Live CF orders can be marked COD. New button 💵 ເກັບປາຍທາງ (COD) on an OPEN order without a slip (RPC cf_set_cod; undo with ↩️ ປ່ຽນເປັນໂອນເງິນ). A COD order shows a yellow banner (who set it, the amount the courier must collect), moves to its own tab 💵 COD (ເກັບປາຍທາງ) so it is no longer mixed with the orders waiting for a slip, never expires (cf_release_expired skips it, reservation time limit cleared) and gets NO automatic QR message (cf_auto_send_payments skips it). Hand-off for a COD order needs no slip: button ✅ ສົ່ງ POS (COD) -> cf_handoff_to_online (needs name, phone and address; creates online_orders.payment_method = cod) -> existing confirmOnlineOrder, which already sets shipping_labels.cod_amount = order total. The POS bill note gets \" · COD\". NOTE: POS has no COD payment channel, so the bill still records channel bcel_qr like every online order (asked Tar). DB: live_cf_orders.payment_mode (transfer|cod), cod_set_by, cod_set_at (migration live_cf_cod_support).
@@ -1733,7 +1741,8 @@ const APP_VERSION = "9.40"; // v9.40 CHANGE (Tar 2026-12-07, "ໜ້າຕັ້
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.39"; // (v9.39 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.40"; // (v9.40 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.39"; // (v9.39 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.38"; // (v9.38 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.37"; // (v9.37 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.36"; // (v9.36 text kept in the history comment lines of APP_VERSION above)
@@ -1892,7 +1901,8 @@ const APP_VERSION_PREV = "9.39"; // (v9.39 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.38"; // (v9.38 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.39"; // (v9.39 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.38"; // (v9.38 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.37"; // (v9.37 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.36"; // (v9.36 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.35"; // (v9.35 text kept in the history comment lines above)
@@ -13573,7 +13583,7 @@ async function loadLiveCfSessionData(silent, _retried){
     const [oRes, iRes, cRes, lRes, fRes, aRes] = await Promise.all([
       sb.from("live_cf_orders").select("*, payments:live_cf_payments(id,slip_url,amount_kip,paid_at,ref,bank,verified,via,created_at,voided_at)").eq("session_id", s.id).order("created_at",{ascending:true}),
       sb.from("live_cf_items").select("*").eq("session_id", s.id).order("created_at",{ascending:true}),
-      sb.from("live_comments").select("*").eq("session_id", s.id).eq("parse_status","cf_no_product").is("cf_item_id", null).order("received_at",{ascending:false}).limit(100),
+      sb.from("live_comments").select("*").eq("session_id", s.id).in("parse_status",["cf_no_product","cf_closed"]).is("cf_item_id", null).order("received_at",{ascending:false}).limit(100),
       sb.rpc("cf_session_products", {p_session_id: s.id}),
       // v9.16: latest comments for the live monitor feed (light columns only, no `raw`)
       sb.from("live_comments").select("id,fb_user_id,fb_user_name,message,received_at,parse_status,product_code,qty").eq("session_id", s.id).order("received_at",{ascending:false}).limit(100),
@@ -14461,7 +14471,7 @@ function lcfPromoModal(lspId){
         const res = await lcfRpc("cf_session_add_product", {p_session_id: L.sessionId, p_product_id: row.product_id, p_code: code, p_price_override: priceN, p_max_qty: qtyN, p_allow_dup: true});
         if(res.status==="dup_code"){ showToast("⚠️ ລະຫັດ "+code+" ມີແລ້ວ", "error"); btn.disabled = false; return; }
         if(res.status!=="ok"){ showToast("ຜົນ: "+res.status, "error"); btn.disabled = false; return; }
-        showToast("🔥 ສ້າງລະຫັດໂປຣ "+code+" ແລ້ວ — ລາຄາ "+fmt(priceN)+(qtyN?" · ຈຳກັດ "+qtyN+" ອັນ":""));
+        showToast("🔥 ສ້າງລະຫັດໂປຣ "+code+" ແລ້ວ — ລາຄາ "+fmt(priceN)+(qtyN?" · ຈຳກັດ "+qtyN+" ອັນ":"")+" · 🔒 ປິດຢູ່ ກົດ 🔓 ເມື່ອຮອດເວລາຂາຍ");
       }
       lcfPromoClose();
       await loadLiveCfSessionData(true); render();
@@ -14662,6 +14672,12 @@ function lcfPromoHook(){
   document.addEventListener("click", e=>{
     const qb = e.target && e.target.closest ? e.target.closest("[data-lcf-qty]") : null;
     if(qb && STATE.page==="liveCf"){ lcfQtyModal(qb.getAttribute("data-lcf-qty")); return; }
+    const ob = e.target && e.target.closest ? e.target.closest("[data-lsp-open]") : null;
+    if(ob && STATE.page==="liveCf"){ lcfLspToggleOpen(ob.getAttribute("data-lsp-open"), ob.getAttribute("data-to")==="1"); return; }
+    const sb2 = e.target && e.target.closest ? e.target.closest("[data-lsp-speak]") : null;
+    if(sb2 && STATE.page==="liveCf"){ lcfLspSpeak(sb2.getAttribute("data-lsp-speak")); return; }
+    const bb = e.target && e.target.closest ? e.target.closest("[data-cfp-bulk]") : null;
+    if(bb && STATE.page==="liveCf"){ lcfCfpBulk(bb.getAttribute("data-cfp-bulk")); return; }
     const eb = e.target && e.target.closest ? e.target.closest("[data-lcf-edit]") : null;
     if(eb && STATE.page==="liveCf"){ lcfEditModal(eb.getAttribute("data-lcf-edit")); return; }
     const pb =e.target && e.target.closest ? e.target.closest("[data-lcf-price]") : null;
@@ -14725,14 +14741,15 @@ function lcfProdRowsHtml(){
   if(!rows.length) return `<div class="small-muted" style="padding:10px;">${(lcf().lsp||[]).length ? "ບໍ່ພົບສິນຄ້າທີ່ຄົ້ນຫາ / ຍັງບໍ່ມີສິນຄ້າທີ່ຂາຍໄດ້" : "ຍັງບໍ່ມີສິນຄ້າໃນ Live ນີ້"}</div>`;
   return rows.map(x=>{
     const out = x.left<=0, low = !out && x.left<=3, promo = lcfIsPromo(x.r);
-    const cls = out ? "p-out" : (low ? "p-low" : (x.sold>0 ? "p-sold" : "p-new"));
+    const isClosed = x.r.is_open===false;
+    const cls = isClosed ? "p-closed" : (out ? "p-out" : (low ? "p-low" : (x.sold>0 ? "p-sold" : "p-new")));
     const sEnded = (lcfSession()||{}).status==="ended";
     return `<div class="lcf-prow ${cls}${x.r.is_current?" p-cur":""}" title="${esc(x.r.code+" · "+(x.r.name||"")+(promo?" · ໂປຣ (ປົກກະຕິ "+fmt(x.r.base_price)+")":"")+" · ຄົນ CF "+x.buyers)}">
-      <div style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><b>${esc(x.r.code)}</b>${promo?" 🔥":""}${x.r.is_current?" 🎯":""} ${esc(x.r.name||"")}</div>
+      <div style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${isClosed?"🔒 ":""}<b>${esc(x.r.code)}</b>${promo?" 🔥":""}${x.r.is_current?" 🎯":""} ${esc(x.r.name||"")}</div>
       <div style="text-align:right;">${fmt(x.r.price)}</div>
       <div style="text-align:right;">${fmt(x.stock)}</div>
       <div style="text-align:right; font-weight:800;">${fmt(x.sold)} / ${out?"ໝົດ":fmt(x.left)}</div>
-      <div style="display:flex; gap:2px;">${sEnded?"":`<button type="button" class="lcf-rbtn" data-lcf-edit="${esc(x.r.id)}" title="ແກ້ໄຂ: ຊື່ / ລາຄາ / ສະຕັອກ">✏️</button><button type="button" class="lcf-rbtn" data-lcf-promo="${esc(x.r.id)}" title="${promo?"ແກ້ລະຫັດໂປຣ":"ສ້າງລະຫັດໂປຣ (ສຳເນົາ)"}">${promo?"🔥":"⎘"}</button>`}</div></div>`;
+      <div style="display:flex; gap:2px;">${sEnded?"":`<button type="button" class="lcf-rbtn" data-lsp-open="${esc(x.r.id)}" data-to="${isClosed?1:0}" title="${isClosed?"ກົດເພື່ອເປີດລະຫັດ":"ກົດເພື່ອປິດລະຫັດ"}">${isClosed?"🔓":"🔒"}</button><button type="button" class="lcf-rbtn" data-lcf-edit="${esc(x.r.id)}" title="ແກ້ໄຂ: ຊື່ / ລາຄາ / ສະຕັອກ">✏️</button><button type="button" class="lcf-rbtn" data-lcf-promo="${esc(x.r.id)}" title="${promo?"ແກ້ລະຫັດໂປຣ":"ສ້າງລະຫັດໂປຣ (ສຳເນົາ)"}">${promo?"🔥":"⎘"}</button>`}</div></div>`;
   }).join("");
 }
 function lcfFeedHtml(){
@@ -14740,10 +14757,10 @@ function lcfFeedHtml(){
   const fresh = L.feedNew; L.feedNew = null; // the slide-in animation plays once
   if(!list.length) return `<div class="small-muted">ຍັງບໍ່ມີຄອມເມັ້ນ. (ລະບົບເກັບທຸກຄອມເມັ້ນຂອງ Live ນີ້)</div>`;
   return list.slice(0,100).map(c=>{
-    const ok = c.parse_status==="cf_ok", oos = c.parse_status==="cf_oos", unk = c.parse_status==="cf_no_product";
-    const icon = ok ? "🛒" : (oos||unk ? "⚠️" : "💬");
+    const ok = c.parse_status==="cf_ok", oos = c.parse_status==="cf_oos", unk = c.parse_status==="cf_no_product", clo = c.parse_status==="cf_closed";
+    const icon = ok ? "🛒" : (oos||unk||clo ? "⚠️" : "💬");
     const chip = ok ? `<b style="color:#1e8e3e;">${esc(c.product_code||"")}${Number(c.qty)>1?" ×"+esc(c.qty):""} ✅ ຈອງແລ້ວ</b>`
-      : (oos ? `<b style="color:#b26a00;">${esc(c.product_code||"")} ⚠️ ສະຕັອກບໍ່ພໍ</b>` : (unk ? `<b style="color:#b26a00;">⚠️ ບໍ່ຮູ້ສິນຄ້າ</b>` : ""));
+      : (oos ? `<b style="color:#b26a00;">${esc(c.product_code||"")} ⚠️ ສະຕັອກບໍ່ພໍ</b>` : (unk ? `<b style="color:#b26a00;">⚠️ ບໍ່ຮູ້ສິນຄ້າ</b>` : (clo ? `<b style="color:#5b6470;">🔒 ລະຫັດຍັງບໍ່ເປີດ</b>` : "")));
     return `<div class="lcf-cm${fresh && fresh.has(c.id)?" lcf-new":""}">
       <div style="display:flex; justify-content:space-between; gap:8px; font-size:13px;"><b style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(c.fb_user_name||c.fb_user_id||"—")} ${icon}</b><span class="small-muted" style="flex:none;">${esc(lcfTime(c.received_at))}</span></div>
       <div style="word-break:break-word;">${esc(c.message||"")} ${chip}</div></div>`;
@@ -14792,6 +14809,7 @@ function renderLcfDash(s){
 }
 // v9.40: colour state of a product row (same meaning as the monitor table)
 function lcfCfpState(r){
+  if(r.is_open===false) return "closed"; // v9.41
   const left = lcfLeftOf(r);
   const sold = (Number(r.live_reserved)||0)+(Number(r.live_handed)||0);
   return left<=0 ? "out" : (left<=3 ? "low" : (sold>0||Number(r.buyers)>0 ? "sold" : "new"));
@@ -14806,18 +14824,19 @@ function renderLcfProductList(s){
   if(!rows.length) return `<div class="cfp-head"><b>📋 ລາຍການສິນຄ້າຂອງ Live ນີ້ (0)</b></div><div class="small-muted" style="margin-top:6px;">ຍັງບໍ່ມີ — ກົດ "🏪 ເລືອກສິນຄ້າຈາກ POS" ຫຼື "➕ ເພີ່ມສິນຄ້າເຂົ້າ Live" ເພື່ອເລືອກສິນຄ້າທີ່ຈະໄລ້. ເມື່ອເພີ່ມແລ້ວ ລູກຄ້າ CF ໄດ້ສະເພາະສິນຄ້າໃນລາຍການ.</div>`;
   const f = L.cfpF || "all", q = String(L.cfpQ||"").trim().toLowerCase();
   const sts = rows.map(r=>lcfCfpState(r));
-  const cnt = {all: rows.length, new:0, sold:0, low:0, out:0, promo:0};
+  const cnt = {all: rows.length, new:0, sold:0, low:0, out:0, promo:0, closed:0};
   rows.forEach((r,i)=>{ cnt[sts[i]]++; if(lcfIsPromo(r)) cnt.promo++; });
-  const chips = [["all","ທັງໝົດ","#4a55a2"],["new","🔵 ຍັງບໍ່ມີຄົນ CF","#3a6fd8"],["sold","🟢 ມີຄົນ CF","#1f9d5c"],["low","🟠 ເຫຼືອ ≤ 3","#e08a00"],["out","🔴 ໝົດແລ້ວ","#d63a45"],["promo","🔥 ໂປຣ","#8e44ad"]];
+  const chips = [["all","ທັງໝົດ","#4a55a2"],["new","🔵 ຍັງບໍ່ມີຄົນ CF","#3a6fd8"],["sold","🟢 ມີຄົນ CF","#1f9d5c"],["low","🟠 ເຫຼືອ ≤ 3","#e08a00"],["out","🔴 ໝົດແລ້ວ","#d63a45"],["promo","🔥 ໂປຣ","#8e44ad"],["closed","🔒 ຍັງບໍ່ເປີດ","#7d8591"]];
   const rowsHtml = rows.map((r,i)=>{
     const st = sts[i], left = lcfLeftOf(r), promo = lcfIsPromo(r);
     const hidden = !lcfCfpFilterOk(r, st, f, q);
-    const stLabel = {out:"ໝົດແລ້ວ", low:"ໃກ້ໝົດ", sold:"ມີຄົນ CF", new:"ຍັງບໍ່ມີຄົນ CF"}[st];
+    const stLabel = {out:"ໝົດແລ້ວ", low:"ໃກ້ໝົດ", sold:"ມີຄົນ CF", new:"ຍັງບໍ່ມີຄົນ CF", closed:"ຍັງບໍ່ເປີດ"}[st]; const isOpen = r.is_open!==false;
     return `<div class="cfp-row cfp-${st}${r.is_current?" cfp-cur":""}" data-cfp-st="${st}" data-cfp-promo="${promo?1:0}" data-cfp-q="${esc((String(r.code||"")+" "+String(r.name||"")).toLowerCase())}" ${hidden?'style="display:none;"':""}>
       <div class="cfp-code"><input type="text" data-lsp-code="${esc(r.id)}" value="${esc(r.code)}" ${ended?"disabled":""} title="ລະຫັດ (ແກ້ໄດ້)"></div>
       <div class="cfp-main">
         <div class="cfp-name">${esc(r.name)}</div>
         <div class="cfp-chips">
+          ${isOpen?`<span class="cfp-chip open">🔓 ເປີດ</span>`:`<span class="cfp-chip closed">🔒 ປິດຢູ່ — ລູກຄ້າ CF ຍັງບໍ່ໄດ້</span>`}
           ${r.is_current?`<span class="cfp-chip cur">🎯 ກຳລັງຂາຍ</span>`:""}
           ${promo?`<span class="cfp-chip promo">🔥 ໂປຣ${r.max_qty!=null?" · ຈຳກັດ "+fmt(r.max_qty):""}</span>`:""}
           <span class="cfp-chip price">💰 ${fmt(r.price)} ກີບ${promo?` <span style="opacity:.8;">(ປົກກະຕິ ${fmt(r.base_price)})</span>`:""}</span>
@@ -14830,6 +14849,8 @@ function renderLcfProductList(s){
         </div>
       </div>
       ${ended ? "" : `<div class="cfp-act">
+        <button class="btn btn-sm ${isOpen?"btn-outline":""}" data-lsp-open="${esc(r.id)}" data-to="${isOpen?0:1}" style="${isOpen?"color:#5b6470; border-color:#5b6470;":"background:#1f9d5c; border-color:#1f9d5c; color:#fff;"}" title="${isOpen?"ປິດລະຫັດນີ້ — ລູກຄ້າຄອມເມັ້ນມາຈະບໍ່ຈອງ":"ເປີດລະຫັດນີ້ — ລູກຄ້າເລີ່ມຈອງໄດ້"}">${isOpen?"🔒 ປິດ":"🔓 ເປີດລະຫັດ"}</button>
+        <button class="btn btn-sm btn-outline" data-lsp-speak="${esc(r.id)}" style="color:#c0392b; border-color:#c0392b;" title="ກຳລັງເວົ້າເຖິງສິນຄ້ານີ້: ເປີດລະຫັດ ແລະຕັ້ງເປັນສິນຄ້າທີ່ກຳລັງຂາຍ">🎤 ກຳລັງເວົ້າເຖິງ</button>
         ${promo?"":`<button class="btn btn-sm ${r.is_current?"":"btn-outline"}" data-lsp-current="${esc(r.product_id)}" title="ຕັ້ງເປັນສິນຄ້າທີ່ກຳລັງຂາຍ (ຄອມເມັ້ນ CF ເປົ່າໆ)">🎯 ${r.is_current?"ກຳລັງຂາຍ":"ຕັ້ງເປັນກຳລັງຂາຍ"}</button>`}
         <button class="btn btn-sm btn-outline" data-lcf-edit="${esc(r.id)}" style="color:#3a6fd8; border-color:#3a6fd8;">✏️ ແກ້ໄຂ</button>
         <button class="btn btn-sm btn-outline" data-lcf-promo="${esc(r.id)}" style="color:#8e44ad; border-color:#8e44ad;">${promo?"🔥 ແກ້ໂປຣ":"⎘ ເຮັດລະຫັດໂປຣ"}</button>
@@ -14844,6 +14865,18 @@ function renderLcfProductList(s){
       <button type="button" class="btn btn-sm btn-outline" id="cfp-q-clear" title="ລ້າງ">✕</button>
     </div>
     <div class="cfp-chipbar">${chips.map(([k,label,c])=>`<button type="button" class="cfp-fchip ${f===k?"on":""}" data-cfp-f="${k}" style="--c:${c};">${label} <span>${fmt(cnt[k])}</span></button>`).join("")}</div>
+    ${ended ? "" : `<div class="cfp-bulk">
+      <b>🔓 ເປີດ ${fmt(rows.filter(r=>r.is_open!==false).length)} · 🔒 ປິດ ${fmt(cnt.closed)}</b>
+      <button type="button" class="btn btn-sm btn-outline" data-cfp-bulk="close-all">🔒 ປິດທັງໝົດ</button>
+      <button type="button" class="btn btn-sm btn-outline" data-cfp-bulk="open-all">🔓 ເປີດທັງໝົດ</button>
+      <span style="opacity:.5;">|</span>
+      <input type="text" id="cfp-upto" placeholder="ລະຫັດ ເຊັ່ນ A100">
+      <button type="button" class="btn btn-sm" data-cfp-bulk="upto">🔓 ເປີດຮອດລະຫັດນີ້</button>
+      <span style="opacity:.5;">|</span>
+      <span>ເປີດເພີ່ມ:</span>
+      ${[5,10,20,50].map(n=>`<button type="button" class="btn btn-sm btn-outline" data-cfp-bulk="next:${n}">+${n}</button>`).join("")}
+      <div class="small-muted" style="flex-basis:100%;">"ເປີດຮອດ" ແລະ "ເປີດເພີ່ມ" ເຮັດຕາມລຳດັບລະຫັດປົກກະຕິ — ລະຫັດໂປຣ 🔥 ບໍ່ຖືກແຕະຕ້ອງ, ຕ້ອງກົດ 🔓 ເອງເມື່ອຮອດເວລາຂາຍໂປຣ. ລະຫັດທີ່ປິດຢູ່: ຄອມເມັ້ນຖືກເກັບໄວ້ ແຕ່ບໍ່ຈອງ ແລະບໍ່ສົ່ງຂໍ້ຄວາມຫາລູກຄ້າ.</div>
+    </div>`}
     <div class="small-muted" style="margin:0 0 8px;">ລູກຄ້າພິມ <b>ລະຫັດ</b> ຢ່າງດຽວ ເຊັ່ນ <b>${esc(rows[0].code)}</b> ຫຼື <b>${esc(rows[0].code)} 2</b> (2 = ຈຳນວນ) ກໍໄດ້ (ພິມ <b>CF ${esc(rows[0].code)}</b> ກໍໄດ້). ພິມ <b>CF</b> ເປົ່າໆ ໄດ້ສິນຄ້າທີ່ມີ 🎯</div>
     <div id="cfp-list">${rowsHtml}</div>`;
 }
@@ -14871,6 +14904,55 @@ async function lcfLspSetCode(id, raw){
     if(error) throw error;
     showToast("✅ ປ່ຽນລະຫັດເປັນ "+code+" ແລ້ວ");
   }catch(e){ showToast(/duplicate|unique/i.test(lcfErr(e)) ? "⚠️ ລະຫັດນີ້ຖືກໃຊ້ແລ້ວ" : "⚠️ "+lcfErr(e), "error"); }
+  await loadLiveCfSessionData(true); render();
+}
+// v9.41: open / close codes
+async function lcfLspToggleOpen(id, open){
+  try{
+    await lcfRpc("cf_set_code_open", {p_lsp_ids:[id], p_open: !!open});
+    const row = (lcf().lsp||[]).find(x=>x.id===id);
+    showToast((open?"🔓 ເປີດລະຫັດ ":"🔒 ປິດລະຫັດ ")+(row?row.code:"")+" ແລ້ວ");
+  }catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
+  await loadLiveCfSessionData(true); render();
+}
+async function lcfLspSpeak(id){
+  const L = lcf(); const row = (L.lsp||[]).find(x=>x.id===id); if(!row) return;
+  try{
+    await lcfRpc("cf_set_code_open", {p_lsp_ids:[id], p_open:true});
+    if(!lcfIsPromo(row)){
+      const {error} = await sb.from("live_sessions").update({current_product_id: row.product_id}).eq("id", L.sessionId);
+      if(error) throw error;
+      const s = lcfSession(); if(s) s.current_product_id = row.product_id;
+      L.currentProduct = null;
+    }
+    showToast("🎤 ກຳລັງເວົ້າເຖິງ "+row.code+" — ເປີດລະຫັດແລ້ວ");
+  }catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
+  await loadLiveCfSessionData(true); render();
+}
+async function lcfCfpBulk(kind){
+  const L = lcf();
+  try{
+    let res, msg;
+    if(kind==="close-all"){
+      if(!await customConfirm("ປິດທຸກລະຫັດ? ລູກຄ້າຄອມເມັ້ນ CF ຈະຈອງບໍ່ໄດ້ ຈົນກວ່າຈະເປີດ (ອໍເດີທີ່ຈອງໄປແລ້ວບໍ່ຖືກກະທົບ)")) return;
+      res = await lcfRpc("cf_set_all_open", {p_session_id:L.sessionId, p_open:false}); msg = "🔒 ປິດທຸກລະຫັດແລ້ວ";
+    } else if(kind==="open-all"){
+      res = await lcfRpc("cf_set_all_open", {p_session_id:L.sessionId, p_open:true}); msg = "🔓 ເປີດທຸກລະຫັດແລ້ວ";
+    } else if(kind==="upto"){
+      const el = document.getElementById("cfp-upto"); const code = String(el&&el.value||"").trim().toUpperCase();
+      if(!code){ showToast("⚠️ ໃສ່ລະຫັດທີ່ຈະເປີດຮອດ ເຊັ່ນ A100", "error"); return; }
+      res = await lcfRpc("cf_open_up_to", {p_session_id:L.sessionId, p_code:code});
+      if(res.status==="no_code"){ showToast("⚠️ ບໍ່ພົບລະຫັດ "+code+" (ລະຫັດໂປຣໃຊ້ບໍ່ໄດ້ກັບປຸ່ມນີ້)", "error"); return; }
+      msg = "🔓 ເປີດຮອດ "+code+" ແລ້ວ (ລະຫັດຫຼັງຈາກນັ້ນຖືກປິດ)";
+    } else if(kind.indexOf("next:")===0){
+      const n = Number(kind.slice(5))||0;
+      res = await lcfRpc("cf_open_next", {p_session_id:L.sessionId, p_n:n});
+      const got = (res && res.opened) || [];
+      if(!got.length){ showToast("ບໍ່ມີລະຫັດປົກກະຕິທີ່ປິດຢູ່ແລ້ວ"); return; }
+      msg = "🔓 ເປີດເພີ່ມ "+got.length+" ລະຫັດ: "+got[0]+(got.length>1?" – "+got[got.length-1]:"");
+    }
+    if(msg) showToast(msg);
+  }catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
   await loadLiveCfSessionData(true); render();
 }
 async function lcfLspSetCurrent(productId){
@@ -14981,7 +15063,7 @@ function renderLcfComments(){
         <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between;">
           <div><b>${esc(c.fb_user_name||c.fb_user_id)}</b> <span class="small-muted">${esc(lcfTime(c.received_at))}</span>
             <div>"${esc(c.message)}" <span class="small-muted">(ຈຳນວນ ${fmt(c.qty||1)}${c.product_code?` · ລະຫັດ ${esc(c.product_code)}`:""})</span></div>
-            <div class="small-muted">${c.product_code?"ບໍ່ພົບລະຫັດນີ້ໃນລາຍການສິນຄ້າຂອງ Live":"ບໍ່ມີລະຫັດ ແລະ ຍັງບໍ່ໄດ້ຕັ້ງສິນຄ້າທີ່ກຳລັງຂາຍ"}</div></div>
+            <div class="small-muted">${c.parse_status==="cf_closed"?"🔒 ລະຫັດນີ້ຍັງບໍ່ເປີດ — ບໍ່ໄດ້ຈອງ. ກົດ 🎯 ເພື່ອຈອງໃຫ້ລູກຄ້າດ້ວຍມື ຖ້າຕ້ອງການ":(c.product_code?"ບໍ່ພົບລະຫັດນີ້ໃນລາຍການສິນຄ້າຂອງ Live":"ບໍ່ມີລະຫັດ ແລະ ຍັງບໍ່ໄດ້ຕັ້ງສິນຄ້າທີ່ກຳລັງຂາຍ")}</div></div>
           <button class="btn btn-sm" data-lcf-assign="${esc(c.id)}">🎯 ເລືອກສິນຄ້າ</button>
         </div>
       </div>`).join("")}`;
