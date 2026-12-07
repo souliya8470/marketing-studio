@@ -1012,7 +1012,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.33"; // v9.33 NEW (Tar 2026-12-06, "ລູກຄ້າໂອນຫຼາຍສະລິບຕໍ່ອໍເດີ ຕ້ອງບວກຍອດ ແລະ ບອກວ່າເຫຼືອເທົ່າໃດ"): an order can now hold SEVERAL slips (new table live_cf_payments; live_cf_orders.slip_* stay as the summary: slip_amount_kip = SUM of the counted slips, slip_url/ref = latest, slip_ocr.verified = all verified). In the order cards (tab 🧾 ອໍເດີ / ສະລິບ) every counted slip shows as its own thumbnail with its amount, BCEL ✅ / OCR flag and a 🗑 button (RPC cf_void_payment: a wrong slip is voided, the sum is recomputed, an order left without slips goes back to open); the summary line reads "ໂອນແລ້ວ X · ຍອດບິນ Y · ເຫຼືອ Z"; the upload button now ADDS a slip (before it replaced the single slip); new button 🔗 copies the customer pay link (https://marketing.touktashop.online/pay?t=<pay_token>). The customer link page (pay.html + edge cf-pay v2) shows paid / remaining and a QR only for the remaining amount. Orders are loaded with their payments embedded (live_cf_payments FK order_id).
+const APP_VERSION = "9.34"; // v9.34 NEW (Tar 2026-12-07, "ຢາກໃຫ້ເຮັດຄື POS ໃນ Pancake ທີ່ລວບລວມອໍເດີ CF ເພື່ອສົ່ງບິນ/ຕິດຕາມລູກຄ້າງ່າຍ: ເລກບິນ, ລິ້ງແຊັດ, ເບີໂທ, ທີ່ຢູ່, ຂົນສົ່ງ"): the Live CF page has a 4th view 📦 ຕິດຕາມອໍເດີ CF (all Live sessions together, newest first, up to 600). One row per CF order: CF no + POS label no + date, customer name with a 💬 chat link, phone (tap to call + 📋 copy), address + courier, courier bill number (📋 copy) + deposit time, total, and status badges (paid / sent to POS / bill message sent / parcel arrived at the branch / arrival message sent or failed). Filter chips with counts (sent to POS, parcel arrived, still with courier, arrival message failed, waiting for payment, cancelled, all) and a search box (CF no, name, phone, bill no, address). Data from the new RPC cf_track_orders (security definer, ms_ok guard) which joins live_cf_orders, live_sessions, couriers, online_orders, shipping_labels and the latest courier_bill_import_pages row. Chat link: https://pancake.vn/<page_id>?customer_id=<uuid> when the Pancake customer id is known (courier bill import, or an older Pancake order with the same phone), else the guessed form https://pancake.vn/<page_id>?c_id=<page_id>_<psid> (not verified yet, see HANDOFF). Display only for the existing tabs; the choice of view is remembered per device (lcf_view = track).
+// (previous text of this slot, kept) const APP_VERSION = "9.33"; // v9.33 NEW (Tar 2026-12-06, "ລູກຄ້າໂອນຫຼາຍສະລິບຕໍ່ອໍເດີ ຕ້ອງບວກຍອດ ແລະ ບອກວ່າເຫຼືອເທົ່າໃດ"): an order can now hold SEVERAL slips (new table live_cf_payments; live_cf_orders.slip_* stay as the summary: slip_amount_kip = SUM of the counted slips, slip_url/ref = latest, slip_ocr.verified = all verified). In the order cards (tab 🧾 ອໍເດີ / ສະລິບ) every counted slip shows as its own thumbnail with its amount, BCEL ✅ / OCR flag and a 🗑 button (RPC cf_void_payment: a wrong slip is voided, the sum is recomputed, an order left without slips goes back to open); the summary line reads "ໂອນແລ້ວ X · ຍອດບິນ Y · ເຫຼືອ Z"; the upload button now ADDS a slip (before it replaced the single slip); new button 🔗 copies the customer pay link (https://marketing.touktashop.online/pay?t=<pay_token>). The customer link page (pay.html + edge cf-pay v2) shows paid / remaining and a QR only for the remaining amount. Orders are loaded with their payments embedded (live_cf_payments FK order_id).
 // (previous text of this slot, kept) const APP_VERSION = "9.32"; // v9.32 FIX (Tar 2026-12-06, "ໜ້າອໍເດີອອນລາຍບໍ່ເຫັນລາຍການສິນຄ້າ ເຫັນແຕ່ຍອດເງິນ"): online_order_items reached 1009 rows and loadOnlineOrdersData (run each time the 🛒 ອໍເດີອອນລາຍ page opens / reloads) read it with a plain select("*"), which the API caps at 1000 rows in unspecified order, so items of the newest orders were cut off. It now pages through ALL rows with fetchAllRows (same as the first app load) for both online_orders and online_order_items, and shows a warning toast if any load fails. Data unchanged (all items were in the DB).
 // (previous text of this slot, kept) const APP_VERSION = "9.31"; // v9.31 NEW (Tar 2026-12-05, "ໃບບິນທີ່ມາຈາກ Live CF ຂຶ້ນວ່າ online_store ຢາກໃຫ້ຂຽນ CF/ໄລຟ໌ສົດ ເພື່ອກອງຕາມແຫຼ່ງທີ່ມາ"): labels created from a Live CF hand-off (online order whose notes start with "Live CF") now get shipping_labels.source = "live_cf" instead of "online_store". Shown as "🔴 ໄລຟ໌ສົດ (CF)" in the ສ້າງໂດຍ column; the online-store source now also has a readable name "🛒 ອອນລາຍ (ໜ້າຂາຍ)" (before the raw text online_store showed). Both source filters (ພິມໃບບິນ history list and the print-status list) got the two new options. live_cf behaves exactly like online_store everywhere else (no extra " x qty" after the item lines, courier-bill bucket "online", badge). Existing label L00568 was switched by SQL.\n// (previous text of this slot, kept) const APP_VERSION = "9.30"; // v9.30 NEW (Tar 2026-12-04, during the real Live, "ລູກຄ້າ CF 3 ແຕ່ປ່ຽນໃຈເອົາ 1 ຫຼື 2 — ຢາກແກ້ຈຳນວນໄດ້ ບໍ່ແມ່ນລຶບຢ່າງດຽວ ແລ້ວສົ່ງສະຫຼຸບບິນ+QR ຕາມຍອດໃໝ່"): in the order cards (tab 🧾 ອໍເດີ / ສະລິບ) every RESERVED line now has a ✏️ button next to ✖ that opens a popup to set the new quantity (1-99, shows the new bill total). Server: new RPC cf_set_item_qty (security definer; checks stock via cf_reserved_qty and the promo max_qty when increasing, recalculates the order total). After saving, the new bill + QR is sent again: for open orders the auto-sender does it when it is on (amount differs), otherwise (and for slip_attached orders, which the auto-sender skips) the app calls the same send as the 📨 button. If the customer already paid more, the money difference is handled by staff.\n// (previous text of this slot, kept) const APP_VERSION = "9.29"; // v9.29 NEW (Tar 2026-12-04, during the real Live, "ຢາກໃຫ້ມີຮູບໂສຢູ່ຂ້າງຊື່ສິນຄ້າ ເພື່ອແກ້ໄດ້ໂດຍດ່ວນ ສ່ວນຕົ້ນທຶນໃຫ້ດຶງຕາມ POS"): every Live product row (monitor list and setup list) has a ✏️ button that opens a quick-edit popup: product name (also changes the POS name), Live price (price_override of that row, same as the 💲 popup; a price equal to the POS/Excel price clears the override) and POS stock. Stock goes through the new RPC cf_live_edit_product -> POS own adjust_product_stock_logged (new ADJ lot at the product current POS cost, or FIFO consume), so lots and stock_qty stay consistent; the POS cost (avg_cost / cost_baht) is shown read-only and never edited here. The promo-edit button of 🔥 rows moved from ✏️ to 🔥. 💲 popup code is kept (hook still works).
 // (previous text of this slot, kept) const APP_VERSION = "9.28"; // v9.28 NEW (Tar 2026-12-04, during the real Live, "ອຢາກໃຫ້ເພີ່ມລະຫັດ CF ເຂົ້າໄປນຳ ເພາະຕົວນີ້ບໍ່ຮູ້ວ່າລະຫັດເປັນຕົວໃດ"): in the order cards (tab 🧾 ອໍເດີ / ສະລິບ) every product line now starts with its Live code in bold (e.g. "A915 ເຈວດາກອນບັດຫລອດແດງ") so staff know which code the customer CF-ed. The code comes from the line's live_session_products row (live_cf_items.session_product_id, else the first row of the same product in this Live; empty if the row was removed). Display only, no SQL/edge change.
@@ -1706,7 +1707,8 @@ const APP_VERSION = "9.33"; // v9.33 NEW (Tar 2026-12-06, "ລູກຄ້າໂ
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.32"; // (v9.32 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.33"; // (v9.33 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.32"; // (v9.32 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.31"; // (v9.31 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.30"; // (v9.30 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.29"; // (v9.29 text kept in the history comment lines of APP_VERSION above)
@@ -1858,7 +1860,8 @@ const APP_VERSION_PREV = "9.32"; // (v9.32 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.31"; // (v9.31 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.32"; // (v9.32 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.31"; // (v9.31 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.30"; // (v9.30 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.29"; // (v9.29 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.28"; // (v9.28 text kept in the history comment lines above)
@@ -13484,8 +13487,8 @@ function attachOnlineOrdersEvents(){
    Data is loaded only on page open / manual reload (no polling); live updates are an opt-in Realtime toggle.
    Schema + functions: live_cf_migration.sql (tables live_sessions, live_cf_orders, live_cf_items, live_comments). */
 // v9.18: the Live CF page has two views: "setup" (page/video, product list + codes) and "monitor" (money, CF customers, live comments, AI questions, slips). The choice is remembered per device.
-function lcfViewPref(){ try{ const v = localStorage.getItem("lcf_view"); return (v==="monitor"||v==="orders") ? v : "setup"; }catch(e){ return "setup"; } }
-function lcfSetViewPref(v){ try{ localStorage.setItem("lcf_view", (v==="monitor"||v==="orders")?v:"setup"); }catch(e){} }
+function lcfViewPref(){ try{ const v = localStorage.getItem("lcf_view"); return (v==="monitor"||v==="orders"||v==="track") ? v : "setup"; }catch(e){ return "setup"; } }
+function lcfSetViewPref(v){ try{ localStorage.setItem("lcf_view", (v==="monitor"||v==="orders"||v==="track")?v:"setup"); }catch(e){} }
 function lcf(){
   if(!STATE.liveCf) STATE.liveCf = {
     view:lcfViewPref(),
@@ -13683,6 +13686,7 @@ function renderLiveCf(){
       <div style="display:flex; flex-wrap:wrap; gap:8px;">
         <button type="button" class="btn btn-sm ${L.view==="setup"?"":"btn-outline"}" id="lcf-view-setup">⚙️ ຕັ້ງຄ່າ Live (ສິນຄ້າ / ລະຫັດ)</button>
         <button type="button" class="btn btn-sm ${L.view==="monitor"?"":"btn-outline"}" id="lcf-view-monitor">📺 ຕິດຕາມ Live (ຍອດເງິນ / ລູກຄ້າ CF)</button>
+        <button type="button" class="btn btn-sm ${L.view==="track"?"":"btn-outline"}" id="lcf-view-track">📦 ຕິດຕາມອໍເດີ CF</button>
         <button type="button" class="btn btn-sm ${L.view==="orders"?"":"btn-outline"}" id="lcf-view-orders">🧾 ອໍເດີ / ສະລິບ${lcfOrdersTodo()?` <span style="background:var(--danger,#c0392b); color:#fff; border-radius:10px; padding:0 7px; margin-left:4px; font-size:12px;">${fmt(lcfOrdersTodo())}</span>`:""}</button>
       </div>
       <div style="display:flex; flex-wrap:wrap; gap:8px;">
@@ -13691,10 +13695,113 @@ function renderLiveCf(){
       </div>
     </div>
     ${L.showNew ? renderLcfNewForm() : ""}
-    ${L.loading ? `<div class="card"><p class="small-muted">ກຳລັງໂຫຼດ...</p></div>` : (L.sessions.length===0
+    ${L.view==="track" ? renderLcfTrack() : L.loading ? `<div class="card"><p class="small-muted">ກຳລັງໂຫຼດ...</p></div>` : (L.sessions.length===0
       ? `<div class="card"><p class="small-muted">ຍັງບໍ່ມີ Live — ກົດ "➕ ເປີດ Live ໃໝ່"</p></div>`
       : renderLcfSession(s))}
   `;
+}
+/* ---------- v9.34: 📦 order tracking view (all Live CF orders of all Lives) ---------- */
+const LCF_TRACK_FILTERS = [
+  ["handed_off","✅ ສົ່ງ POS ແລ້ວ"], ["arrived","📦 ຮອດສາຂາແລ້ວ"], ["moving","🚚 ຍັງຢູ່ຂົນສົ່ງ"], ["arr_fail","⚠️ ແຈ້ງຮອດບໍ່ໄດ້"],
+  ["todo","🕒 ລໍຈ່າຍ / ລໍກວດສະລິບ"], ["cancelled","❌ ຍົກເລີກ"], ["all","ທັງໝົດ"]
+];
+function lcfTrackState(){ const L = lcf(); if(!L.track) L.track = {rows:[], loading:false, loaded:false, err:"", q:"", f:"handed_off", at:0}; return L.track; }
+async function lcfTrackLoad(){
+  const T = lcfTrackState();
+  if(T.loading) return;
+  T.loading = true; T.err = ""; render();
+  try{
+    const data = await lcfRpc("cf_track_orders", {p_limit: 600});
+    T.rows = data||[]; T.loaded = true; T.at = Date.now();
+  }catch(e){ console.error("lcfTrackLoad failed:", e); T.err = lcfErr(e); }
+  T.loading = false; render();
+}
+function lcfChatUrl(r){
+  if(!r.fb_page_id) return "";
+  if(r.chat_customer_id) return `https://pancake.vn/${encodeURIComponent(r.fb_page_id)}?customer_id=${encodeURIComponent(r.chat_customer_id)}`;
+  if(r.fb_psid) return `https://pancake.vn/${encodeURIComponent(r.fb_page_id)}?c_id=${encodeURIComponent(r.fb_page_id+"_"+r.fb_psid)}`;
+  return "";
+}
+function lcfTrackMatch(r, f){
+  switch(f){
+    case "handed_off": return r.status==="handed_off";
+    case "arrived": return r.status==="handed_off" && !!r.arrived_at;
+    case "moving": return r.status==="handed_off" && !r.arrived_at;
+    case "arr_fail": return r.arrival_msg_status==="failed";
+    case "todo": return r.status==="open" || r.status==="slip_attached";
+    case "cancelled": return r.status==="cancelled";
+    default: return true;
+  }
+}
+function lcfTrackRows(){
+  const T = lcfTrackState();
+  const q = (T.q||"").trim().toLowerCase();
+  return (T.rows||[]).filter(r=>lcfTrackMatch(r, T.f) && (!q || [r.order_no, r.customer_name, r.phone, r.courier_bill_number, r.label_number, r.online_order_no, r.province, r.district, r.address_detail, r.courier_name].some(x=>String(x||"").toLowerCase().includes(q))));
+}
+function lcfTrackBadges(r){
+  const b = (txt, color, title)=>`<div style="color:${color}; font-size:12px; line-height:1.4;" ${title?`title="${esc(title)}"`:""}>${txt}</div>`;
+  const ok = "var(--sage-dark,#3a7d44)", bad = "var(--danger,#c0392b)", mut = "var(--muted,#777)";
+  let h = `<div style="font-weight:700; font-size:12px;">${LCF_STATUS[r.status]||esc(r.status)}</div>`;
+  if(r.status!=="handed_off") return h;
+  h += r.bill_msg_status==="sent" ? b("📨 ສົ່ງບິນໃຫ້ລູກຄ້າແລ້ວ "+esc(lcfTime(r.bill_msg_sent_at)), ok)
+     : r.bill_msg_status ? b("⚠️ ສົ່ງບິນບໍ່ໄດ້ ("+esc(r.bill_msg_status)+")", bad, r.bill_msg_error)
+     : b("— ຍັງບໍ່ໄດ້ສົ່ງບິນ", mut);
+  h += r.arrived_at ? b("📦 ຮອດສາຂາ "+esc(lcfTime(r.arrived_at)), ok) : b("🚚 ຍັງບໍ່ຮອດສາຂາ", mut);
+  if(r.arrived_at){
+    h += r.arrival_msg_status==="sent" ? b("📨 ແຈ້ງລູກຄ້າແລ້ວ", ok)
+       : r.arrival_msg_status==="failed" ? b("⚠️ ແຈ້ງ \"ເຄື່ອງຮອດ\" ບໍ່ໄດ້", bad, r.arrival_msg_error)
+       : r.arrival_msg_status==="skipped_window" ? b("⏳ ແຈ້ງບໍ່ໄດ້ (ລູກຄ້າບໍ່ໄດ້ແຊັດເກີນ 7 ວັນ)", mut, r.arrival_msg_error)
+       : r.arrival_msg_status ? b("ແຈ້ງຮອດ: "+esc(r.arrival_msg_status), mut) : b("ລໍແຈ້ງລູກຄ້າ", mut);
+  }
+  return h;
+}
+function lcfTrackBodyHtml(){
+  const T = lcfTrackState();
+  const rows = lcfTrackRows();
+  const cnt = f=>(T.rows||[]).filter(r=>lcfTrackMatch(r,f)).length;
+  const copyBtn = txt=>`<button type="button" class="btn btn-sm btn-outline" data-lcf-copytext="${esc(txt)}" title="ກ໊ອບ" style="padding:0 6px; min-height:0;">📋</button>`;
+  const chips = LCF_TRACK_FILTERS.map(([k,label])=>`<button type="button" class="btn btn-sm ${T.f===k?"":"btn-outline"}" data-lcf-track-f="${k}">${label} <span style="opacity:.75;">${fmt(cnt(k))}</span></button>`).join("");
+  const body = rows.map(r=>{
+    const chat = lcfChatUrl(r);
+    const addr = [r.address_detail, r.district, r.province].filter(Boolean).join(", ");
+    return `<tr style="vertical-align:top;">
+      <td><b>${esc(r.order_no)}</b>${r.label_number?`<div class="small-muted">ບິນ POS ${esc(r.label_number)}</div>`:""}<div class="small-muted">${esc(lcfTime(r.handed_off_at||r.created_at))}</div></td>
+      <td><div style="font-weight:700;">${esc(r.customer_name||"(ບໍ່ມີຊື່)")}</div>
+        ${chat?`<a class="btn btn-sm" href="${esc(chat)}" target="_blank" rel="noopener" style="text-decoration:none; margin-top:4px;" title="${r.chat_customer_id?"ເປີດແຊັດລູກຄ້າໃນ Pancake":"ລິ້ງແຊັດແບບເດົາ (ຍັງບໍ່ຢືນຢັນ)"}">💬 ແຊັດ</a>`:`<div class="small-muted">ບໍ່ມີລິ້ງແຊັດ</div>`}</td>
+      <td style="white-space:nowrap;">${r.phone?`<a href="tel:${esc(r.phone)}">${esc(r.phone)}</a> ${copyBtn(r.phone)}`:"—"}</td>
+      <td style="min-width:180px;">${esc(addr||"—")}<div class="small-muted">🚚 ${esc(r.courier_name||r.courier_bill_courier||"—")}</div></td>
+      <td style="white-space:nowrap;">${r.courier_bill_number?`<b>${esc(r.courier_bill_number)}</b> ${copyBtn(r.courier_bill_number)}`:`<span class="small-muted">—</span>`}${r.deposit_at?`<div class="small-muted">ຝາກ ${esc(lcfTime(r.deposit_at))}</div>`:""}</td>
+      <td style="white-space:nowrap; text-align:right;">${fmt(r.total_kip)}</td>
+      <td style="min-width:190px;">${lcfTrackBadges(r)}</td>
+    </tr>`;
+  }).join("");
+  return `
+    <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">${chips}</div>
+    <div style="overflow-x:auto;"><table>
+      <thead><tr><th>ອໍເດີ</th><th>ລູກຄ້າ</th><th>ເບີໂທ</th><th>ທີ່ຢູ່ / ຂົນສົ່ງ</th><th>ເລກບິນຂົນສົ່ງ</th><th style="text-align:right;">ຍອດ (ກີບ)</th><th>ສະຖານະ</th></tr></thead>
+      <tbody>${body || `<tr><td colspan="7" class="small-muted">ບໍ່ມີອໍເດີໃນຕົວກອງນີ້</td></tr>`}</tbody>
+    </table></div>`;
+}
+function renderLcfTrack(){
+  const T = lcfTrackState();
+  return `<div class="card" style="margin-bottom:14px;">
+    <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:10px;">
+      <input type="text" id="lcf-track-q" placeholder="🔍 ຄົ້ນຫາ: ເລກ CF, ຊື່, ເບີໂທ, ເລກບິນ, ທີ່ຢູ່" value="${esc(T.q)}" style="flex:1; min-width:220px;">
+      <button type="button" class="btn btn-sm btn-outline" id="lcf-track-reload">🔄 ໂຫຼດຄືນ</button>
+      <span class="small-muted">${T.loading?"ກຳລັງໂຫຼດ...":(T.at?"ອັບເດດ "+esc(lcfTime(new Date(T.at).toISOString())):"")}</span>
+    </div>
+    ${T.err ? `<div class="small-muted" style="color:var(--danger,#c0392b); margin-bottom:8px;">⚠️ ໂຫຼດບໍ່ສຳເລັດ: ${esc(T.err)}</div>` : ""}
+    <div id="lcf-track-body">${T.loaded ? lcfTrackBodyHtml() : `<p class="small-muted">ກຳລັງໂຫຼດ...</p>`}</div>
+  </div>`;
+}
+function lcfTrackBind(){
+  const T = lcfTrackState();
+  const box = document.getElementById("lcf-track-body"); if(!box) return;
+  box.querySelectorAll("[data-lcf-track-f]").forEach(el=>el.addEventListener("click", ()=>{ T.f = el.getAttribute("data-lcf-track-f"); box.innerHTML = lcfTrackBodyHtml(); lcfTrackBind(); }));
+  box.querySelectorAll("[data-lcf-copytext]").forEach(el=>el.addEventListener("click", async ()=>{
+    const txt = el.getAttribute("data-lcf-copytext");
+    try{ await navigator.clipboard.writeText(txt); showToast("📋 ກ໊ອບແລ້ວ: "+txt); }catch(e){ showToast("⚠️ ກ໊ອບບໍ່ໄດ້", "error"); }
+  }));
 }
 function renderLcfNewForm(){
   const L = lcf(), f = L.newForm;
@@ -15084,7 +15191,15 @@ function attachLiveCfEvents(){
   const $ = id => document.getElementById(id);
   const on = (id, fn) => { const el=$(id); if(el) el.addEventListener("click", fn); };
   lcfPromoHook();
-  on("lcf-reload", ()=>loadLiveCfSessions(true));
+  on("lcf-reload", ()=>{ loadLiveCfSessions(true); if(L.view==="track") lcfTrackLoad(); });
+  if(L.view==="track"){ // v9.34: tracking view
+    const T = lcfTrackState();
+    if(!T.loaded && !T.loading) lcfTrackLoad();
+    on("lcf-track-reload", ()=>lcfTrackLoad());
+    const qi = $("lcf-track-q");
+    if(qi) qi.addEventListener("input", e=>{ T.q = e.target.value; const box = $("lcf-track-body"); if(box && T.loaded){ box.innerHTML = lcfTrackBodyHtml(); lcfTrackBind(); } });
+    lcfTrackBind();
+  }
   // v9.21: monitor view: keep the scroll position of the comment column / product list across a redraw, product search without a full redraw
   [["lcf-feed","feedScroll"],["lcf-prod-list","prodScroll"]].forEach(([id,key])=>{
     const el = $(id); if(!el) return;
@@ -15238,6 +15353,7 @@ function attachLiveCfEvents(){
   on("lcf-view-setup", ()=>{ L.view = "setup"; lcfSetViewPref("setup"); render(); });
   on("lcf-view-monitor", ()=>{ L.view = "monitor"; lcfSetViewPref("monitor"); render(); });
   on("lcf-view-orders", ()=>{ L.view = "orders"; lcfSetViewPref("orders"); render(); });
+  on("lcf-view-track", ()=>{ L.view = "track"; lcfSetViewPref("track"); render(); });
   on("lcf-voice-open", ()=>{ lcfVoice.open = !lcfVoice.open; if(lcfVoice.open) lcfVoiceLoad(); render(); });
   on("lcf-voice-test1", ()=>lcfVoiceTest(["v_askcode","v_maybe","c_a","d_4","v_or","c_a","d_2"]));
   on("lcf-voice-test2", ()=>lcfVoiceTest(["v_item","c_a","d_5","v_out"]));
