@@ -794,3 +794,10 @@ What changed (all edge functions are authoritative in Supabase; this is only the
 - App: `loadLiveCfSessionData` retries once after 2.5 s on timeout/network error before the toast (v9.36).
 - Not done (ask Tar first): cron.job_run_details has 1.1M rows (~30k/day, no cleanup job); ~1230 cron runs/hour (several every 15-30 s). If stalls come back: purge run history older than 3 days + daily cleanup job, and slow the 15 s CF jobs when no Live is running.
 - 2026-12-07 (Tar said "ລົບໄດ້" / "ລົບຕໍ່"): purged `cron.job_run_details` rows older than 3 days (1.12M -> ~88k rows) and added pg_cron job `cron-history-cleanup` (daily 20:40 UTC = 03:40 Laos, deletes rows older than 3 days). Data-only, no index.html change.
+
+## Meta Business Verification — public pages (2026-12-07)
+- Added static public pages (no index.html edit, no APP_VERSION bump): `/shop/` (business info), `/privacy/`, `/terms/`, `/data-deletion/` → served at https://marketing.touktashop.online/<name>/.
+- Content: legal name Toukta Shop Individual Enterprise + Lao name, address, public email toukta.sykhaithong@gmail.com, phones +856 20 5527 9515 and +856 20 5290 6969 (the latter is on the tax certificate). Owner's personal name and ID numbers are intentionally NOT on the pages.
+- Product/app name not chosen yet: pages use the company name only. Generator script was in scratchpad (not in repo); edit the 4 html files directly.
+- Next: Tar fills Business details in Meta Business Settings (same values as the pages), starts Business Verification with registration + tax certificate 2025 (issued 24 Jul 2026). Then Meta for Developers app + App Review.
+- Open: confirm which phone Tar wants public; logo; whether root domain touktashop.online has its own site (Meta may prefer root domain).
