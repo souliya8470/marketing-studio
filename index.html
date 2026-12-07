@@ -1012,7 +1012,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.36"; // v9.36 FIX (Tar 2026-12-07, screenshot of the red toast "ໂຫຼດຂໍ້ມູນ Live ບໍ່ສຳເລັດ: canceling statement due to statement timeout", "ຫາສາເຫດ ແລະ ແກ້ບໍ່ໃຫ້ມີແຈ້ງເຕືອນອີກ"): cause = short database stalls (cron "job startup timeout" at the same minute) made the Live page queries exceed the API statement timeout. Root causes fixed in the database (migration perf_order_indexes_for_app_paging): the app pages big tables with ORDER BY created_at DESC, id DESC (or date DESC) + OFFSET and there was NO matching index on package_scans, shipping_labels, ad_spend_daily, products, insights, so each page sorted the whole table on disk (~500k+290k+230k page calls so far). Now index scans, no temp-file sort. App side: loadLiveCfSessionData retries ONCE after 2.5 s on a timeout / network error and only then shows the warning (a stall that clears by itself shows nothing).\n// (previous text of this slot, kept) const APP_VERSION = "9.35"; // v9.35 NEW (Tar 2026-12-07, "ເມື່ອປ່ຽນມາໃຊ້ Token ຂອງເພຈ ແຕ່ຢາກຮູ້ທັນທີຖ້າ Token ເສຍອີກ"): a red warning bar appears at the top of the screen when a Pancake PAGE token stops working (orange when the health check itself has not run for 90+ minutes). Source: edge function pancake-token-health (pg_cron every 15 min, result stored in cf_poll_state key token_health) read through the new RPC pancake_token_status (security definer, ms_ok guard). The app polls it after login and every 5 minutes. Display only; nothing else changed. Backend of the same change (no index.html): every Pancake-using Live CF edge function (cf-send-bill, cf-send-arrival, cf-send-payment, cf-chat-poll, cf-pancake-poll, cf-qr-on-reply) now uses the long-lived page token from the Supabase secret PANCAKE_PAGE_TOKEN_<page_id> first; the old user token is only a fallback.
+const APP_VERSION = "9.37"; // v9.37 NEW (Tar 2026-12-07, "ໃຫ້ CF ເກັບເງິນປາຍທາງ (COD) ໄດ້ໃນກໍລະນີພິເສດ ແລະ ມີແຈ້ງເຕືອນແອດມິນໃນອໍເດີ ບໍ່ໃຫ້ລໍສະລິບ"): Live CF orders can be marked COD. New button 💵 ເກັບປາຍທາງ (COD) on an OPEN order without a slip (RPC cf_set_cod; undo with ↩️ ປ່ຽນເປັນໂອນເງິນ). A COD order shows a yellow banner (who set it, the amount the courier must collect), moves to its own tab 💵 COD (ເກັບປາຍທາງ) so it is no longer mixed with the orders waiting for a slip, never expires (cf_release_expired skips it, reservation time limit cleared) and gets NO automatic QR message (cf_auto_send_payments skips it). Hand-off for a COD order needs no slip: button ✅ ສົ່ງ POS (COD) -> cf_handoff_to_online (needs name, phone and address; creates online_orders.payment_method = cod) -> existing confirmOnlineOrder, which already sets shipping_labels.cod_amount = order total. The POS bill note gets \" · COD\". NOTE: POS has no COD payment channel, so the bill still records channel bcel_qr like every online order (asked Tar). DB: live_cf_orders.payment_mode (transfer|cod), cod_set_by, cod_set_at (migration live_cf_cod_support).
+// (previous text of this slot, kept) const APP_VERSION = "9.36"; // v9.36 FIX (Tar 2026-12-07, screenshot of the red toast "ໂຫຼດຂໍ້ມູນ Live ບໍ່ສຳເລັດ: canceling statement due to statement timeout", "ຫາສາເຫດ ແລະ ແກ້ບໍ່ໃຫ້ມີແຈ້ງເຕືອນອີກ"): cause = short database stalls (cron "job startup timeout" at the same minute) made the Live page queries exceed the API statement timeout. Root causes fixed in the database (migration perf_order_indexes_for_app_paging): the app pages big tables with ORDER BY created_at DESC, id DESC (or date DESC) + OFFSET and there was NO matching index on package_scans, shipping_labels, ad_spend_daily, products, insights, so each page sorted the whole table on disk (~500k+290k+230k page calls so far). Now index scans, no temp-file sort. App side: loadLiveCfSessionData retries ONCE after 2.5 s on a timeout / network error and only then shows the warning (a stall that clears by itself shows nothing).\n// (previous text of this slot, kept) const APP_VERSION = "9.35"; // v9.35 NEW (Tar 2026-12-07, "ເມື່ອປ່ຽນມາໃຊ້ Token ຂອງເພຈ ແຕ່ຢາກຮູ້ທັນທີຖ້າ Token ເສຍອີກ"): a red warning bar appears at the top of the screen when a Pancake PAGE token stops working (orange when the health check itself has not run for 90+ minutes). Source: edge function pancake-token-health (pg_cron every 15 min, result stored in cf_poll_state key token_health) read through the new RPC pancake_token_status (security definer, ms_ok guard). The app polls it after login and every 5 minutes. Display only; nothing else changed. Backend of the same change (no index.html): every Pancake-using Live CF edge function (cf-send-bill, cf-send-arrival, cf-send-payment, cf-chat-poll, cf-pancake-poll, cf-qr-on-reply) now uses the long-lived page token from the Supabase secret PANCAKE_PAGE_TOKEN_<page_id> first; the old user token is only a fallback.
 // (previous text of this slot, kept) const APP_VERSION = "9.34"; // v9.34 NEW (Tar 2026-12-07, "ຢາກໃຫ້ເຮັດຄື POS ໃນ Pancake ທີ່ລວບລວມອໍເດີ CF ເພື່ອສົ່ງບິນ/ຕິດຕາມລູກຄ້າງ່າຍ: ເລກບິນ, ລິ້ງແຊັດ, ເບີໂທ, ທີ່ຢູ່, ຂົນສົ່ງ"): the Live CF page has a 4th view 📦 ຕິດຕາມອໍເດີ CF (all Live sessions together, newest first, up to 600). One row per CF order: CF no + POS label no + date, customer name with a 💬 chat link, phone (tap to call + 📋 copy), address + courier, courier bill number (📋 copy) + deposit time, total, and status badges (paid / sent to POS / bill message sent / parcel arrived at the branch / arrival message sent or failed). Filter chips with counts (sent to POS, parcel arrived, still with courier, arrival message failed, waiting for payment, cancelled, all) and a search box (CF no, name, phone, bill no, address). Data from the new RPC cf_track_orders (security definer, ms_ok guard) which joins live_cf_orders, live_sessions, couriers, online_orders, shipping_labels and the latest courier_bill_import_pages row. Chat link: https://pancake.vn/<page_id>?customer_id=<uuid> when the Pancake customer id is known (courier bill import, or an older Pancake order with the same phone), else the guessed form https://pancake.vn/<page_id>?c_id=<page_id>_<psid> (not verified yet, see HANDOFF). Display only for the existing tabs; the choice of view is remembered per device (lcf_view = track).
 // (previous text of this slot, kept) const APP_VERSION = "9.33"; // v9.33 NEW (Tar 2026-12-06, "ລູກຄ້າໂອນຫຼາຍສະລິບຕໍ່ອໍເດີ ຕ້ອງບວກຍອດ ແລະ ບອກວ່າເຫຼືອເທົ່າໃດ"): an order can now hold SEVERAL slips (new table live_cf_payments; live_cf_orders.slip_* stay as the summary: slip_amount_kip = SUM of the counted slips, slip_url/ref = latest, slip_ocr.verified = all verified). In the order cards (tab 🧾 ອໍເດີ / ສະລິບ) every counted slip shows as its own thumbnail with its amount, BCEL ✅ / OCR flag and a 🗑 button (RPC cf_void_payment: a wrong slip is voided, the sum is recomputed, an order left without slips goes back to open); the summary line reads "ໂອນແລ້ວ X · ຍອດບິນ Y · ເຫຼືອ Z"; the upload button now ADDS a slip (before it replaced the single slip); new button 🔗 copies the customer pay link (https://marketing.touktashop.online/pay?t=<pay_token>). The customer link page (pay.html + edge cf-pay v2) shows paid / remaining and a QR only for the remaining amount. Orders are loaded with their payments embedded (live_cf_payments FK order_id).
 // (previous text of this slot, kept) const APP_VERSION = "9.32"; // v9.32 FIX (Tar 2026-12-06, "ໜ້າອໍເດີອອນລາຍບໍ່ເຫັນລາຍການສິນຄ້າ ເຫັນແຕ່ຍອດເງິນ"): online_order_items reached 1009 rows and loadOnlineOrdersData (run each time the 🛒 ອໍເດີອອນລາຍ page opens / reloads) read it with a plain select("*"), which the API caps at 1000 rows in unspecified order, so items of the newest orders were cut off. It now pages through ALL rows with fetchAllRows (same as the first app load) for both online_orders and online_order_items, and shows a warning toast if any load fails. Data unchanged (all items were in the DB).
@@ -1708,7 +1709,8 @@ const APP_VERSION = "9.36"; // v9.36 FIX (Tar 2026-12-07, screenshot of the red 
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.35"; // (v9.35 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.36"; // (v9.36 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.35"; // (v9.35 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.34"; // (v9.34 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.33"; // (v9.33 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.32"; // (v9.32 text kept in the history comment lines of APP_VERSION above)
@@ -1863,7 +1865,8 @@ const APP_VERSION_PREV = "9.35"; // (v9.35 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.34"; // (v9.34 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.35"; // (v9.35 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.34"; // (v9.34 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.33"; // (v9.33 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.32"; // (v9.32 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.31"; // (v9.31 text kept in the history comment lines above)
@@ -14819,7 +14822,8 @@ function renderLcfTabs(){
   const L = lcf();
   const by = st => L.orders.filter(o=>st.includes(o.status));
   const TABS = [
-    {key:"open", label:"🕒 ລໍສະລິບ", list:by(["open"])},
+    {key:"open", label:"🕒 ລໍສະລິບ", list:L.orders.filter(o=>o.status==="open" && o.payment_mode!=="cod")},
+    {key:"cod", label:"💵 COD (ເກັບປາຍທາງ)", list:L.orders.filter(o=>o.status==="open" && o.payment_mode==="cod")},
     {key:"slip", label:"🧾 ກວດສະລິບ", list:by(["slip_attached"])},
     {key:"handed", label:"✅ ສົ່ງ POS ແລ້ວ", list:by(["handed_off"])},
     {key:"closed", label:"❌ ປິດ/ໝົດເວລາ", list:by(["cancelled","expired"])}
@@ -14882,6 +14886,7 @@ function renderLcfOrder(o){
         <div class="small-muted">${LCF_STATUS[o.status]||esc(o.status)}</div>
       </div>
     </div>
+    ${renderLcfCodBanner(o, total)}
     <div style="overflow-x:auto; margin-bottom:10px;"><table>
       <thead><tr><th>ສິນຄ້າ</th><th>ຈຳນວນ</th><th>ລາຄາ</th><th>ລວມ</th><th>ສະຖານະ</th><th></th></tr></thead>
       <tbody>${items.map(i=>`<tr>
@@ -14924,7 +14929,7 @@ function renderLcfOrder(o){
           <div class="small-muted">${o.slip_bank?esc(o.slip_bank)+" · ":""}${o.slip_ref?"ອ້າງອີງ "+esc(o.slip_ref)+" · ":""}${o.slip_paid_at?esc(lcfTime(o.slip_paid_at)):""}</div>
           ${o.slip_ocr && o.slip_ocr.verified && o.slip_ocr.bcel
             ? `<div style="font-weight:700; color:var(--sage-dark,#3a7d44);">✅ ຢືນຢັນກັບ BCEL ແລ້ວ <span class="small-muted" style="font-weight:400;">— ຜູ້ໂອນ ${esc(o.slip_ocr.bcel.source_name||"")} → ${esc(o.slip_ocr.bcel.destination_name||"")}</span></div>`
-            : `<div class="small-muted" style="color:var(--danger,#c0392b);">⚠️ ຍັງບໍ່ໄດ້ຢືນຢັນກັບທະນາຄານ (ອ່ານດ້ວຍ OCR ເທົ່ານັ້ນ) — ກວດໃຫ້ແນ່ໃຈວ່າເງິນເຂົ້າບັນຊີແທ້ກ່ອນຢືນຢັນ</div>`}` : `<div class="small-muted">ຍັງບໍ່ໄດ້ແນບສະລິບ</div>`}
+            : `<div class="small-muted" style="color:var(--danger,#c0392b);">⚠️ ຍັງບໍ່ໄດ້ຢືນຢັນກັບທະນາຄານ (ອ່ານດ້ວຍ OCR ເທົ່ານັ້ນ) — ກວດໃຫ້ແນ່ໃຈວ່າເງິນເຂົ້າບັນຊີແທ້ກ່ອນຢືນຢັນ</div>`}` : (o.payment_mode==="cod" && o.status==="open" ? `<div class="small-muted">💵 COD — ບໍ່ມີສະລິບ (ບໍ່ຕ້ອງລໍ)</div>` : `<div class="small-muted">ຍັງບໍ່ໄດ້ແນບສະລິບ</div>`)}
         ${slipRes && slipRes.hint ? `<div style="margin-top:4px; color:var(--danger,#c0392b);">${slipRes.hint}</div>` : ""}
         ${o.slip_hint ? `<div class="small-muted" style="margin-top:6px; padding:6px 8px; border-left:3px solid var(--sage-dark,#3a7d44); background:var(--tint-highlight); border-radius:4px; line-height:1.5;">${esc(o.slip_hint).replace(/\n/g,"<br>")}</div>` : ""}
         ${o.chat_text ? `<div style="margin-top:8px; padding:6px 8px; border:1px dashed var(--border,#ccc); border-radius:6px;">
@@ -14933,9 +14938,12 @@ function renderLcfOrder(o){
         ${editable ? `<div style="margin-top:8px; display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
           <label class="btn btn-sm btn-outline" style="cursor:pointer;">${busy?"⏳ ກຳລັງອ່ານສະລິບ...":(hasSlip?"📷 ເພີ່ມສະລິບ":"📷 ອັບໂຫຼດສະລິບ")}
             <input type="file" accept="image/*" data-lcf-slip="${esc(o.id)}" style="display:none;" ${busy?"disabled":""}></label>
+          ${(o.status==="open" && o.payment_mode==="cod") ? `<button class="btn btn-sm" data-lcf-handoff="${esc(o.id)}" ${busy?"disabled":""} style="background:#b7791f;">✅ ສົ່ງ POS (COD)</button>` : ""}
+          ${(o.status==="open" && !hasSlip && o.payment_mode!=="cod") ? `<button class="btn btn-sm btn-outline" data-lcf-cod="${esc(o.id)}|1" ${busy?"disabled":""} title="ລູກຄ້າຂໍເກັບເງິນປາຍທາງ (ບໍ່ຕ້ອງໂອນກ່ອນ)" style="border-color:#b7791f; color:#b7791f;">💵 ເກັບປາຍທາງ (COD)</button>` : ""}
+          ${(o.status==="open" && o.payment_mode==="cod") ? `<button class="btn btn-sm btn-outline" data-lcf-cod="${esc(o.id)}|0" ${busy?"disabled":""}>↩️ ປ່ຽນເປັນໂອນເງິນ</button>` : ""}
           ${o.status==="slip_attached" ? `<button class="btn btn-sm" data-lcf-handoff="${esc(o.id)}" ${busy?"disabled":""} style="background:var(--sage-dark,#3a7d44);">✅ ຢືນຢັນສະລິບ → ສົ່ງ POS</button>` : ""}
           ${o.pay_token ? `<button class="btn btn-sm btn-outline" data-lcf-paylink="${esc(o.pay_token)}" title="ກ໊ອບປີ້ລິ້ງໜ້າຈ່າຍເງິນຂອງລູກຄ້າ">🔗 ກ໊ອບລິ້ງຈ່າຍເງິນ</button>` : ""}
-          <button class="btn btn-sm btn-outline" data-lcf-pay="${esc(o.id)}" ${busy?"disabled":""}>${o.payment_msg_status==="sent" ? "📨 ສົ່ງຍອດ+QR ອີກຄັ້ງ" : "📨 ສົ່ງຍອດ+QR ໃຫ້ລູກຄ້າ"}</button>
+          ${o.payment_mode==="cod" ? "" : `<button class="btn btn-sm btn-outline" data-lcf-pay="${esc(o.id)}" ${busy?"disabled":""}>${o.payment_msg_status==="sent" ? "📨 ສົ່ງຍອດ+QR ອີກຄັ້ງ" : "📨 ສົ່ງຍອດ+QR ໃຫ້ລູກຄ້າ"}</button>`}
           <button class="btn btn-sm btn-outline" data-lcf-cancel="${esc(o.id)}" style="color:var(--danger); border-color:var(--danger);">❌ ຍົກເລີກອໍເດີ</button>
         </div>
         ${renderLcfPayStatus(o)}` : ""}
@@ -14947,6 +14955,27 @@ function renderLcfOrder(o){
   </div>`;
 }
 
+// v9.37: COD banner (yellow) so staff never wait for a slip on an order the customer will pay on delivery
+function renderLcfCodBanner(o, total){
+  if(o.payment_mode==="cod" && o.status==="open"){
+    const missing = [];
+    if(!String(o.customer_name||"").trim()) missing.push("ຊື່");
+    if(!String(o.phone||"").trim()) missing.push("ເບີໂທ");
+    if(!String(o.address_detail||"").trim() && !String(o.province||"").trim()) missing.push("ທີ່ຢູ່");
+    if(!o.courier_id) missing.push("ຂົນສົ່ງ");
+    return `<div style="margin-bottom:10px; padding:10px 14px; border:2px solid #e0a800; background:#fff6d6; color:#5c4400; border-radius:8px; line-height:1.6;">
+      <div style="font-weight:700; font-size:15px;">💵 ອໍເດີນີ້ເກັບເງິນປາຍທາງ (COD) — ບໍ່ຕ້ອງລໍສະລິບ</div>
+      <div>ຂົນສົ່ງຈະເກັບເງິນຈາກລູກຄ້າ: <b>${fmt(total)} ກີບ</b>${o.cod_set_by?` · ຕັ້ງໂດຍ ${esc(o.cod_set_by)}${o.cod_set_at?" "+esc(lcfTime(o.cod_set_at)):""}`:""}</div>
+      <div>ຂັ້ນຕອນ: ກວດຊື່/ເບີ/ທີ່ຢູ່/ຂົນສົ່ງ → 💾 ບັນທຶກ → ✅ ສົ່ງ POS (COD).</div>
+      ${missing.length?`<div style="color:#c0392b; font-weight:700;">⚠️ ຍັງຂາດ: ${missing.join(", ")}</div>`:""}
+    </div>`;
+  }
+  if(o.payment_mode==="cod" && o.status==="slip_attached"){
+    return `<div style="margin-bottom:10px; padding:8px 12px; border:2px solid #c0392b; background:#fdecea; border-radius:8px; font-weight:700; color:#c0392b;">⚠️ ອໍເດີນີ້ຖືກຕັ້ງເປັນ COD ແຕ່ລູກຄ້າສົ່ງສະລິບມາແລ້ວ — ກວດກັບລູກຄ້າວ່າຈະໂອນ ຫຼື ເກັບປາຍທາງ (ຕອນນີ້ຈະສົ່ງ POS ແບບໂອນເງິນ).</div>`;
+  }
+  if(o.payment_mode==="cod" && o.status==="handed_off") return `<div style="margin-bottom:10px;" class="small-muted"><b>💵 COD</b> — ສົ່ງ POS ແລ້ວ (ຂົນສົ່ງເກັບເງິນປາຍທາງ ${fmt(total)} ກີບ)</div>`;
+  return "";
+}
 function renderLcfPayStatus(o){
   const L = lcf();
   const r = L.pay && L.pay[o.id];
@@ -15126,9 +15155,12 @@ async function lcfHandoff(orderId){
   const o = L.orders.find(x=>x.id===orderId); if(!o) return;
   if(L.drafts[orderId] && Object.keys(L.drafts[orderId]).length){ showToast("⚠️ ມີຂໍ້ມູນທີ່ຍັງບໍ່ໄດ້ບັນທຶກ — ກົດ 💾 ກ່ອນ", "error"); return; }
   const total = Number(o.total_kip)||0, slipAmt = o.slip_amount_kip==null?null:Number(o.slip_amount_kip);
+  const isCodHandoff = (o.status==="open" && o.payment_mode==="cod"); // v9.37
   const bankVerified = !!(o.slip_ocr && o.slip_ocr.verified);
-  const mismatch = slipAmt!==total || !bankVerified;
-  const msg = mismatch
+  const mismatch = !isCodHandoff && (slipAmt!==total || !bankVerified);
+  const msg = isCodHandoff
+    ? `ຢືນຢັນສົ່ງ ${o.order_no} ເຂົ້າ POS ແບບ COD (ເກັບເງິນປາຍທາງ ${fmt(total)} ກີບ)?\n\nຈະຂຶ້ນບິນ + ຕັດສະຕັອກ + ສ້າງໃບບິນຂົນສົ່ງ ແລະ ໃສ່ຍອດ COD ${fmt(total)} ກີບ ໃຫ້ຂົນສົ່ງເກັບ.`
+    : mismatch
     ? `⚠️ ${slipAmt!==total ? `ຍອດໂອນລວມທຸກສະລິບ (${slipAmt==null?"ອ່ານບໍ່ໄດ້":fmt(slipAmt)}) ບໍ່ກົງກັບຍອດບິນ (${fmt(total)}) ກີບ.` : ""}${!bankVerified ? " ສະລິບນີ້ຍັງບໍ່ໄດ້ຢືນຢັນກັບ BCEL." : ""}\nຖ້າກວດດ້ວຍຕາ/ໃນແອັບທະນາຄານແລ້ວວ່າເງິນເຂົ້າຄົບແທ້ ຈຶ່ງຢືນຢັນ.\n\nຢືນຢັນສົ່ງ ${o.order_no} ເຂົ້າ POS (ຂຶ້ນບິນ + ຕັດສະຕັອກ)?`
     : `ຢືນຢັນວ່າເງິນເຂົ້າແທ້ ${fmt(total)} ກີບ ແລ້ວສົ່ງ ${o.order_no} ເຂົ້າ POS (ຂຶ້ນບິນ + ຕັດສະຕັອກ + ສ້າງໃບບິນຂົນສົ່ງ)?`;
   if(!await customConfirm(msg, mismatch ? {danger:true} : undefined)) return;
@@ -15136,7 +15168,7 @@ async function lcfHandoff(orderId){
   try{
     const res = await lcfRpc("cf_handoff_to_online", {p_order_id: orderId, p_by: STATE.currentUser ? STATE.currentUser.name : ""});
     if(res.status!=="ok"){
-      const why = {missing_contact:"ຕ້ອງໃສ່ຊື່ ແລະ ເບີໂທຜູ້ຮັບກ່ອນ", no_items:"ບໍ່ມີສິນຄ້າທີ່ຈອງໄວ້ (ອາດໝົດເວລາຈອງ/ສະຕັອກບໍ່ພໍ)", bad_state:"ສະຖານະອໍເດີປ່ຽນແລ້ວ — ໂຫຼດຄືນ"}[res.status]||res.status;
+      const why = {missing_contact:"ຕ້ອງໃສ່ຊື່ ແລະ ເບີໂທຜູ້ຮັບກ່ອນ", no_items:"ບໍ່ມີສິນຄ້າທີ່ຈອງໄວ້ (ອາດໝົດເວລາຈອງ/ສະຕັອກບໍ່ພໍ)", bad_state:"ສະຖານະອໍເດີປ່ຽນແລ້ວ — ໂຫຼດຄືນ", missing_address:"ອໍເດີ COD ຕ້ອງໃສ່ທີ່ຢູ່ (ແຂວງ ຫຼື ບ້ານ) ກ່ອນ"}[res.status]||res.status;
       showToast("⚠️ ສົ່ງ POS ບໍ່ໄດ້: "+why, "error");
     } else {
       await loadOnlineOrdersData();
@@ -15452,6 +15484,24 @@ function attachLiveCfEvents(){
       await loadLiveCfSessionData(true);
     }catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
     render();
+  }));
+  // v9.37: mark / unmark an open order as COD
+  document.querySelectorAll("[data-lcf-cod]").forEach(el=>el.addEventListener("click", async ()=>{
+    const [id, on] = el.getAttribute("data-lcf-cod").split("|");
+    const o = lcf().orders.find(x=>x.id===id); if(!o) return;
+    const turnOn = on==="1";
+    const ok = await customConfirm(turnOn
+      ? `ຕັ້ງ ${o.order_no} ເປັນ "ເກັບເງິນປາຍທາງ (COD)"?\n\n• ບໍ່ຕ້ອງລໍສະລິບ ແລະ ບໍ່ສົ່ງ QR ອັດຕະໂນມັດ\n• ສິນຄ້າທີ່ຈອງຈະບໍ່ໝົດເວລາ\n• ຍອດ ${fmt(Number(o.total_kip)||0)} ກີບ ຂົນສົ່ງຈະເກັບຈາກລູກຄ້າ`
+      : `ປ່ຽນ ${o.order_no} ກັບເປັນແບບໂອນເງິນ? (ກັບມາມີເວລາຈອງ ແລະ ລໍສະລິບ)`);
+    if(!ok) return;
+    const L = lcf(); L.busy[id] = true; render();
+    try{
+      const r = await lcfRpc("cf_set_cod", {p_order_id: id, p_cod: turnOn, p_by: STATE.currentUser ? STATE.currentUser.name : ""});
+      if(r.status==="ok"){ showToast(turnOn ? "💵 ຕັ້ງເປັນ COD ແລ້ວ" : "ປ່ຽນເປັນແບບໂອນເງິນແລ້ວ"); L.tab = turnOn ? "cod" : "open"; }
+      else showToast("⚠️ ບໍ່ສຳເລັດ: "+({bad_state:"ສະຖານະອໍເດີປ່ຽນແລ້ວ (ອາດມີສະລິບແລ້ວ) — ໂຫຼດຄືນ"}[r.status]||r.status), "error");
+    }catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
+    L.busy[id] = false;
+    await loadLiveCfSessionData(true); render();
   }));
   document.querySelectorAll("[data-lcf-cancel]").forEach(el=>el.addEventListener("click", async ()=>{
     const id = el.getAttribute("data-lcf-cancel");
@@ -17571,7 +17621,7 @@ async function confirmOnlineOrder(order, opts){
       total_cost: totalCostKip, total_cost_baht: 0,
       payment_channel_key: "bcel_qr", received_amount: order.totalKip, received_amount_baht: 0,
       change_amount: 0, created_by_name: STATE.currentUser ? STATE.currentUser.name : "",
-      note: "ອອນລາຍ " + order.orderNo
+      note: "ອອນລາຍ " + order.orderNo + (order.paymentMethod==="cod" ? " · COD" : "")
     }).select().single();
     if(e2) throw e2;
 
