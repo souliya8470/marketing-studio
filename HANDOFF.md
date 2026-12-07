@@ -786,3 +786,4 @@ What changed (all edge functions are authoritative in Supabase; this is only the
 - Arrival messages for CF000028/CF000029 were sent 2026-12-07 03:34 UTC (10:34 Laos).
 - Old user token is still invalid; do NOT regenerate page tokens through it (it invalidates cached ones).
 - Open: verify the Pancake chat URL format used by `lcfChatUrl()` (guess `?c_id=<page>_<psid>`); the `?customer_id=<uuid>` form comes from real crm_purchases.conversation_link rows. Ask Tar for one real URL from the Pancake address bar.
+- 2026-12-07: `cf_track_orders` now takes the Pancake customer id from `live_comments.raw->>'pancake_customer_id'` (stored by cf-pancake-poll) before the phone-match fallback, so the 💬 link `https://pancake.vn/<page>?customer_id=<uuid>` (confirmed real format, same as crm_purchases.conversation_link) works for 6 of 10 orders; the other 4 have no Pancake data. The guessed `?c_id=` form is no longer used for any current order. Data-only (SQL), no index.html bump.
