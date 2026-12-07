@@ -797,7 +797,7 @@ What changed (all edge functions are authoritative in Supabase; this is only the
 
 ## Meta Business Verification — public pages (2026-12-07)
 - Added static public pages (no index.html edit, no APP_VERSION bump): `/shop/` (business info), `/privacy/`, `/terms/`, `/data-deletion/` → served at https://marketing.touktashop.online/<name>/.
-- Content: legal name Toukta Shop Individual Enterprise + Lao name, address, public email toukta.sykhaithong@gmail.com, phones +856 20 5527 9515 and +856 20 5290 6969 (the latter is on the tax certificate). Owner's personal name and ID numbers are intentionally NOT on the pages.
+- Content: legal name Toukta Shop Individual Enterprise + Lao name, address, public email toukta.sykhaithong@gmail.com, public phone +856 20 5527 9515 only (Tar asked to hide 52906969, the number on the tax certificate). Owner's personal name and ID numbers are intentionally NOT on the pages.
 - Product/app name not chosen yet: pages use the company name only. Generator script was in scratchpad (not in repo); edit the 4 html files directly.
 - Next: Tar fills Business details in Meta Business Settings (same values as the pages), starts Business Verification with registration + tax certificate 2025 (issued 24 Jul 2026). Then Meta for Developers app + App Review.
 - Open: confirm which phone Tar wants public; logo; whether root domain touktashop.online has its own site (Meta may prefer root domain).
