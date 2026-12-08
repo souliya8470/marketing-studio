@@ -1063,7 +1063,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.43"; // v9.43 SECURITY (Tar 2026-12-08, "lock shipping_labels because it is customer data"): the shipping_labels table is now locked in the database (RLS policy any_session_all: only a request that carries a valid x-ms-token / POS token can read or write; the public anon key alone gets nothing). Locking it also silences the Supabase Realtime push for that table in the browser, so this version replaces the push with a light poll every 5 s (only while the tab is visible): RPC shipping_label_changes(p_since) returns the rows whose new column rt_seq is greater than the last seen one (rt_seq is set by a BEFORE INSERT/UPDATE trigger from a sequence) plus the table row count; changed rows are merged into STATE.data.shippingLabels with the same mapShippingLabelRow and the same page re-renders as before (only when a row really differs, so your own edit does not redraw twice). If the row count differs from the local list (someone deleted a label) the app reads RPC shipping_label_ids once (max once a minute) and drops the deleted ones / fetches the missing ones. The old Realtime subscription is kept (harmless, silent). Nothing else changed.
+const APP_VERSION = "9.44"; // v9.44 NEW (Tar 2026-12-08, "a customer who CFs and never pays: warn the admin / do not let them reserve next time, and let us lift it later"): WATCH LIST in Live CF. DB: table live_cf_flags (shop_id, fb_user_id, customer_name, level warn|block, reason, source auto|manual, unpaid_count, last_order_id, created_by/at, cleared_at/by/note; one ACTIVE row per customer; RLS any_session_all) + RPCs cf_flag_set / cf_flag_clear / cf_flag_set_level. cf_release_expired now puts a customer on the list AUTOMATICALLY when their reservation runs out without payment (level warn; the 2nd time for an auto flag it becomes block). cf_create_item refuses a blocked customer (status cf_blocked, comment stored as cf_blocked, nothing reserved) and returns flag=warn for a warned one (reservation works as usual). App: red/orange banner on the order card with buttons 🚫 ບລັອກ / ⚠️ ເຕືອນເທົ່ານັ້ນ / ✅ ປົດອອກ (asks a note), button 🚩 ໝາຍເຝົ້າລະວັງ on every order without a flag (asks reason, then block or warn), a panel "🚩 ລູກຄ້າເຝົ້າລະວັງ" at the top of the 🧾 ອໍເດີ view (list + history of lifted ones), 🚩/🚫 badge next to the name in the live comment feed, a red pop-up and feed chip "🚫 ຖືກບລັອກ" when a blocked customer comments. Manual assign of a blocked customer shows a toast. Matching is by Facebook user id (page-scoped), so the same person on another Page is a different id.
+// (previous text of this slot, kept) const APP_VERSION = "9.43"; // v9.43 SECURITY (Tar 2026-12-08, "lock shipping_labels because it is customer data"): the shipping_labels table is now locked in the database (RLS policy any_session_all: only a request that carries a valid x-ms-token / POS token can read or write; the public anon key alone gets nothing). Locking it also silences the Supabase Realtime push for that table in the browser, so this version replaces the push with a light poll every 5 s (only while the tab is visible): RPC shipping_label_changes(p_since) returns the rows whose new column rt_seq is greater than the last seen one (rt_seq is set by a BEFORE INSERT/UPDATE trigger from a sequence) plus the table row count; changed rows are merged into STATE.data.shippingLabels with the same mapShippingLabelRow and the same page re-renders as before (only when a row really differs, so your own edit does not redraw twice). If the row count differs from the local list (someone deleted a label) the app reads RPC shipping_label_ids once (max once a minute) and drops the deleted ones / fetches the missing ones. The old Realtime subscription is kept (harmless, silent). Nothing else changed.
 // (previous text of this slot, kept) const APP_VERSION = "9.42"; // v9.42 NEW (Tar 2026-12-07, "admin clicks a code in the Live CF system and the prepared picture (product + CF code + price, made with GPT) appears on the live through OBS"): new Live CF view "🎬 ຮູບໃນ Live". DB: live_session_products.image_path, live_sessions.overlay_token/overlay_lsp_id/overlay_visible/overlay_updated_at (token is shared by all Lives of the same shop+page, so OBS is set up once), storage bucket live-overlay, RPCs cf_overlay_get (read by token, used by overlay/index.html), cf_overlay_show, cf_overlay_hide, cf_overlay_new_token. Page overlay/index.html = transparent OBS Browser Source (polls every second, fade, fallback text card when a code has no picture, ?pos= ?size= ?test=1). App: link + copy/preview/regenerate + OBS how-to, now-showing bar with prev/next/hide, multi-file upload (file name = code, or drag a picture onto a card), card grid (click = show). The 🎤 speak button now also puts the picture on screen.
 // (previous text of this slot, kept) const APP_VERSION = "9.41"; // v9.41 NEW (Tar 2026-12-07, open/close CF codes step by step, promo codes prepared in advance but closed): DB column live_session_products.is_open. A CLOSED code does not book: the comment is kept with parse_status cf_closed (no order, no auto reply; staff can still assign it by hand from the comments tab). Promo rows (price_override) are created CLOSED, normal rows OPEN. Setup tab 2: lock/unlock button per row, "speak about" button (opens the code and sets the target), bulk bar (close all / open all / open up to a code / open next +5 +10 +20 +50; promo rows are untouched by up-to/next), grey filter chip. Monitor rows: grey + lock button. RPCs cf_set_code_open, cf_set_all_open, cf_open_up_to, cf_open_next.
 // (previous text of this slot, kept) const APP_VERSION = "9.40"; // v9.40 CHANGE (Tar 2026-12-07, "ໜ້າຕັ້ງຄ່າລະຫັດ CF ໃຫ້ເບິ່ງງ່າຍຂຶ້ນ ໃສ່ສີ ທຸກໜ້າເປັນສີຄີມ ຂຽວ ສົ້ມ ເບື່ອ ເອົາສະເພາະໜ້ານີ້ກ່ອນ"): only the setup tab 2 "ສິນຄ້າ & ລະຫັດ CF" (renderLcfProductList) is redesigned. Each product row is a coloured card with the same colour meaning as the monitor (blue = no CF yet, green = has CF buyers, amber = 3 or fewer left, red = sold out, gold frame = current product), the code is a coloured badge (still editable), price / stock / reserved / left / CF buyers are chips, promo and current are badges, the buttons are colour-coded (blue edit, purple promo, red remove). New purple header band, a search box (code or name) and filter chips with counts (all / no CF yet / has CF / <=3 left / sold out / promo), filtering in place with no redraw. Same data-attributes and handlers as before (data-lsp-code, data-lsp-current, data-lcf-edit, data-lcf-promo, data-lsp-del). No DB change. Other pages untouched.
@@ -1766,7 +1767,8 @@ const APP_VERSION = "9.43"; // v9.43 SECURITY (Tar 2026-12-08, "lock shipping_la
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.42"; // (v9.42 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.43"; // (v9.43 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.42"; // (v9.42 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.41"; // (v9.41 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.40"; // (v9.40 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.39"; // (v9.39 text kept in the history comment lines of APP_VERSION above)
@@ -1928,7 +1930,8 @@ const APP_VERSION_PREV = "9.42"; // (v9.42 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.41"; // (v9.41 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.42"; // (v9.42 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.41"; // (v9.41 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.40"; // (v9.40 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.39"; // (v9.39 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.38"; // (v9.38 text kept in the history comment lines above)
@@ -13609,7 +13612,7 @@ async function loadLiveCfSessionData(silent, _retried){
   const s = lcfSession();
   if(!s){ L.orders=[]; L.items=[]; L.comments=[]; L.feed=[]; L.lsp=[]; L.currentProduct=null; if(!silent) render(); return; }
   try{
-    const [oRes, iRes, cRes, lRes, fRes, aRes] = await Promise.all([
+    const [oRes, iRes, cRes, lRes, fRes, aRes, flRes] = await Promise.all([
       sb.from("live_cf_orders").select("*, payments:live_cf_payments(id,slip_url,amount_kip,paid_at,ref,bank,verified,via,created_at,voided_at)").eq("session_id", s.id).order("created_at",{ascending:true}),
       sb.from("live_cf_items").select("*").eq("session_id", s.id).order("created_at",{ascending:true}),
       sb.from("live_comments").select("*").eq("session_id", s.id).in("parse_status",["cf_no_product","cf_closed"]).is("cf_item_id", null).order("received_at",{ascending:false}).limit(100),
@@ -13617,7 +13620,9 @@ async function loadLiveCfSessionData(silent, _retried){
       // v9.16: latest comments for the live monitor feed (light columns only, no `raw`)
       sb.from("live_comments").select("id,fb_user_id,fb_user_name,message,received_at,parse_status,product_code,qty").eq("session_id", s.id).order("received_at",{ascending:false}).limit(100),
       // v9.17: customer questions picked out by the AI (edge cf-comment-ai); optional, never blocks the page
-      sb.from("live_comment_ai").select("comment_id,kind,product_hint,candidates,speak_text,created_at,comment:live_comments(id,fb_user_id,fb_user_name,message,received_at,cf_item_id)").eq("session_id", s.id).is("dismissed_at", null).in("kind",["ask_code","question"]).order("created_at",{ascending:false}).limit(30)
+      sb.from("live_comment_ai").select("comment_id,kind,product_hint,candidates,speak_text,created_at,comment:live_comments(id,fb_user_id,fb_user_name,message,received_at,cf_item_id)").eq("session_id", s.id).is("dismissed_at", null).in("kind",["ask_code","question"]).order("created_at",{ascending:false}).limit(30),
+      // v9.44: customers on the watch list (active only); optional, never blocks the page
+      sb.from("live_cf_flags").select("*").eq("shop_id", s.shop_id||POS_SHOP_ID).is("cleared_at", null).order("created_at",{ascending:false})
     ]);
     if(oRes.error) throw oRes.error;
     if(iRes.error) throw iRes.error;
@@ -13626,6 +13631,7 @@ async function loadLiveCfSessionData(silent, _retried){
     L.orders = oRes.data||[]; L.items = iRes.data||[]; L.comments = cRes.data||[]; L.lsp = lRes.data||[];
     L.feed = fRes.error ? (L.feed||[]) : (fRes.data||[]); // feed is optional: never block the page if it fails
     L.ai = aRes.error ? (L.ai||[]) : (aRes.data||[]);
+    L.flags = flRes.error ? (L.flags||[]) : (flRes.data||[]);
     try{ lcfFeedDiff(); }catch(e3){ console.error("lcf feed diff failed:", e3); }
     try{ lcfCheckAlerts(); lcfSpeakNewAi(); }catch(e2){ console.error("lcf alerts failed:", e2); }
     if(lcfSoundEnabled() && !lcfVoice.loaded) lcfVoiceLoad(); // v9.20: own recorded voice, loaded once per page load
@@ -13958,6 +13964,7 @@ function renderLcfSession(s){
   if(L.view==="orders"){ // v9.24: customer order cards live on their own tab so they do not sit under the comment feed / product codes
     return `
     <div class="card" style="margin-bottom:14px;">${lcfPickerHtml(s, true)}</div>
+    ${renderLcfFlagsPanel(s)}
     ${renderLcfTabs()}
   `;
   }
@@ -14426,6 +14433,7 @@ async function lcfAiAssign(commentId, productId){
       await sb.from("live_comment_ai").update({dismissed_at:new Date().toISOString()}).eq("comment_id", commentId);
       L.ai = (L.ai||[]).filter(a=>a.comment_id!==commentId);
     } else if(res.status==="cf_oos") showToast("⚠️ ສະຕັອກບໍ່ພໍ — ບັນທຶກເປັນ 'ສະຕັອກບໍ່ພໍ'", "error");
+    else if(res.status==="cf_blocked") showToast("🚫 ລູກຄ້ານີ້ຢູ່ໃນລາຍການບລັອກ — ປົດອອກກ່ອນຈຶ່ງຈອງໄດ້", "error");
     else if(res.status==="already_assigned") showToast("ຄອມເມັ້ນນີ້ຈອງແລ້ວ");
     else showToast("ຜົນ: "+res.status);
     await loadLiveCfSessionData(true);
@@ -14736,19 +14744,22 @@ function lcfFeedDiff(){
   L.feedNew = new Set([...(L.feedNew||[]), ...fresh.map(c=>c.id)]);
   const s = lcfSession(); if(!s || s.status==="ended") return;
   if(!lcfOpt("pop", true)) return;
-  fresh.slice().reverse().filter(c=>c.parse_status==="cf_ok" || c.parse_status==="cf_oos").slice(-5).forEach(c=>lcfShowPop(c));
+  fresh.slice().reverse().filter(c=>c.parse_status==="cf_ok" || c.parse_status==="cf_oos" || c.parse_status==="cf_blocked").slice(-5).forEach(c=>lcfShowPop(c));
 }
 function lcfShowPop(c){
   try{
     let box = document.getElementById("lcf-pops");
     if(!box){ box = document.createElement("div"); box.id = "lcf-pops"; document.body.appendChild(box); }
     const ok = c.parse_status==="cf_ok";
+    const blkd = c.parse_status==="cf_blocked";
+    const flg = lcfFlagOf(c.fb_user_id);
     const q = Number(c.qty)>1 ? Number(c.qty) : 1;
     const el = document.createElement("div");
     el.className = "lcf-pop"+(ok?"":" warn");
-    el.innerHTML = `<div style="font-size:22px;">${ok?"✅":"⚠️"}</div>
+    if(blkd) el.style.borderLeft = "5px solid #c0392b";
+    el.innerHTML = `<div style="font-size:22px;">${blkd?"🚫":(ok?"✅":"⚠️")}</div>
       <div style="flex:1; min-width:0;"><div style="font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(c.fb_user_name||c.fb_user_id||"—")}</div>
-      <div style="font-size:13px; color:#555;">${esc(c.product_code||"")} (x${q})${ok?"":" · ສະຕັອກບໍ່ພໍ"}</div></div>
+      <div style="font-size:13px; color:#555;">${esc(c.product_code||"")} (x${q})${blkd ? " · 🚫 ຖືກບລັອກ — ບໍ່ໄດ້ຈອງ" : (ok ? (flg ? " · 🚩 ເຝົ້າລະວັງ (ເຄີຍບໍ່ໂອນ)" : "") : " · ສະຕັອກບໍ່ພໍ")}</div></div>
       <button type="button" aria-label="close" style="border:0; background:transparent; font-size:16px; cursor:pointer; color:#777;">✕</button>`;
     el.querySelector("button").addEventListener("click", ()=>{ try{ el.remove(); }catch(e){} });
     box.insertBefore(el, box.firstChild);
@@ -14794,12 +14805,12 @@ function lcfFeedHtml(){
   const fresh = L.feedNew; L.feedNew = null; // the slide-in animation plays once
   if(!list.length) return `<div class="small-muted">ຍັງບໍ່ມີຄອມເມັ້ນ. (ລະບົບເກັບທຸກຄອມເມັ້ນຂອງ Live ນີ້)</div>`;
   return list.slice(0,100).map(c=>{
-    const ok = c.parse_status==="cf_ok", oos = c.parse_status==="cf_oos", unk = c.parse_status==="cf_no_product", clo = c.parse_status==="cf_closed";
-    const icon = ok ? "🛒" : (oos||unk||clo ? "⚠️" : "💬");
-    const chip = ok ? `<b style="color:#1e8e3e;">${esc(c.product_code||"")}${Number(c.qty)>1?" ×"+esc(c.qty):""} ✅ ຈອງແລ້ວ</b>`
+    const ok = c.parse_status==="cf_ok", oos = c.parse_status==="cf_oos", unk = c.parse_status==="cf_no_product", clo = c.parse_status==="cf_closed", blk = c.parse_status==="cf_blocked";
+    const icon = ok ? "🛒" : (blk ? "🚫" : (oos||unk||clo ? "⚠️" : "💬"));
+    const chip = blk ? `<b style="color:#c0392b;">${esc(c.product_code||"")} 🚫 ຖືກບລັອກ — ບໍ່ໄດ້ຈອງ</b>` : ok ? `<b style="color:#1e8e3e;">${esc(c.product_code||"")}${Number(c.qty)>1?" ×"+esc(c.qty):""} ✅ ຈອງແລ້ວ</b>`
       : (oos ? `<b style="color:#b26a00;">${esc(c.product_code||"")} ⚠️ ສະຕັອກບໍ່ພໍ</b>` : (unk ? `<b style="color:#b26a00;">⚠️ ບໍ່ຮູ້ສິນຄ້າ</b>` : (clo ? `<b style="color:#5b6470;">🔒 ລະຫັດຍັງບໍ່ເປີດ</b>` : "")));
     return `<div class="lcf-cm${fresh && fresh.has(c.id)?" lcf-new":""}">
-      <div style="display:flex; justify-content:space-between; gap:8px; font-size:13px;"><b style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(c.fb_user_name||c.fb_user_id||"—")} ${icon}</b><span class="small-muted" style="flex:none;">${esc(lcfTime(c.received_at))}</span></div>
+      <div style="display:flex; justify-content:space-between; gap:8px; font-size:13px;"><b style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(c.fb_user_name||c.fb_user_id||"—")} ${icon}${lcfFlagBadge(c.fb_user_id)}</b><span class="small-muted" style="flex:none;">${esc(lcfTime(c.received_at))}</span></div>
       <div style="word-break:break-word;">${esc(c.message||"")} ${chip}</div></div>`;
   }).join("");
 }
@@ -15297,6 +15308,100 @@ function lcfDraft(o, field){
   const d = lcf().drafts[o.id];
   return (d && d[field]!==undefined) ? d[field] : (o[field]==null ? "" : o[field]);
 }
+/* ---------- v9.44: watch list (customers who CF but do not pay) ---------- */
+function lcfFlagOf(uid){ return (lcf().flags||[]).find(f=>f.fb_user_id===uid) || null; }
+function lcfFlagBadge(uid){
+  const f = lcfFlagOf(uid);
+  return f ? (f.level==="block" ? ' <span title="ບລັອກ — ຈອງບໍ່ໄດ້">🚫</span>' : ' <span title="ເຝົ້າລະວັງ — ເຄີຍຈອງແລ້ວບໍ່ໂອນ">🚩</span>') : "";
+}
+function lcfFlagBanner(o){
+  const f = lcfFlagOf(o.fb_user_id);
+  if(!f){
+    if(o.status==="handed_off" || !o.fb_user_id || o.fb_user_id==="unknown" || String(o.fb_user_id).indexOf("anon_")===0) return "";
+    return `<div style="margin-bottom:8px;"><button type="button" class="btn btn-sm btn-outline" data-lcf-flag-add="${esc(JSON.stringify({u:o.fb_user_id, n:o.customer_name||"", o:o.id}))}" title="ໝາຍລູກຄ້ານີ້ວ່າຈອງແລ້ວບໍ່ໂອນ">🚩 ໝາຍເຝົ້າລະວັງ (ບໍ່ໂອນ)</button></div>`;
+  }
+  const blk = f.level==="block";
+  return `<div style="margin-bottom:10px; padding:8px 10px; border-radius:8px; background:${blk?"#fdecea":"#fff4e5"}; border:1px solid ${blk?"#e0a39b":"#f0c27b"};">
+    <b>${blk?"🚫 ບລັອກ — ຈອງລະຫັດບໍ່ໄດ້":"⚠️ ເຝົ້າລະວັງ"}</b>
+    ${Number(f.unpaid_count)>0 ? ` · ເຄີຍຈອງແລ້ວບໍ່ໂອນ ${esc(f.unpaid_count)} ເທື່ອ` : ""}${f.reason ? ` · ${esc(f.reason)}` : ""}
+    <span class="small-muted">(${f.source==="auto" ? "ລະບົບໝາຍ" : "ແອດມິນໝາຍ: "+esc(f.created_by||"")} · ${esc(lcfTime(f.created_at))})</span>
+    <div style="margin-top:6px; display:flex; gap:8px; flex-wrap:wrap;">
+      <button type="button" class="btn btn-sm btn-outline" data-lcf-flag-level="${esc(f.id)}|${blk?"warn":"block"}">${blk ? "⚠️ ປ່ຽນເປັນເຕືອນເທົ່ານັ້ນ" : "🚫 ບລັອກບໍ່ໃຫ້ຈອງ"}</button>
+      <button type="button" class="btn btn-sm btn-outline" data-lcf-flag-clear="${esc(f.id)}">✅ ປົດອອກ</button>
+    </div></div>`;
+}
+function renderLcfFlagsPanel(s){
+  const L = lcf();
+  const fl = L.flags || [];
+  const open = !!L.flagsOpen;
+  const rowHtml = (f, hist) => `<tr>
+      <td><b>${esc(f.customer_name||"(ບໍ່ມີຊື່)")}</b><div class="small-muted">FB: ${esc(f.fb_user_id)}</div></td>
+      <td>${f.level==="block" ? "🚫 ບລັອກ" : "⚠️ ເຕືອນ"}</td>
+      <td>${esc(f.unpaid_count)}</td>
+      <td>${esc(f.reason||"")}<div class="small-muted">${f.source==="auto" ? "ລະບົບໝາຍ" : "ແອດມິນໝາຍ: "+esc(f.created_by||"")} · ${esc(lcfTime(f.created_at))}</div>${hist ? `<div class="small-muted">ປົດໂດຍ ${esc(f.cleared_by||"")} · ${esc(lcfTime(f.cleared_at))}${f.clear_note ? " · "+esc(f.clear_note) : ""}</div>` : ""}</td>
+      <td style="white-space:nowrap;">${hist ? "" : `<button type="button" class="btn btn-sm btn-outline" data-lcf-flag-level="${esc(f.id)}|${f.level==="block"?"warn":"block"}">${f.level==="block" ? "⚠️ ເປັນເຕືອນ" : "🚫 ບລັອກ"}</button>
+        <button type="button" class="btn btn-sm btn-outline" data-lcf-flag-clear="${esc(f.id)}">✅ ປົດ</button>`}</td></tr>`;
+  const table = (list, hist) => list.length
+    ? `<div style="overflow-x:auto;"><table><thead><tr><th>ລູກຄ້າ</th><th>ລະດັບ</th><th>ບໍ່ໂອນ (ເທື່ອ)</th><th>ເຫດຜົນ</th><th></th></tr></thead><tbody>${list.map(f=>rowHtml(f,hist)).join("")}</tbody></table></div>`
+    : `<div class="small-muted">${hist ? "ຍັງບໍ່ມີປະຫວັດການປົດ" : "ຍັງບໍ່ມີລູກຄ້າໃນລາຍການເຝົ້າລະວັງ"}</div>`;
+  return `<div class="card" style="margin-bottom:14px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+      <b>🚩 ລູກຄ້າເຝົ້າລະວັງ (${fl.length})${fl.some(f=>f.level==="block") ? ` · 🚫 ບລັອກ ${fl.filter(f=>f.level==="block").length}` : ""}</b>
+      <button type="button" class="btn btn-sm btn-outline" id="lcf-flags-toggle">${open ? "ເຊື່ອງ" : "ເບິ່ງລາຍການ"}</button>
+    </div>
+    <div class="small-muted" style="margin-top:4px;">ຈອງແລ້ວບໍ່ໂອນຈົນໝົດເວລາ → ລະບົບໝາຍ ⚠️ ໃຫ້ເອງ (ເທື່ອທີ 2 → 🚫 ບລັອກ). 🚫 = ລູກຄ້າຄົນນີ້ CF ແລ້ວລະບົບບໍ່ຈອງໃຫ້. ປົດອອກໄດ້ທຸກເວລາ.</div>
+    ${open ? `<div style="margin-top:10px;">${table(fl,false)}
+      <div style="margin-top:10px;"><button type="button" class="btn btn-sm btn-outline" id="lcf-flags-hist">${L.flagHistOpen ? "ເຊື່ອງປະຫວັດ" : "📜 ເບິ່ງປະຫວັດທີ່ປົດແລ້ວ"}</button></div>
+      ${L.flagHistOpen ? `<div style="margin-top:8px;">${table(L.flagHist||[],true)}</div>` : ""}</div>` : ""}
+  </div>`;
+}
+async function lcfFlagClick(t){
+  const L = lcf(); const s = lcfSession();
+  const me = (STATE.currentUser && STATE.currentUser.name) || "";
+  try{
+    if(t.id==="lcf-flags-toggle"){ L.flagsOpen = !L.flagsOpen; render(); return; }
+    if(t.id==="lcf-flags-hist"){
+      L.flagHistOpen = !L.flagHistOpen;
+      if(L.flagHistOpen && s){
+        const {data} = await sb.from("live_cf_flags").select("*").eq("shop_id", s.shop_id||POS_SHOP_ID).not("cleared_at","is",null).order("cleared_at",{ascending:false}).limit(50);
+        L.flagHist = data||[];
+      }
+      render(); return;
+    }
+    if(t.hasAttribute("data-lcf-flag-add")){
+      const d = JSON.parse(t.getAttribute("data-lcf-flag-add"));
+      const reason = await customPrompt("ເຫດຜົນທີ່ໝາຍລູກຄ້າ "+(d.n||"")+":", "ຈອງແລ້ວບໍ່ໂອນ");
+      if(reason===null || reason===undefined) return;
+      const blk = await customConfirm("ຈະບລັອກບໍ່ໃຫ້ລູກຄ້າຄົນນີ້ຈອງລະຫັດຄັ້ງຕໍ່ໄປບໍ?", {okLabel:"🚫 ບລັອກ", cancelLabel:"⚠️ ເຕືອນເທົ່ານັ້ນ"});
+      const r = await lcfRpc("cf_flag_set", {p_shop_id: (s&&s.shop_id)||POS_SHOP_ID, p_fb_user_id: d.u, p_name: d.n||"", p_level: blk?"block":"warn", p_reason: reason, p_by: me, p_order_id: d.o||null});
+      showToast(r.status==="ok" ? (blk?"🚫 ບລັອກແລ້ວ":"🚩 ໝາຍເຝົ້າລະວັງແລ້ວ") : "ຜົນ: "+r.status, r.status==="ok"?"success":"error");
+    } else if(t.hasAttribute("data-lcf-flag-level")){
+      const [id, lvl] = t.getAttribute("data-lcf-flag-level").split("|");
+      const r = await lcfRpc("cf_flag_set_level", {p_flag_id: id, p_level: lvl, p_by: me});
+      showToast(r.status==="ok" ? (lvl==="block"?"🚫 ບລັອກແລ້ວ":"⚠️ ປ່ຽນເປັນເຕືອນເທົ່ານັ້ນແລ້ວ") : "ຜົນ: "+r.status, r.status==="ok"?"success":"error");
+    } else if(t.hasAttribute("data-lcf-flag-clear")){
+      const id = t.getAttribute("data-lcf-flag-clear");
+      const note = await customPrompt("ເຫດຜົນທີ່ປົດ (ເຊັ່ນ ລູກຄ້າຢືນຢັນວ່າຈະໂອນ):", "");
+      if(note===null || note===undefined) return;
+      const r = await lcfRpc("cf_flag_clear", {p_flag_id: id, p_by: me, p_note: note});
+      showToast(r.status==="ok" ? "✅ ປົດອອກແລ້ວ" : "ຜົນ: "+r.status, r.status==="ok"?"success":"error");
+      if(L.flagHistOpen && s){
+        const {data} = await sb.from("live_cf_flags").select("*").eq("shop_id", s.shop_id||POS_SHOP_ID).not("cleared_at","is",null).order("cleared_at",{ascending:false}).limit(50);
+        L.flagHist = data||[];
+      }
+    }
+    await loadLiveCfSessionData(true);
+  }catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
+  render();
+}
+let LCF_FLAG_BOUND = false;
+function lcfFlagBind(){
+  if(LCF_FLAG_BOUND) return; LCF_FLAG_BOUND = true;
+  document.addEventListener("click", (ev)=>{
+    const t = ev.target && ev.target.closest ? ev.target.closest("[data-lcf-flag-add],[data-lcf-flag-level],[data-lcf-flag-clear],#lcf-flags-toggle,#lcf-flags-hist") : null;
+    if(t) lcfFlagClick(t);
+  });
+}
 function renderLcfOrder(o){
   const L = lcf();
   const items = L.items.filter(i=>i.order_id===o.id && i.status!=="cancelled");
@@ -15326,6 +15431,7 @@ function renderLcfOrder(o){
       </div>
     </div>
     ${renderLcfCodBanner(o, total)}
+    ${lcfFlagBanner(o)}
     <div style="overflow-x:auto; margin-bottom:10px;"><table>
       <thead><tr><th>ສິນຄ້າ</th><th>ຈຳນວນ</th><th>ລາຄາ</th><th>ລວມ</th><th>ສະຖານະ</th><th></th></tr></thead>
       <tbody>${items.map(i=>`<tr>
@@ -15658,6 +15764,7 @@ async function lcfPickProduct(productId){
       const res = await lcfRpc("cf_assign_comment", {p_comment_id: c.id, p_product_id: p.id, p_qty: c.qty||1});
       if(res.status==="cf_ok") showToast("✅ ຈອງໃຫ້ "+(c.fb_user_name||"ລູກຄ້າ")+" ແລ້ວ");
       else if(res.status==="cf_oos") showToast("⚠️ ສະຕັອກບໍ່ພໍ — ບັນທຶກເປັນ 'ສະຕັອກບໍ່ພໍ'", "error");
+    else if(res.status==="cf_blocked") showToast("🚫 ລູກຄ້ານີ້ຢູ່ໃນລາຍການບລັອກ — ປົດອອກກ່ອນຈຶ່ງຈອງໄດ້", "error");
       else showToast("ຜົນ: "+res.status);
       await loadLiveCfSessionData(true);
     }
@@ -45597,6 +45704,7 @@ async function init(){
   subscribeToPackageScanUpdates();
   subscribeToShippingLabelUpdates();
   slPollStart(); // v9.43
+  lcfFlagBind(); // v9.44
   subscribeToReturnReceiptScanUpdates();
   subscribeToGateStatusUpdates(); // v5.141
   subscribeToWaConversationUpdates();

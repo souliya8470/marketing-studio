@@ -865,3 +865,11 @@ Tar: some customers cannot pay by transfer first; staff need a clear note so nob
 - NOT tested in the real app UI (no login from here): Tar should open Live CF (monitor + setup), and upload one OBS picture.
 - Other RLS-off tables (33 left, see list in the audit notes) were NOT touched: they belong to WhatsApp/chat realtime, Smart Home, the bridge, poster tools etc. — lock them one by one with their own consumers checked.
 - 2026-12-08 (Claude, MS chat): Tar states Facebook's reply window is now 7 days (was 24 h) after the customer's last message. Tar: bills pending for the last 4-5 days were already sent by hand by staff, so the new API sender (Pancake page tokens now set for all 7 pages, probe verified 6/7 find the conversation as `<page>_<fb_id>`) must only take bills created AFTER go-live. Test plan: Tar messages page Touk Shop (104702642412926) from his personal Facebook, then Claude sends one bill image there.
+
+## Live CF watch list "customers who CF but do not pay" (2026-12-08, v9.44)
+- DB (migration live_cf_watchlist_flags): table live_cf_flags (RLS any_session_all; one ACTIVE row per (shop_id, fb_user_id), cleared rows = history); RPCs cf_flag_set / cf_flag_clear / cf_flag_set_level (invoker).
+- cf_release_expired (pg_cron) now auto-flags the customer of every order that expires unpaid: level warn, source auto; 2nd time for an auto flag -> block. cf_create_item: level block -> returns {status:'cf_blocked'} and reserves nothing (live_comments.parse_status = cf_blocked); level warn -> normal reservation, result carries flag='warn'.
+- App v9.44: banner + buttons on the order card, panel "🚩 ລູກຄ້າເຝົ້າລະວັງ" at the top of the 🧾 view (list + history), badge 🚩/🚫 in the live feed, red pop-up for a blocked customer's comment.
+- Matching is by Facebook user id (page-scoped). Edge functions need no change (they only log the returned status).
+- Rollback: `drop trigger`-free; to switch off blocking set all flags to warn: `update live_cf_flags set level='warn' where cleared_at is null;`
+- Pending from the same day (not finished): lock of device_command_queue / smart_home_users (needs bridge.py header x-sh-token + Smart Home app v1.47 + Supabase "Allow" prompt for migration smart_home_server_side_login); shipping_labels is DONE (v9.43, RLS any_session_all, rt_seq polling every 5 s).
