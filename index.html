@@ -1063,7 +1063,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.44"; // v9.44 NEW (Tar 2026-12-08, "a customer who CFs and never pays: warn the admin / do not let them reserve next time, and let us lift it later"): WATCH LIST in Live CF. DB: table live_cf_flags (shop_id, fb_user_id, customer_name, level warn|block, reason, source auto|manual, unpaid_count, last_order_id, created_by/at, cleared_at/by/note; one ACTIVE row per customer; RLS any_session_all) + RPCs cf_flag_set / cf_flag_clear / cf_flag_set_level. cf_release_expired now puts a customer on the list AUTOMATICALLY when their reservation runs out without payment (level warn; the 2nd time for an auto flag it becomes block). cf_create_item refuses a blocked customer (status cf_blocked, comment stored as cf_blocked, nothing reserved) and returns flag=warn for a warned one (reservation works as usual). App: red/orange banner on the order card with buttons 🚫 ບລັອກ / ⚠️ ເຕືອນເທົ່ານັ້ນ / ✅ ປົດອອກ (asks a note), button 🚩 ໝາຍເຝົ້າລະວັງ on every order without a flag (asks reason, then block or warn), a panel "🚩 ລູກຄ້າເຝົ້າລະວັງ" at the top of the 🧾 ອໍເດີ view (list + history of lifted ones), 🚩/🚫 badge next to the name in the live comment feed, a red pop-up and feed chip "🚫 ຖືກບລັອກ" when a blocked customer comments. Manual assign of a blocked customer shows a toast. Matching is by Facebook user id (page-scoped), so the same person on another Page is a different id.
+const APP_VERSION = "9.45"; // v9.45 NEW (Tar 2026-12-08, "a page/menu that shows the bills that could not be sent, for whatever reason, so the admin can check and send them by hand"): new menu ⚠️ ບິນຄ້າງສົ່ງ (page courierBillUnsent). Lists courier bills of the last 7 days that were not sent to the customer, with the reason computed in the database (send failed, system has not sent yet or chat older than 8 days, no chat link, uncertain order match, no order match, hand-made label = not Pancake, stuck while sending), the customer, phone, courier + bill number (click to copy), amount, chat link and the bill picture link. Filters: needs check (POS not shipped yet) / POS already shipped (probably sent by hand) / all / each reason, plus a search box. Button ✅ ສົ່ງແລ້ວ marks the bill as sent by hand (send_channel manual) and removes it from the list. DB: RPC courier_bills_unsent(p_days,p_limit) and courier_bill_mark_sent(p_id,p_note), both with the ms_ok guard. Also in the database (no app change): trigger that sets courier_name from the bill number (826+10 digits = ອານຸສິດ, VTE+11 = ຮຸ່ງອາລຸນ) and edge function pancake-bill-sender v3 (duplicate guard, 10 min retry).
+// (previous text of this slot, kept) const APP_VERSION = "9.44"; // v9.44 NEW (Tar 2026-12-08, "a customer who CFs and never pays: warn the admin / do not let them reserve next time, and let us lift it later"): WATCH LIST in Live CF. DB: table live_cf_flags (shop_id, fb_user_id, customer_name, level warn|block, reason, source auto|manual, unpaid_count, last_order_id, created_by/at, cleared_at/by/note; one ACTIVE row per customer; RLS any_session_all) + RPCs cf_flag_set / cf_flag_clear / cf_flag_set_level. cf_release_expired now puts a customer on the list AUTOMATICALLY when their reservation runs out without payment (level warn; the 2nd time for an auto flag it becomes block). cf_create_item refuses a blocked customer (status cf_blocked, comment stored as cf_blocked, nothing reserved) and returns flag=warn for a warned one (reservation works as usual). App: red/orange banner on the order card with buttons 🚫 ບລັອກ / ⚠️ ເຕືອນເທົ່ານັ້ນ / ✅ ປົດອອກ (asks a note), button 🚩 ໝາຍເຝົ້າລະວັງ on every order without a flag (asks reason, then block or warn), a panel "🚩 ລູກຄ້າເຝົ້າລະວັງ" at the top of the 🧾 ອໍເດີ view (list + history of lifted ones), 🚩/🚫 badge next to the name in the live comment feed, a red pop-up and feed chip "🚫 ຖືກບລັອກ" when a blocked customer comments. Manual assign of a blocked customer shows a toast. Matching is by Facebook user id (page-scoped), so the same person on another Page is a different id.
 // (previous text of this slot, kept) const APP_VERSION = "9.43"; // v9.43 SECURITY (Tar 2026-12-08, "lock shipping_labels because it is customer data"): the shipping_labels table is now locked in the database (RLS policy any_session_all: only a request that carries a valid x-ms-token / POS token can read or write; the public anon key alone gets nothing). Locking it also silences the Supabase Realtime push for that table in the browser, so this version replaces the push with a light poll every 5 s (only while the tab is visible): RPC shipping_label_changes(p_since) returns the rows whose new column rt_seq is greater than the last seen one (rt_seq is set by a BEFORE INSERT/UPDATE trigger from a sequence) plus the table row count; changed rows are merged into STATE.data.shippingLabels with the same mapShippingLabelRow and the same page re-renders as before (only when a row really differs, so your own edit does not redraw twice). If the row count differs from the local list (someone deleted a label) the app reads RPC shipping_label_ids once (max once a minute) and drops the deleted ones / fetches the missing ones. The old Realtime subscription is kept (harmless, silent). Nothing else changed.
 // (previous text of this slot, kept) const APP_VERSION = "9.42"; // v9.42 NEW (Tar 2026-12-07, "admin clicks a code in the Live CF system and the prepared picture (product + CF code + price, made with GPT) appears on the live through OBS"): new Live CF view "🎬 ຮູບໃນ Live". DB: live_session_products.image_path, live_sessions.overlay_token/overlay_lsp_id/overlay_visible/overlay_updated_at (token is shared by all Lives of the same shop+page, so OBS is set up once), storage bucket live-overlay, RPCs cf_overlay_get (read by token, used by overlay/index.html), cf_overlay_show, cf_overlay_hide, cf_overlay_new_token. Page overlay/index.html = transparent OBS Browser Source (polls every second, fade, fallback text card when a code has no picture, ?pos= ?size= ?test=1). App: link + copy/preview/regenerate + OBS how-to, now-showing bar with prev/next/hide, multi-file upload (file name = code, or drag a picture onto a card), card grid (click = show). The 🎤 speak button now also puts the picture on screen.
 // (previous text of this slot, kept) const APP_VERSION = "9.41"; // v9.41 NEW (Tar 2026-12-07, open/close CF codes step by step, promo codes prepared in advance but closed): DB column live_session_products.is_open. A CLOSED code does not book: the comment is kept with parse_status cf_closed (no order, no auto reply; staff can still assign it by hand from the comments tab). Promo rows (price_override) are created CLOSED, normal rows OPEN. Setup tab 2: lock/unlock button per row, "speak about" button (opens the code and sets the target), bulk bar (close all / open all / open up to a code / open next +5 +10 +20 +50; promo rows are untouched by up-to/next), grey filter chip. Monitor rows: grey + lock button. RPCs cf_set_code_open, cf_set_all_open, cf_open_up_to, cf_open_next.
@@ -1767,7 +1768,8 @@ const APP_VERSION = "9.44"; // v9.44 NEW (Tar 2026-12-08, "a customer who CFs an
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.43"; // (v9.43 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.44"; // (v9.44 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.43"; // (v9.43 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.42"; // (v9.42 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.41"; // (v9.41 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.40"; // (v9.40 text kept in the history comment lines of APP_VERSION above)
@@ -1930,7 +1932,8 @@ const APP_VERSION_PREV = "9.43"; // (v9.43 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.42"; // (v9.42 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.43"; // (v9.43 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.42"; // (v9.42 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.41"; // (v9.41 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.40"; // (v9.40 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.39"; // (v9.39 text kept in the history comment lines above)
@@ -17407,6 +17410,110 @@ function courierBillFormatDepositAt(iso){
   const d = iso.slice(8,10), mo = iso.slice(5,7), h = iso.slice(11,16);
   return h==="00:00" ? `${d}-${mo}` : `${d}-${mo} ${h}`;
 }
+/* ====================== v9.45 — ບິນຄ້າງສົ່ງ (unsent courier bills) ======================
+   Page "courierBillUnsent": every courier bill of the last 7 days that was NOT sent to the customer, with the reason,
+   so the admin can send it by hand. Data: RPC courier_bills_unsent (reason is computed in SQL). Button "ໝາຍວ່າສົ່ງແລ້ວ"
+   = RPC courier_bill_mark_sent (send_status sent, send_channel manual) so the row leaves the list. */
+const CBU = { rows: [], loading: false, error: "", filter: "check", q: "", loadedAt: 0 };
+const CBU_REASONS = {
+  failed:              { t: "❌ ສົ່ງບໍ່ສຳເລັດ", c: "#c0392b" },
+  waiting_or_old_chat: { t: "⏳ ລະບົບຍັງບໍ່ໄດ້ສົ່ງ (ຫຼື ແຊັດເກົ່າກວ່າ 8 ມື້)", c: "#b9770e" },
+  no_link:             { t: "🔗 ບໍ່ມີລິ້ງແຊັດ", c: "#c0392b" },
+  low_conf:            { t: "❓ ຈັບຄູ່ອໍເດີບໍ່ໝັ້ນໃຈ", c: "#b9770e" },
+  no_match:            { t: "🚫 ຈັບຄູ່ອໍເດີບໍ່ໄດ້", c: "#c0392b" },
+  manual_label:        { t: "✍️ ບິນສ້າງເອງ (ບໍ່ແມ່ນ Pancake)", c: "#5b6b7b" },
+  stuck_sending:       { t: "⚠️ ຄ້າງລະຫວ່າງສົ່ງ", c: "#c0392b" }
+};
+async function loadCourierBillUnsent(){
+  if(CBU.loading) return;
+  CBU.loading = true; CBU.error = "";
+  try{
+    const {data, error} = await sb.rpc("courier_bills_unsent", {p_days: 7, p_limit: 600});
+    if(error) throw error;
+    CBU.rows = data || []; CBU.loadedAt = Date.now();
+  }catch(e){ CBU.error = String((e && e.message) || e); }
+  CBU.loading = false;
+  if(STATE.page === "courierBillUnsent") render();
+}
+// a row "needs a check" unless POS already shows it as shipped (status 2 = staff already handled it)
+function cbuNeedsCheck(r){ return Number(r.pos_status) !== 2; }
+function cbuVisibleRows(){
+  const q = CBU.q.trim().toLowerCase();
+  return CBU.rows.filter(r=>{
+    if(CBU.filter === "check" && !cbuNeedsCheck(r)) return false;
+    if(CBU.filter === "pos2" && cbuNeedsCheck(r)) return false;
+    if(CBU.filter !== "check" && CBU.filter !== "pos2" && CBU.filter !== "all" && r.reason !== CBU.filter) return false;
+    if(q){
+      const hay = [r.order_no, r.customer_name, r.phone, r.courier_bill_number, r.courier_name].join(" ").toLowerCase();
+      if(!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+function renderCourierBillUnsent(){
+  const rows = CBU.rows;
+  const needCheck = rows.filter(cbuNeedsCheck).length;
+  const chip = (id, label, n)=>`<button type="button" class="btn btn-sm ${CBU.filter===id?"":"btn-outline"}" data-cbu-filter="${id}" style="margin:2px;">${label} (${n})</button>`;
+  const reasonCounts = {};
+  rows.forEach(r=>{ if(CBU.filter==="check" ? cbuNeedsCheck(r) : true) reasonCounts[r.reason] = (reasonCounts[r.reason]||0)+1; });
+  const vis = cbuVisibleRows();
+  const body = vis.map(r=>{
+    const rs = CBU_REASONS[r.reason] || {t: r.reason, c:"#555"};
+    const chat = r.conversation_link ? `<a href="${esc(r.conversation_link)}" target="_blank" rel="noopener">💬 ເປີດແຊັດ</a>` : `<span class="small-muted">ບໍ່ມີລິ້ງແຊັດ</span>`;
+    const img = r.page_image_url ? `<a href="${esc(r.page_image_url)}" target="_blank" rel="noopener">🖼 ເບິ່ງຮູບບິນ</a>` : "";
+    const amt = Number(r.total_amount) > 0 ? Number(r.total_amount).toLocaleString("en-US") + " ກີບ" : (Number(r.cod_amount) > 0 ? Number(r.cod_amount).toLocaleString("en-US") + " ກີບ" : "—");
+    const dt = r.created_at ? new Date(r.created_at).toLocaleString("en-GB", {timeZone:"Asia/Vientiane", day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit"}) : "";
+    return `<tr>
+      <td>${esc(dt)}</td>
+      <td><b>${esc(r.order_no||"—")}</b>${r.pos_status!=null?`<br><span class="small-muted">POS: ${esc(r.pos_status)}</span>`:""}</td>
+      <td>${esc(r.customer_name||"—")}<br><span class="small-muted">${esc(r.phone||"")}</span></td>
+      <td>${esc(r.courier_name||"")}<br><span class="click-copy" data-click-copy="${esc(r.courier_bill_number||"")}">${esc(r.courier_bill_number||"")} 📋</span></td>
+      <td>${esc(amt)}</td>
+      <td><span style="color:${rs.c}; font-weight:600;">${rs.t}</span></td>
+      <td>${chat}<br>${img}</td>
+      <td><button type="button" class="btn btn-sm btn-outline" data-cbu-done="${esc(r.id)}">✅ ສົ່ງແລ້ວ</button></td>
+    </tr>`;
+  }).join("");
+  return `
+  <div class="page-header"><h1>⚠️ ບິນຄ້າງສົ່ງ</h1>
+    <div class="small-muted">ບິນຂົນສົ່ງ 7 ມື້ຜ່ານມາ ທີ່ລະບົບຍັງບໍ່ໄດ້ສົ່ງຫາລູກຄ້າ ບໍ່ວ່າດ້ວຍເຫດຜົນໃດ. ເປີດແຊັດ ແລ້ວສົ່ງຮູບບິນດ້ວຍມື ຈາກນັ້ນກົດ "✅ ສົ່ງແລ້ວ" ເພື່ອເອົາອອກຈາກລາຍການ.</div></div>
+  <div class="card" style="padding:12px;">
+    <div style="display:flex; flex-wrap:wrap; gap:4px; align-items:center;">
+      ${chip("check","🔎 ຕ້ອງກວດ (POS ຍັງບໍ່ຈັດສົ່ງ)", needCheck)}
+      ${chip("pos2","POS ຈັດສົ່ງແລ້ວ (ອາດສົ່ງມືແລ້ວ)", rows.length-needCheck)}
+      ${chip("all","ທັງໝົດ", rows.length)}
+      ${Object.keys(CBU_REASONS).filter(k=>reasonCounts[k]).map(k=>chip(k, CBU_REASONS[k].t, reasonCounts[k])).join("")}
+      <button type="button" class="btn btn-sm btn-outline" id="cbu-reload" style="margin-left:auto;">🔄 ໂຫຼດໃໝ່</button>
+    </div>
+    <div style="margin-top:8px;"><input type="text" id="cbu-search" placeholder="ຄົ້ນຫາ: ເລກອໍເດີ, ຊື່, ເບີໂທ, ເລກບິນ" value="${esc(CBU.q)}" style="width:100%; max-width:420px;"></div>
+    ${CBU.loading ? `<p class="small-muted">ກຳລັງໂຫຼດ...</p>` : ""}
+    ${CBU.error ? `<p style="color:#c0392b;">ໂຫຼດບໍ່ໄດ້: ${esc(CBU.error)}</p>` : ""}
+    <div style="overflow-x:auto; margin-top:10px;">
+      <table class="table"><thead><tr><th>ເວລາ</th><th>ອໍເດີ</th><th>ລູກຄ້າ</th><th>ຂົນສົ່ງ / ເລກບິນ</th><th>ຍອດ</th><th>ເຫດຜົນ</th><th>ລິ້ງ</th><th></th></tr></thead>
+      <tbody>${body || `<tr><td colspan="8" class="small-muted" style="text-align:center; padding:18px;">${CBU.loading?"":"ບໍ່ມີບິນຄ້າງສົ່ງ 🎉"}</td></tr>`}</tbody></table>
+    </div>
+  </div>`;
+}
+function attachCourierBillUnsentEvents(){
+  document.querySelectorAll("[data-cbu-filter]").forEach(el=>el.addEventListener("click", ()=>{ CBU.filter = el.getAttribute("data-cbu-filter"); render(); }));
+  const rl = document.getElementById("cbu-reload"); if(rl) rl.addEventListener("click", loadCourierBillUnsent);
+  const s = document.getElementById("cbu-search");
+  if(s) s.addEventListener("input", ()=>{ CBU.q = s.value; const pos = s.selectionStart; render(); const n = document.getElementById("cbu-search"); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(e){} } });
+  document.querySelectorAll("[data-cbu-done]").forEach(el=>el.addEventListener("click", async ()=>{
+    const id = el.getAttribute("data-cbu-done");
+    if(!confirm("ຢືນຢັນວ່າສົ່ງບິນນີ້ຫາລູກຄ້າແລ້ວ? ບິນຈະຖືກເອົາອອກຈາກລາຍການ.")) return;
+    el.disabled = true;
+    try{
+      const {data, error} = await sb.rpc("courier_bill_mark_sent", {p_id: id, p_note: (STATE.currentUser && (STATE.currentUser.name || STATE.currentUser.username)) ? ("ສົ່ງມື: " + (STATE.currentUser.name || STATE.currentUser.username)) : null});
+      if(error) throw error;
+      CBU.rows = CBU.rows.filter(r=>r.id !== id);
+      showToast("ໝາຍວ່າສົ່ງແລ້ວ ✅");
+    }catch(e){ showToast("ບໍ່ສຳເລັດ: " + String((e && e.message) || e), "error"); }
+    render();
+  }));
+}
+/* ====================== end v9.45 ====================== */
+
 function renderCourierBillImport(){
   const pages = STATE.courierBillPages || [];
   const courier = STATE.courierBillCourierName || "ອານຸສິດ";
@@ -31792,6 +31899,7 @@ const BASE_NAV = [
   {id:"liveCf", label:"🔴 Live CF", icon:"&#128308;"}, // v8.17: Facebook Live "CF" comments -> stock reservation -> slip check -> POS (see APP_VERSION comment)
   {id:"onlineOrders", label:"🛒 ອໍເດີອອນລາຍ", icon:"&#128722;"}, // v7.18: review queue for checkout.html storefront orders — confirm turns one into a real POS sale (see APP_VERSION comment)
   {id:"courierBillImport", label:"📤 ສົ່ງບິນອານຸສິດ", icon:"&#128228;"}, // v7.20: upload Anousith waybill PDF → auto-match → auto-send bill image to customer (see APP_VERSION comment)
+  {id:"courierBillUnsent", label:"⚠️ ບິນຄ້າງສົ່ງ", icon:"&#9888;"}, // v9.45: courier bills the system could not send, with the reason, for the admin to send by hand
   {id:"waDirectChat", label:"💬 ແຊັດ WhatsApp ໂດຍກົງ", icon:"&#128172;"}, // v7.47: standalone chat page for the Baileys/WhatsApp-Web direct number (020-51606505) — deliberately its OWN page, separate from the 842/Meta-Cloud-API chat (whatsapp_conversations/whatsapp_messages), since the two channels send through completely different mechanisms (see APP_VERSION comment)
   {id:"linkPageSettings", label:"⚙️ ຕັ້ງຄ່າລິ້ງລວມ", icon:"&#9881;"}, // v7.19: settings form for the public links.html link-in-bio page
   {id:"profitDashboard", label:"ກຳໄລ-ຂາດທຶນ", icon:"&#128202;"},
@@ -32162,6 +32270,7 @@ function navigateToPage(pageId, opts){
   if(STATE.page==="onlineOrders") loadOnlineOrdersData(); // v7.18: fresh reload so newly-placed orders show up without waiting for a full refreshAll()
   if(STATE.page==="profitDashboard"){ loadProfitData(); loadReturnImportLastAt(); loadSyncStatus(); }
   if(STATE.page==="courierBillImport") loadCourierBillPages();
+  if(STATE.page==="courierBillUnsent") loadCourierBillUnsent(); // v9.45
   if(STATE.page==="waDirectChat") loadWaDirectConversations();
   // v5.10 (Tar 2026-08-06): loadSyncStatus() is a trivial 1-2-row query (sync_status table), so
   // it's cheap enough to run on every visit to any page showing the freshness badge — fixes the
@@ -32484,6 +32593,7 @@ function renderPage(){
     case "liveCf": return renderLiveCf();
     case "onlineOrders": return renderOnlineOrders();
     case "courierBillImport": return renderCourierBillImport();
+    case "courierBillUnsent": return renderCourierBillUnsent(); // v9.45
     case "waDirectChat": return renderWaDirectChat();
     case "linkPageSettings": return renderLinkPageSettings();
     case "profitDashboard": return renderProfitDashboard();
@@ -43639,6 +43749,7 @@ function attachPageEvents(){
   if(STATE.page==="liveCf") attachLiveCfEvents();
   if(STATE.page==="onlineOrders") attachOnlineOrdersEvents();
   if(STATE.page==="courierBillImport") attachCourierBillImportEvents();
+  if(STATE.page==="courierBillUnsent") attachCourierBillUnsentEvents(); // v9.45
   if(STATE.page==="waDirectChat") attachWaDirectChatEvents();
   if(STATE.page==="linkPageSettings") attachLinkPageSettingsEvents();
   if(STATE.page==="profitDashboard") attachProfitDashboardEvents();
