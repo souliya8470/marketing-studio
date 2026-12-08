@@ -1063,7 +1063,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.42"; // v9.42 NEW (Tar 2026-12-07, "admin clicks a code in the Live CF system and the prepared picture (product + CF code + price, made with GPT) appears on the live through OBS"): new Live CF view "🎬 ຮູບໃນ Live". DB: live_session_products.image_path, live_sessions.overlay_token/overlay_lsp_id/overlay_visible/overlay_updated_at (token is shared by all Lives of the same shop+page, so OBS is set up once), storage bucket live-overlay, RPCs cf_overlay_get (read by token, used by overlay/index.html), cf_overlay_show, cf_overlay_hide, cf_overlay_new_token. Page overlay/index.html = transparent OBS Browser Source (polls every second, fade, fallback text card when a code has no picture, ?pos= ?size= ?test=1). App: link + copy/preview/regenerate + OBS how-to, now-showing bar with prev/next/hide, multi-file upload (file name = code, or drag a picture onto a card), card grid (click = show). The 🎤 speak button now also puts the picture on screen.
+const APP_VERSION = "9.43"; // v9.43 SECURITY (Tar 2026-12-08, "lock shipping_labels because it is customer data"): the shipping_labels table is now locked in the database (RLS policy any_session_all: only a request that carries a valid x-ms-token / POS token can read or write; the public anon key alone gets nothing). Locking it also silences the Supabase Realtime push for that table in the browser, so this version replaces the push with a light poll every 5 s (only while the tab is visible): RPC shipping_label_changes(p_since) returns the rows whose new column rt_seq is greater than the last seen one (rt_seq is set by a BEFORE INSERT/UPDATE trigger from a sequence) plus the table row count; changed rows are merged into STATE.data.shippingLabels with the same mapShippingLabelRow and the same page re-renders as before (only when a row really differs, so your own edit does not redraw twice). If the row count differs from the local list (someone deleted a label) the app reads RPC shipping_label_ids once (max once a minute) and drops the deleted ones / fetches the missing ones. The old Realtime subscription is kept (harmless, silent). Nothing else changed.
+// (previous text of this slot, kept) const APP_VERSION = "9.42"; // v9.42 NEW (Tar 2026-12-07, "admin clicks a code in the Live CF system and the prepared picture (product + CF code + price, made with GPT) appears on the live through OBS"): new Live CF view "🎬 ຮູບໃນ Live". DB: live_session_products.image_path, live_sessions.overlay_token/overlay_lsp_id/overlay_visible/overlay_updated_at (token is shared by all Lives of the same shop+page, so OBS is set up once), storage bucket live-overlay, RPCs cf_overlay_get (read by token, used by overlay/index.html), cf_overlay_show, cf_overlay_hide, cf_overlay_new_token. Page overlay/index.html = transparent OBS Browser Source (polls every second, fade, fallback text card when a code has no picture, ?pos= ?size= ?test=1). App: link + copy/preview/regenerate + OBS how-to, now-showing bar with prev/next/hide, multi-file upload (file name = code, or drag a picture onto a card), card grid (click = show). The 🎤 speak button now also puts the picture on screen.
 // (previous text of this slot, kept) const APP_VERSION = "9.41"; // v9.41 NEW (Tar 2026-12-07, open/close CF codes step by step, promo codes prepared in advance but closed): DB column live_session_products.is_open. A CLOSED code does not book: the comment is kept with parse_status cf_closed (no order, no auto reply; staff can still assign it by hand from the comments tab). Promo rows (price_override) are created CLOSED, normal rows OPEN. Setup tab 2: lock/unlock button per row, "speak about" button (opens the code and sets the target), bulk bar (close all / open all / open up to a code / open next +5 +10 +20 +50; promo rows are untouched by up-to/next), grey filter chip. Monitor rows: grey + lock button. RPCs cf_set_code_open, cf_set_all_open, cf_open_up_to, cf_open_next.
 // (previous text of this slot, kept) const APP_VERSION = "9.40"; // v9.40 CHANGE (Tar 2026-12-07, "ໜ້າຕັ້ງຄ່າລະຫັດ CF ໃຫ້ເບິ່ງງ່າຍຂຶ້ນ ໃສ່ສີ ທຸກໜ້າເປັນສີຄີມ ຂຽວ ສົ້ມ ເບື່ອ ເອົາສະເພາະໜ້ານີ້ກ່ອນ"): only the setup tab 2 "ສິນຄ້າ & ລະຫັດ CF" (renderLcfProductList) is redesigned. Each product row is a coloured card with the same colour meaning as the monitor (blue = no CF yet, green = has CF buyers, amber = 3 or fewer left, red = sold out, gold frame = current product), the code is a coloured badge (still editable), price / stock / reserved / left / CF buyers are chips, promo and current are badges, the buttons are colour-coded (blue edit, purple promo, red remove). New purple header band, a search box (code or name) and filter chips with counts (all / no CF yet / has CF / <=3 left / sold out / promo), filtering in place with no redraw. Same data-attributes and handlers as before (data-lsp-code, data-lsp-current, data-lcf-edit, data-lcf-promo, data-lsp-del). No DB change. Other pages untouched.
 // (previous text of this slot, kept) const APP_VERSION = "9.39"; // v9.39 CHANGE (Tar 2026-12-07, "ຈັດໜ້າຕັ້ງຄ່າ Live ໃໝ່ ມັນສັບສົນ ຢາກໃຫ້ແບ່ງເປັນໜ້າ ແຕ່ລະໜ້າເຮັດວຽກດຽວ"): Live CF ⚙️ setup view is split into 4 step tabs (cards with number, short description and a status line): 1 ເຊື່ອມ Live (Page/Video ID, reserve minutes, find Live from the page / paste link, backfill comments, end Live), 2 ສິນຄ້າ & ລະຫັດ CF (current product, pick from POS, add product, product/code list), 3 ອັດຕະໂນມັດ & ກວດລະບົບ (auto-send payment, live updates, webhook check; each button has a one-line explanation), 4 ສຽງແຈ້ງເຕືອນ (own-voice recording panel, always shown in this tab, no more toggle button). The chosen tab is remembered per device (localStorage lcf_setup_tab). Same element ids and handlers as before, only the layout changed; no DB change.
@@ -1765,7 +1766,8 @@ const APP_VERSION = "9.42"; // v9.42 NEW (Tar 2026-12-07, "admin clicks a code i
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.41"; // (v9.41 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.42"; // (v9.42 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.41"; // (v9.41 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.40"; // (v9.40 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.39"; // (v9.39 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.38"; // (v9.38 text kept in the history comment lines of APP_VERSION above)
@@ -1926,7 +1928,8 @@ const APP_VERSION_PREV = "9.41"; // (v9.41 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.40"; // (v9.40 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.41"; // (v9.41 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.40"; // (v9.40 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.39"; // (v9.39 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.38"; // (v9.38 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.37"; // (v9.37 text kept in the history comment lines above)
@@ -45354,6 +45357,69 @@ function subscribeToShippingLabelUpdates(){
     });
 }
 
+/* v9.43: shipping_labels is locked by RLS, which also stops the Realtime push to the browser.
+   Replacement = poll every 5 s while the tab is visible (see APP_VERSION comment). */
+let SL_SEQ = null, SL_TIMER = null, SL_BUSY = false, SL_LAST_RECON = 0;
+function slRerender(){
+  if(STATE.page==="scanOut" || STATE.page==="scanOutPancake") updateScanOutUI();
+  else if(STATE.page==="labels" || STATE.page==="waCrmOrders" || STATE.page==="labelStatusTracker" || STATE.page==="onlineOrders") render();
+}
+async function slReconcile(){
+  SL_LAST_RECON = Date.now();
+  const {data, error} = await sb.rpc("shipping_label_ids");
+  if(error || !Array.isArray(data)) return false;
+  const ids = new Set(data);
+  const before = STATE.data.shippingLabels.length;
+  STATE.data.shippingLabels = STATE.data.shippingLabels.filter(l=>ids.has(l.id));
+  let changed = STATE.data.shippingLabels.length !== before;
+  const have = new Set(STATE.data.shippingLabels.map(l=>l.id));
+  const missing = data.filter(id=>!have.has(id));
+  for(let i=0;i<missing.length;i+=200){
+    const chunk = missing.slice(i,i+200);
+    const r = await sb.from("shipping_labels").select("*").in("id", chunk);
+    if(r.error) break;
+    (r.data||[]).forEach(row=>{ if(!have.has(row.id)){ have.add(row.id); STATE.data.shippingLabels.push(mapShippingLabelRow(row)); changed = true; } });
+  }
+  return changed;
+}
+async function slPollTick(force){
+  if(SL_BUSY) return;
+  if(document.hidden && !force) return;
+  if(!STATE.currentUser || !STATE.data || !Array.isArray(STATE.data.shippingLabels)) return;
+  SL_BUSY = true;
+  try{
+    const first = SL_SEQ === null;
+    let since = first ? 9000000000000000 : SL_SEQ;
+    let changed = false, total = null, guard = 0;
+    while(guard++ < 20){
+      const {data, error} = await sb.rpc("shipping_label_changes", {p_since: since, p_limit: 500});
+      if(error || !data) return;
+      const rows = data.rows || [];
+      total = data.total;
+      for(const row of rows){
+        const mapped = mapShippingLabelRow(row);
+        const idx = STATE.data.shippingLabels.findIndex(l=>l.id===mapped.id);
+        if(idx>=0){
+          if(JSON.stringify(STATE.data.shippingLabels[idx]) !== JSON.stringify(mapped)){ STATE.data.shippingLabels[idx] = mapped; changed = true; }
+        } else { STATE.data.shippingLabels.push(mapped); changed = true; }
+      }
+      if(rows.length >= 500){ since = rows[rows.length-1].rt_seq; continue; }
+      SL_SEQ = Math.max(SL_SEQ||0, data.max_seq||0);
+      break;
+    }
+    if(!first && total!==null && STATE.data.shippingLabels.length>0 && total!==STATE.data.shippingLabels.length && Date.now()-SL_LAST_RECON > 60000){
+      if(await slReconcile()) changed = true;
+    }
+    if(changed) slRerender();
+  }catch(e){ /* quiet: next tick tries again */ }
+  finally{ SL_BUSY = false; }
+}
+function slPollStart(){
+  if(SL_TIMER) return;
+  SL_TIMER = setInterval(()=>slPollTick(false), 5000);
+  document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) slPollTick(true); });
+}
+
 /* ---------- WhatsApp Realtime ----------
    Two channels: one for the conversations list (so new chats / updated previews show up
    without a manual refresh) and one for messages (so an open thread updates live when a
@@ -45530,6 +45596,7 @@ async function init(){
   // so it's populated no matter which page loads first.
   subscribeToPackageScanUpdates();
   subscribeToShippingLabelUpdates();
+  slPollStart(); // v9.43
   subscribeToReturnReceiptScanUpdates();
   subscribeToGateStatusUpdates(); // v5.141
   subscribeToWaConversationUpdates();
