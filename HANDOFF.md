@@ -924,3 +924,9 @@ Tar: some customers cannot pay by transfer first; staff need a clear note so nob
 - Edge function `wa-chat-check` (read-only helper, finds chats by phone, days<=27, slow: use days<=4) is a leftover tool; delete from Supabase when not needed.
 - Live test of the full chain (new label with POS items -> bill import -> bill message with COD -> arrival message) planned 2026-12-09; results to be added here.
 
+
+### 2026-12-09 — sender updates (edge functions only, no index.html change)
+- `wa-bill-sender` v7: video-warning paragraph ends the text of HAND-MADE bills (WhatsApp and Facebook chats). Pancake bills (`pancake-bill-sender`) unchanged on purpose (Tar's own automation tab adds the video text there).
+- `wa-bill-sender` v8 + `wa_arrivals_to_send` (migration wa_arrivals_use_label_cod): COD line only when the LABEL's own COD (`shipping_labels.cod_amount`) > 0. Before, the courier bill's cod_amount/total_amount (= destination shipping fee, e.g. 9,000) made customers think COD was due (T108924). When COD > 0 the amount is still courier total_amount (COD + fee).
+- Test phase: cron jobs 41 (wa-bill-sender) and 42 (wa-arrival-sender) are capped at 3 bills each (`where count < 3`). After Tar checks T108902 / T108924 / T108903 chats, restore limit 3 and drop the cap (guard against overlapping runs).
+- `pancake-bill-sender` v6: fixed head-of-line blocking. Cron picked the same 3 oldest bills each minute (76251, 76129, 76267: no chat in last 8 days -> skipped) so newer bills never sent. Now loops up to 40 candidates; only real send attempts count toward `limit`. Those 3 bills must be sent by hand.
