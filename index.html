@@ -1063,7 +1063,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.46"; // v9.46 CHANGE (Tar 2026-12-09, "bills the system could not send because the chat was not found or not sure which chat, put them on the notice page so staff know and send by hand"): page ⚠️ ບິນຄ້າງສົ່ງ shows 4 new reasons for hand-made bills: chat not found, several chats (not sure), Facebook chat older than 7 days, bad phone number; failed / stuck hand-made bills now show as failed / stuck (before: all were "hand-made label"). DB: column courier_bill_import_pages.send_note written by edge function wa-bill-sender v5 (live), RPC courier_bills_unsent maps it to the reason and hides fresh hand-made bills (< 10 min, sender not yet run). No other app change.
+const APP_VERSION = "9.47"; // v9.47 NEW (Tar 2026-12-09, "pick products from POS on the create-label page, create the POS bill and cut stock at save, edit/cancel updates POS too"): create-label page (normal format, NEW labels only): search POS products by name/barcode, quantity per line, price tier 1 or 3 (VIP, falls back to price 1 if price 3 is empty) or typed price, total shown and can fill COD; typed lines for things not in POS stay label-only. On save the label is stored and RPC ms_label_pos_save creates the POS bill (note MS-LABEL, payment channel transfer) and cuts stock FIFO; stock shortage is only a warning. Editing such a label reloads its POS lines (RPC ms_label_pos_get) and saving edits the POS bill as a new version with stock adjusted; deleting the label calls ms_label_pos_cancel (stock returned, POS bill cancelled, only MS-LABEL bills; if that fails the label is not deleted). Old labels and POS bills made by hand are untouched (old picker).
+// (previous text of this slot, kept) const APP_VERSION = "9.46"; // v9.46 CHANGE (Tar 2026-12-09, "bills the system could not send because the chat was not found or not sure which chat, put them on the notice page so staff know and send by hand"): page ⚠️ ບິນຄ້າງສົ່ງ shows 4 new reasons for hand-made bills: chat not found, several chats (not sure), Facebook chat older than 7 days, bad phone number; failed / stuck hand-made bills now show as failed / stuck (before: all were "hand-made label"). DB: column courier_bill_import_pages.send_note written by edge function wa-bill-sender v5 (live), RPC courier_bills_unsent maps it to the reason and hides fresh hand-made bills (< 10 min, sender not yet run). No other app change.
 // (previous text of this slot, kept) const APP_VERSION = "9.45"; // v9.45 NEW (Tar 2026-12-08, "a page/menu that shows the bills that could not be sent, for whatever reason, so the admin can check and send them by hand"): new menu ⚠️ ບິນຄ້າງສົ່ງ (page courierBillUnsent). Lists courier bills of the last 7 days that were not sent to the customer, with the reason computed in the database (send failed, system has not sent yet or chat older than 8 days, no chat link, uncertain order match, no order match, hand-made label = not Pancake, stuck while sending), the customer, phone, courier + bill number (click to copy), amount, chat link and the bill picture link. Filters: needs check (POS not shipped yet) / POS already shipped (probably sent by hand) / all / each reason, plus a search box. Button ✅ ສົ່ງແລ້ວ marks the bill as sent by hand (send_channel manual) and removes it from the list. DB: RPC courier_bills_unsent(p_days,p_limit) and courier_bill_mark_sent(p_id,p_note), both with the ms_ok guard. Also in the database (no app change): trigger that sets courier_name from the bill number (826+10 digits = ອານຸສິດ, VTE+11 = ຮຸ່ງອາລຸນ) and edge function pancake-bill-sender v3 (duplicate guard, 10 min retry).
 // (previous text of this slot, kept) const APP_VERSION = "9.44"; // v9.44 NEW (Tar 2026-12-08, "a customer who CFs and never pays: warn the admin / do not let them reserve next time, and let us lift it later"): WATCH LIST in Live CF. DB: table live_cf_flags (shop_id, fb_user_id, customer_name, level warn|block, reason, source auto|manual, unpaid_count, last_order_id, created_by/at, cleared_at/by/note; one ACTIVE row per customer; RLS any_session_all) + RPCs cf_flag_set / cf_flag_clear / cf_flag_set_level. cf_release_expired now puts a customer on the list AUTOMATICALLY when their reservation runs out without payment (level warn; the 2nd time for an auto flag it becomes block). cf_create_item refuses a blocked customer (status cf_blocked, comment stored as cf_blocked, nothing reserved) and returns flag=warn for a warned one (reservation works as usual). App: red/orange banner on the order card with buttons 🚫 ບລັອກ / ⚠️ ເຕືອນເທົ່ານັ້ນ / ✅ ປົດອອກ (asks a note), button 🚩 ໝາຍເຝົ້າລະວັງ on every order without a flag (asks reason, then block or warn), a panel "🚩 ລູກຄ້າເຝົ້າລະວັງ" at the top of the 🧾 ອໍເດີ view (list + history of lifted ones), 🚩/🚫 badge next to the name in the live comment feed, a red pop-up and feed chip "🚫 ຖືກບລັອກ" when a blocked customer comments. Manual assign of a blocked customer shows a toast. Matching is by Facebook user id (page-scoped), so the same person on another Page is a different id.
 // (previous text of this slot, kept) const APP_VERSION = "9.43"; // v9.43 SECURITY (Tar 2026-12-08, "lock shipping_labels because it is customer data"): the shipping_labels table is now locked in the database (RLS policy any_session_all: only a request that carries a valid x-ms-token / POS token can read or write; the public anon key alone gets nothing). Locking it also silences the Supabase Realtime push for that table in the browser, so this version replaces the push with a light poll every 5 s (only while the tab is visible): RPC shipping_label_changes(p_since) returns the rows whose new column rt_seq is greater than the last seen one (rt_seq is set by a BEFORE INSERT/UPDATE trigger from a sequence) plus the table row count; changed rows are merged into STATE.data.shippingLabels with the same mapShippingLabelRow and the same page re-renders as before (only when a row really differs, so your own edit does not redraw twice). If the row count differs from the local list (someone deleted a label) the app reads RPC shipping_label_ids once (max once a minute) and drops the deleted ones / fetches the missing ones. The old Realtime subscription is kept (harmless, silent). Nothing else changed.
@@ -1769,7 +1770,8 @@ const APP_VERSION = "9.46"; // v9.46 CHANGE (Tar 2026-12-09, "bills the system c
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.45"; // (v9.45 text kept in the history comment lines above)
+const APP_VERSION_PREV = "9.46"; // (v9.46 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.45"; // (v9.45 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.44"; // (v9.44 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.43"; // (v9.43 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.42"; // (v9.42 text kept in the history comment lines of APP_VERSION above)
@@ -1934,7 +1936,8 @@ const APP_VERSION_PREV = "9.45"; // (v9.45 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.44"; // (v9.44 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.45"; // (v9.45 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.44"; // (v9.44 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.43"; // (v9.43 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.42"; // (v9.42 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.41"; // (v9.41 text kept in the history comment lines above)
@@ -5336,7 +5339,14 @@ async function getPancakeOrderLive(orderId){
     return (data && data.found) ? data : null;
   }catch(_e){ return null; }
 }
-async function dbDeleteShippingLabel(id, label){ const {data, error} = await sb.from("shipping_labels").delete().eq("id", id).select(); if(error) throw error; logDeletion("shipping_labels", id, label, data&&data[0]); }
+async function dbDeleteShippingLabel(id, label){
+  // v9.47: give the stock back and cancel the POS bill that was made from this label page (only bills marked MS-LABEL).
+  try{
+    const {data:pc, error:pe} = await sb.rpc("ms_label_pos_cancel", {p_label_id:id, p_reason:"ລຶບໃບປ້າຍ "+(label||""), p_staff: STATE.currentUser?STATE.currentUser.name:""});
+    if(pe) throw pe;
+    if(pc && pc.action==="cancelled") showToast("ຍົກເລີກບິນ POS #"+pc.transaction_no+" ແລະ ຄືນສະຕັອກແລ້ວ");
+  }catch(e){ console.error("ms_label_pos_cancel", e); showErrorToast("⚠️ ຍົກເລີກບິນ POS/ຄືນສະຕັອກບໍ່ສຳເລັດ — ຍັງບໍ່ໄດ້ລຶບໃບປ້າຍ ກະລຸນາລອງໃໝ່"); throw e; }
+  const {data, error} = await sb.from("shipping_labels").delete().eq("id", id).select(); if(error) throw error; logDeletion("shipping_labels", id, label, data&&data[0]); }
 async function dbInsertCourier(c){ const {error} = await sb.from("couriers").insert({id:c.id, name:c.name, created_by:c.createdBy||""}); if(error) throw error; }
 async function dbDeleteCourier(id, label){ const {data, error} = await sb.from("couriers").delete().eq("id", id).select(); if(error) throw error; logDeletion("couriers", id, label, data&&data[0]); }
 
@@ -36068,7 +36078,7 @@ function renderLabelCreateForm(d){
         <label>ຂໍ້ຄວາມທ້າຍໃບບິນ</label>
         <textarea id="lf-quick-footer" rows="3">${esc(f.quickFooter)}</textarea>
       ` : `
-        <label>ລາຍການສິນຄ້າ</label>
+        ${lfPosMode(f)!=="off" ? renderLfPosPicker(f) : `<label>ລາຍການສິນຄ້າ</label>
         <select id="lf-product">
           <option value="">✏️ ພິມເອງ</option>
           ${d.products.map(p=>`<option value="${p.id}" ${f.productId===p.id?'selected':''}>${esc(p.name)}${p.price?` (${fmt(p.price)} ກີບ)`:""}</option>`).join("")}
@@ -36077,7 +36087,7 @@ function renderLabelCreateForm(d){
           <label>ຊື່ສິນຄ້າ (ພິມເອງ) — ພິມໄດ້ຫຼາຍລາຍການ/ຫຼາຍແຖວ</label>
           <textarea id="lf-custom-item" class="${errCls('item')}" placeholder="${errPh('item','ເຊັ່ນ:\\nກາເຟຜັກ 60 ຊອງ\\nຊາໃບຫມ່ອນ 1 ຖົງ')}" rows="3">${esc(f.customItemText)}</textarea>
           <div id="lf-line-qty-panel">${renderLfLineQtyPanel(f.customItemText)}</div>
-        ` : ""}
+        ` : ""}`}
 
         <div class="grid-2">
           <div>
@@ -36687,6 +36697,51 @@ function labelItemLinesHtml(text){
   }).join("\n");
   return '<span style="white-space:pre-wrap;">' + html + '</span>';
 }
+
+// v9.47: POS product picker on the create-label form (normal format, NEW labels only).
+// f.posMode: "new" (default) = pick from POS, "linked" = editing a label whose POS bill was made here,
+// "off" = old label / bill made by hand in POS (old product select + typed lines, no POS link).
+function lfPosMode(f){ return f.posMode==="off" ? "off" : (f.posMode==="linked" ? "linked" : "new"); }
+function lfPosTotal(f){ return (f.posLines||[]).reduce((a,l)=>a+(Number(l.qty)||0)*(Number(l.price)||0),0); }
+function lfPosItemText(f){
+  const pos = (f.posLines||[]).map(l=>l.name+" x "+(Number(l.qty)||1));
+  const custom = String(f.customItemText||"").split("\n").map(x=>x.trim()).filter(Boolean);
+  return pos.concat(custom).join("\n");
+}
+function lfPosTierPrice(l, tier){ const p1=Number(l.p1)||0, p3=Number(l.p3)||0; return tier===3 ? (p3>0?p3:p1) : p1; }
+function renderLfPosLines(f){
+  const lines = f.posLines||[];
+  if(!lines.length) return `<p class="small-muted" style="margin:6px 0;">ຍັງບໍ່ໄດ້ເລືອກສິນຄ້າ — ພິມຊື່/ບາໂຄດຢູ່ຊ່ອງຄົ້ນຫາຂ້າງເທິງ</p>`;
+  const rows = lines.map((l,i)=>`
+    <div style="border:1px solid var(--line,#ddd);border-radius:8px;padding:8px;margin:6px 0;">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;"><b style="flex:1;">${esc(l.name)}</b>
+        <button type="button" class="btn btn-sm btn-outline" data-pos-del="${i}">🗑️</button></div>
+      <div style="display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap;">
+        <input type="number" min="1" max="9999" inputmode="numeric" data-pos-qty="${i}" value="${Number(l.qty)||1}" style="width:70px;height:40px;text-align:center;font-weight:700;margin:0;"/>
+        <span>×</span>
+        <input type="number" min="0" inputmode="numeric" data-pos-price="${i}" value="${Number(l.price)||0}" style="width:110px;height:40px;margin:0;"/>
+        <button type="button" class="btn btn-sm ${l.tier===3?'btn-outline':''}" data-pos-tier="${i}:1">ລາຄາ 1 (${fmt(Number(l.p1)||0)})</button>
+        <button type="button" class="btn btn-sm ${l.tier===3?'':'btn-outline'}" data-pos-tier="${i}:3">ລາຄາ 3 VIP (${fmt(lfPosTierPrice(l,3))})</button>
+      </div>
+      <div class="small-muted" style="margin-top:4px;">ສະຕັອກ POS: ${fmt(Number(l.stock)||0)}</div>
+    </div>`).join("");
+  return rows;
+}
+function renderLfPosPicker(f){
+  const linked = lfPosMode(f)==="linked";
+  return `
+    <label>ສິນຄ້າຈາກ POS ${linked?'<span class="small-muted">(ແກ້ໄຂ → POS ແກ້ຕາມ, ສະຕັອກປັບອັດຕະໂນມັດ)</span>':'<span class="small-muted">(ບັນທຶກແລ້ວ ສ້າງບິນ POS + ຕັດສະຕັອກ)</span>'}</label>
+    <input type="text" id="lf-pos-q" placeholder="🔍 ຄົ້ນຫາຊື່ສິນຄ້າ ຫຼື ບາໂຄດ" autocomplete="off" value="${esc(f.posQ||"")}"/>
+    ${STATE.labelFormErrors&&STATE.labelFormErrors.item?`<p style="color:#c0392b;margin:4px 0;">⚠️ ກະລຸນາເລືອກສິນຄ້າຢ່າງນ້ອຍ 1 ລາຍການ</p>`:""}
+    <div id="lf-pos-results"></div>
+    <div id="lf-pos-lines">${renderLfPosLines(f)}</div>
+    <div id="lf-pos-total" style="font-weight:700;margin:6px 0;">${(f.posLines||[]).length?`ລວມສິນຄ້າ: ${fmt(lfPosTotal(f))} ກີບ`:""}</div>
+    ${(f.posLines||[]).length?`<button type="button" class="btn btn-sm btn-outline" id="lf-pos-use-total">ໃຊ້ຍອດນີ້ເປັນ COD</button>`:""}
+    <label style="margin-top:10px;">ສິນຄ້າອື່ນທີ່ບໍ່ຢູ່ໃນ POS (ພິມເອງ, ບໍ່ຕັດສະຕັອກ) — ບໍ່ບັງຄັບ</label>
+    <textarea id="lf-custom-item" rows="2" placeholder="">${esc(f.customItemText)}</textarea>
+  `;
+}
+
 // v9.13: per-line quantity boxes under the typed-items textarea in the create-label form.
 function renderLfLineQtyPanel(text){
   const lines = String(text||"").split("\n");
@@ -40916,6 +40971,68 @@ function attachLabelsEvents(){
     });
   });
 
+  // ---- v9.47 POS picker events ----
+  (function(){
+    const f = STATE.labelForm;
+    if(!f || f.format==="quick" || lfPosMode(f)==="off") return;
+    f.posLines = f.posLines || [];
+    const q = document.getElementById("lf-pos-q");
+    const resBox = document.getElementById("lf-pos-results");
+    const refreshTotal = ()=>{
+      const t = document.getElementById("lf-pos-total");
+      if(t) t.textContent = f.posLines.length ? "ລວມສິນຄ້າ: "+fmt(lfPosTotal(f))+" ກີບ" : "";
+      if(!f.codTouched){
+        f.codAmount = String(lfPosTotal(f)||"");
+        const c = document.getElementById("lf-cod"); if(c) c.value = formatThousands(f.codAmount);
+      }
+    };
+    let timer = null, seq = 0;
+    const drawResults = (rows)=>{
+      STATE._posResults = rows;
+      if(!resBox) return;
+      resBox.innerHTML = rows.length ? `<div style="border:1px solid var(--line,#ddd);border-radius:8px;max-height:260px;overflow:auto;margin:4px 0;">`+rows.map((r,i)=>`<div data-pos-add="${i}" style="padding:8px 10px;cursor:pointer;border-bottom:1px solid var(--line,#eee);display:flex;justify-content:space-between;gap:8px;"><span>${esc(r.name)}</span><span class="small-muted">${fmt(Number(r.price_1)||0)} · ສະຕັອກ ${fmt(Number(r.stock_qty)||0)}</span></div>`).join("")+`</div>` : (String(q.value||"").trim() ? `<p class="small-muted">ບໍ່ພົບສິນຄ້າ</p>` : "");
+    };
+    const search = async ()=>{
+      const my = ++seq; const term = String(q.value||"").trim();
+      f.posQ = q.value;
+      if(!term){ drawResults([]); return; }
+      const {data, error} = await sb.rpc("ms_pos_products_search", {p_q:term, p_limit:20});
+      if(my!==seq) return;
+      if(error){ resBox.innerHTML = `<p class="small-muted">ຄົ້ນຫາບໍ່ສຳເລັດ: ${esc(error.message)}</p>`; return; }
+      drawResults(data||[]);
+    };
+    if(q){
+      q.addEventListener("input", ()=>{ clearTimeout(timer); timer = setTimeout(search, 250); });
+      if(String(q.value||"").trim()) search();
+    }
+    if(resBox) resBox.addEventListener("click", (ev)=>{
+      const el = ev.target.closest("[data-pos-add]"); if(!el) return;
+      const r = (STATE._posResults||[])[Number(el.getAttribute("data-pos-add"))]; if(!r) return;
+      const ex = f.posLines.find(l=>l.pid===r.id && l.tier===1);
+      if(ex) ex.qty = (Number(ex.qty)||0)+1;
+      else f.posLines.push({pid:r.id, name:r.name, qty:1, tier:1, p1:Number(r.price_1)||0, p3:Number(r.price_3)||0, price:Number(r.price_1)||0, stock:Number(r.stock_qty)||0});
+      f.posQ = ""; STATE._posResults = [];
+      if(!f.codTouched){ f.codAmount = String(lfPosTotal(f)||""); }
+      if(STATE.labelFormErrors.item){ delete STATE.labelFormErrors.item; }
+      render();
+    });
+    const linesBox = document.getElementById("lf-pos-lines");
+    if(linesBox){
+      linesBox.addEventListener("input", (ev)=>{
+        const qi = ev.target.closest("[data-pos-qty]"), pi = ev.target.closest("[data-pos-price]");
+        if(qi){ const l = f.posLines[Number(qi.getAttribute("data-pos-qty"))]; if(l){ l.qty = Math.max(1, Math.min(9999, parseInt(qi.value,10)||1)); refreshTotal(); } }
+        if(pi){ const l = f.posLines[Number(pi.getAttribute("data-pos-price"))]; if(l){ l.price = Math.max(0, Number(pi.value)||0); refreshTotal(); } }
+      });
+      linesBox.addEventListener("click", (ev)=>{
+        const t = ev.target.closest("[data-pos-tier]"), d = ev.target.closest("[data-pos-del]");
+        if(t){ const [i,tier] = t.getAttribute("data-pos-tier").split(":").map(Number); const l = f.posLines[i]; if(l){ l.tier = tier; l.price = lfPosTierPrice(l, tier); if(!f.codTouched) f.codAmount = String(lfPosTotal(f)||""); render(); } }
+        if(d){ f.posLines.splice(Number(d.getAttribute("data-pos-del")),1); if(!f.codTouched) f.codAmount = String(lfPosTotal(f)||""); render(); }
+      });
+    }
+    const useTotal = document.getElementById("lf-pos-use-total");
+    if(useTotal) useTotal.addEventListener("click", ()=>{ f.codAmount = String(lfPosTotal(f)||""); f.codTouched = false; render(); });
+  })();
+
   const lfProduct = document.getElementById("lf-product");
   if(lfProduct) lfProduct.addEventListener("change", ()=>{
     STATE.labelForm.productId = lfProduct.value;
@@ -40954,7 +41071,7 @@ function attachLabelsEvents(){
   const lfCod = document.getElementById("lf-cod");
   if(lfCod) lfCod.addEventListener("input", ()=>{
     const raw = lfCod.value.replace(/\D/g, "");
-    STATE.labelForm.codAmount = raw;
+    STATE.labelForm.codAmount = raw; STATE.labelForm.codTouched = true;
     lfCod.value = formatThousands(raw);
     lfCod.setSelectionRange(lfCod.value.length, lfCod.value.length);
     if(STATE.labelFormErrors.codAmount && raw){ delete STATE.labelFormErrors.codAmount; lfCod.classList.remove("input-error"); }
@@ -41059,8 +41176,10 @@ function attachLabelsEvents(){
       return;
     }
 
-    const product = STATE.data.products.find(p=>p.id===f.productId);
-    const itemText = product ? product.name : (f.customItemText||"").trim();
+    const posOn = lfPosMode(f)!=="off";
+    const posItems = posOn ? (f.posLines||[]).map(l=>({product_id:l.pid, qty:Number(l.qty)||1, price:Number(l.price)||0})) : [];
+    const product = posOn ? null : STATE.data.products.find(p=>p.id===f.productId);
+    const itemText = posOn ? lfPosItemText(f) : (product ? product.name : (f.customItemText||"").trim());
     const errors = {};
     if(!f.recipientName.trim()) errors.recipientName = true;
     if(!f.recipientPhone.trim()) errors.recipientPhone = true;
@@ -41074,9 +41193,32 @@ function attachLabelsEvents(){
       render();
       return;
     }
+    if(lfPosMode(f)==="linked" && !posItems.length){
+      showErrorToast("ບິນນີ້ເຊື່ອມກັບ POS — ຕ້ອງມີສິນຄ້າ POS ຢ່າງນ້ອຍ 1 ລາຍການ (ຖ້າຕ້ອງການຍົກເລີກບິນ ໃຫ້ລຶບໃບບິນ)");
+      return;
+    }
     STATE.labelFormErrors = {};
     STATE.error = "";
     const courier = STATE.data.couriers.find(c=>c.id===f.courierId);
+    const staffName = STATE.currentUser ? STATE.currentUser.name : "";
+    const posSyncMsg = (res)=>{
+      if(!res) return;
+      if(res.error==="pos_bill_manual"){ showErrorToast("ບິນ POS ຂອງໃບນີ້ສ້າງດ້ວຍມືໃນ POS — ແກ້ໄຂໃນ POS ໂດຍກົງ (ໃບປ້າຍບັນທຶກແລ້ວ)"); return; }
+      if(res.ok===false){ showErrorToast("ອັບເດດ POS ບໍ່ສຳເລັດ: "+(res.error||"")); return; }
+      const sh = (res.shortages||[]);
+      if(sh.length) showErrorToast("⚠️ ສະຕັອກບໍ່ພໍ: "+sh.map(x=>x.name+" (ມີ "+x.stock_before+", ຕ້ອງການ "+x.qty+")").join(", ")+" — ບິນ POS ສ້າງແລ້ວ ກະລຸນາກວດສະຕັອກ");
+      else if(res.action==="created") showToast("ສ້າງບິນ POS #"+res.transaction_no+" ແລະ ຕັດສະຕັອກແລ້ວ");
+      else if(res.action==="edited") showToast("ແກ້ບິນ POS #"+res.transaction_no+" ແລະ ປັບສະຕັອກແລ້ວ");
+    };
+    const posSync = async (labelId, labelNo)=>{
+      if(!posOn || !posItems.length) return;
+      for(let k=0;k<2;k++){
+        const {data, error} = await sb.rpc("ms_label_pos_save", {p_label_id:labelId, p_items:posItems, p_staff:staffName});
+        if(!error){ posSyncMsg(data); return; }
+        console.error("ms_label_pos_save", error);
+      }
+      showErrorToast("⚠️ ບັນທຶກໃບປ້າຍ "+labelNo+" ແລ້ວ ແຕ່ສ້າງ/ແກ້ບິນ POS ບໍ່ສຳເລັດ — ກວດສະຕັອກ ແລ້ວແຈ້ງຜູ້ດູແລ");
+    };
 
     if(STATE.editingLabelId){
       const existing = STATE.data.shippingLabels.find(l=>l.id===STATE.editingLabelId);
@@ -41091,12 +41233,12 @@ function attachLabelsEvents(){
       const idx = STATE.data.shippingLabels.findIndex(l=>l.id===STATE.editingLabelId);
       if(idx!==-1) STATE.data.shippingLabels[idx] = updatedLabel;
       STATE.editingLabelId = "";
-      STATE.labelForm = {format:"normal", productId:"", useCustomItem:false, customItemText:"", qty:"1", recipientName:"ລູກຄ້າ", recipientPhone:"", address:"", note:"", codAmount:"", courierId:"", freeShipping:false, quickText:"", direction:"ປາຍທາງ", quickFooter:DEFAULT_QUICK_FOOTER};
+      STATE.labelForm = {format:"normal", productId:"", useCustomItem:false, customItemText:"", qty:"1", recipientName:"ລູກຄ້າ", recipientPhone:"", address:"", note:"", codAmount:"", courierId:"", freeShipping:false, quickText:"", direction:"ປາຍທາງ", quickFooter:DEFAULT_QUICK_FOOTER, posMode:"new", posLines:[], codTouched:false};
       showToast("ບັນທຶກການແກ້ໄຂໃບບິນສຳເລັດແລ້ວ");
       // Wait for the write to actually finish before pulling fresh data — refreshing too
       // early could overwrite this edit on screen with the still-old row from the DB
       // (this was the "edit doesn't save" bug: save and refresh were racing each other).
-      dbUpdateShippingLabel(updatedLabel, lockCheck.reason).then(()=>silentRefresh()).catch(err=>{ console.error(err); showErrorToast("ບັນທຶກລົ້ມເຫຼວ ກະລຸນາລອງໃໝ່: "+err.message); });
+      dbUpdateShippingLabel(updatedLabel, lockCheck.reason).then(()=>posSync(updatedLabel.id, updatedLabel.labelNumber)).then(()=>silentRefresh()).catch(err=>{ console.error(err); showErrorToast("ບັນທຶກລົ້ມເຫຼວ ກະລຸນາລອງໃໝ່: "+err.message); });
       return;
     }
 
@@ -41123,9 +41265,10 @@ function attachLabelsEvents(){
         createdAt:new Date().toISOString(), createdBy: STATE.currentUser ? STATE.currentUser.name : ""
       }));
       STATE.data.shippingLabels.unshift(newLabel);
-      STATE.labelForm = {format:"normal", productId:"", useCustomItem:false, customItemText:"", qty:"1", recipientName:"ລູກຄ້າ", recipientPhone:"", address:"", note:"", codAmount:"", courierId:"", freeShipping:false, quickText:"", direction:"ປາຍທາງ", quickFooter:DEFAULT_QUICK_FOOTER};
+      STATE.labelForm = {format:"normal", productId:"", useCustomItem:false, customItemText:"", qty:"1", recipientName:"ລູກຄ້າ", recipientPhone:"", address:"", note:"", codAmount:"", courierId:"", freeShipping:false, quickText:"", direction:"ປາຍທາງ", quickFooter:DEFAULT_QUICK_FOOTER, posMode:"new", posLines:[], codTouched:false};
       showToast("ບັນທຶກໃບບິນສຳເລັດແລ້ວ — ສ້າງໃບຕໍ່ໄປໄດ້ເລີຍ");
       render();
+      await posSync(newLabel.id, newLabel.labelNumber);
       silentRefresh();
     }catch(err){
       console.error(err);
@@ -41172,12 +41315,27 @@ function attachLabelsEvents(){
       productId:"", useCustomItem:false, customItemText:label.itemText||"", qty:String(label.qty||1),
       recipientName:label.recipientName||"", recipientPhone:label.recipientPhone||"", address:label.address||"",
       note:label.note||"", codAmount:String(label.codAmount||""), courierId: courier?courier.id:"", freeShipping:!!label.freeShipping,
-      quickText: label.quickText||"", direction: label.direction||"ປາຍທາງ", quickFooter: label.customFooter||DEFAULT_QUICK_FOOTER
+      quickText: label.quickText||"", direction: label.direction||"ປາຍທາງ", quickFooter: label.customFooter||DEFAULT_QUICK_FOOTER,
+      posMode:"off", posLines:[], codTouched:true
     };
     STATE.editingLabelId = id;
     STATE.labelFormErrors = {};
     STATE.labelView = "create";
     render();
+    // v9.47: if this label's POS bill was made from this page (note MS-LABEL), load its lines so edits flow to POS.
+    if(label.format!=="quick" && label.source==="normal"){
+      sb.rpc("ms_label_pos_get", {p_label_id:id}).then(({data, error})=>{
+        if(error || !data || !data.found || data.manual || STATE.editingLabelId!==id) return;
+        const lines = (data.items||[]).map(it=>({pid:it.product_id, name:it.name||"", qty:Number(it.qty)||1, price:Number(it.price)||0, tier:1, p1:Number(it.price)||0, p3:0, stock:0}));
+        // lines of the label text that are NOT POS lines stay as typed lines
+        const rest = String(label.itemText||"").split("\n").map(x=>x.trim()).filter(Boolean);
+        lines.forEach(l=>{ const k = rest.findIndex(x=>x===l.name+" x "+l.qty); if(k>=0) rest.splice(k,1); });
+        STATE.labelForm.posMode = "linked"; STATE.labelForm.posLines = lines; STATE.labelForm.customItemText = rest.join("\n");
+        render();
+        // fill current tier prices / stock for the lines (best effort)
+        lines.forEach(l=>{ sb.rpc("ms_pos_products_search", {p_q:l.name, p_limit:5}).then(({data:rows})=>{ const r=(rows||[]).find(x=>x.id===l.pid); if(r){ l.p1=Number(r.price_1)||l.p1; l.p3=Number(r.price_3)||0; l.stock=Number(r.stock_qty)||0; } }); });
+      });
+    }
   }
   document.querySelectorAll("[data-edit-label]").forEach(el=>{
     el.addEventListener("click", ()=>{ openEditLabel(el.getAttribute("data-edit-label")); });

@@ -904,3 +904,9 @@ Tar: some customers cannot pay by transfer first; staff need a clear note so nob
 - Of 40 bills Tar listed as "not found": 38 matched afterwards (WhatsApp 14, Facebook Touk Shop 24). Still not found: T108745 (+8562093157306), T108805 (+8562099754941) — asked Tar to look in Pancake.
 - OPEN: arrival notice for hand-made bills (step 2, same idea as pancake-send-arrival, needs courier_bill_arrivals + chat lookup); failure alert (Telegram) for the sender; order 76251 (chat > 8 days) manual send; PC side duplicates / Chrome fragility.
 
+### 2026-12-09 — create-label page linked to POS (app v9.47)
+- New labels (normal format) pick products from POS (RPC `ms_pos_products_search`), qty, price tier 1/3 (3 falls back to 1 if empty) or typed price. Save → label insert, then `ms_label_pos_save(label_id, items, staff)` creates the POS bill (version note `MS-LABEL`, payment channel `transfer` = existing practice for hand-made labels) and cuts stock FIFO. Shortage = warning only.
+- Edit: `openEditLabel` loads lines with `ms_label_pos_get`; only bills with note MS-LABEL are editable (posMode "linked"); save → new POS version + stock diff. Old labels / bills made by hand in POS keep the old form (posMode "off") and are never touched (`pos_bill_manual`).
+- Delete label: `dbDeleteShippingLabel` first calls `ms_label_pos_cancel` (stock returned, POS bill cancelled); if that fails the label is NOT deleted.
+- Free-text lines (not in POS) stay label-only. If `ms_label_pos_save` fails twice after the label was inserted, a red toast says so; no automatic retry later.
+- Not covered: label status "cancelled" (not deleted) flow, return-scan function `cancel-pos-bill-by-label` (existing) is independent.
