@@ -917,3 +917,10 @@ Tar: some customers cannot pay by transfer first; staff need a clear note so nob
 - Sends to the same chat channel the bill used (WhatsApp, or Facebook if chat active <= 7 days). Log/unique per bill+day in `pancake_arrival_msgs` (status sent / failed / skipped with error chat_none, chat_ambiguous, fb_too_old, bad_phone).
 - pg_cron job 42 `wa-arrival-sender-every-5min` LIVE (limit 3, since 2026-12-09T01:50:54Z). Text preview tested; no real send verified yet (no hand-made bill has been imported after the cutoff at the time of writing).
 - v9.48: price tier is per BILL (buttons price 1 / 2 / 3, like POS), not per product line; empty price 2/3 falls back to price 1; line price still editable.
+
+### 2026-12-09 — decisions (Tar)
+- Hand-made bill chat search stays on TWO pages only: WhatsApp 8562055279515 and Facebook Touk Shop 104702642412926 (other connected pages are not used with WhatsApp numbers).
+- Chat not found = system stops (no guess, no send), bill shows on page ⚠️ ບິນຄ້າງສົ່ງ; staff send by hand and press ✅ ສົ່ງແລ້ວ. Example T108805: VIP customer, orders and bills go through LINE. wa-arrival-sender only handles bills the system sent itself, so LINE bills get no arrival message.
+- Edge function `wa-chat-check` (read-only helper, finds chats by phone, days<=27, slow: use days<=4) is a leftover tool; delete from Supabase when not needed.
+- Live test of the full chain (new label with POS items -> bill import -> bill message with COD -> arrival message) planned 2026-12-09; results to be added here.
+
