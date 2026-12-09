@@ -916,4 +916,4 @@ Tar: some customers cannot pay by transfer first; staff need a clear note so nob
 - Selection: SQL `wa_arrivals_to_send(p_since, p_limit)` = hand-made labels (lb%, source normal), bill sent by the system (send_channel whatsapp_api / pancake_api), arrival in courier_bill_arrivals < 8 days. Bills sent by hand (send_channel manual) are NOT included.
 - Sends to the same chat channel the bill used (WhatsApp, or Facebook if chat active <= 7 days). Log/unique per bill+day in `pancake_arrival_msgs` (status sent / failed / skipped with error chat_none, chat_ambiguous, fb_too_old, bad_phone).
 - pg_cron job 42 `wa-arrival-sender-every-5min` LIVE (limit 3, since 2026-12-09T01:50:54Z). Text preview tested; no real send verified yet (no hand-made bill has been imported after the cutoff at the time of writing).
-
+- v9.48: price tier is per BILL (buttons price 1 / 2 / 3, like POS), not per product line; empty price 2/3 falls back to price 1; line price still editable.

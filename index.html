@@ -1063,7 +1063,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.47"; // v9.47 NEW (Tar 2026-12-09, "pick products from POS on the create-label page, create the POS bill and cut stock at save, edit/cancel updates POS too"): create-label page (normal format, NEW labels only): search POS products by name/barcode, quantity per line, price tier 1 or 3 (VIP, falls back to price 1 if price 3 is empty) or typed price, total shown and can fill COD; typed lines for things not in POS stay label-only. On save the label is stored and RPC ms_label_pos_save creates the POS bill (note MS-LABEL, payment channel transfer) and cuts stock FIFO; stock shortage is only a warning. Editing such a label reloads its POS lines (RPC ms_label_pos_get) and saving edits the POS bill as a new version with stock adjusted; deleting the label calls ms_label_pos_cancel (stock returned, POS bill cancelled, only MS-LABEL bills; if that fails the label is not deleted). Old labels and POS bills made by hand are untouched (old picker).
+const APP_VERSION = "9.48"; // v9.48 CHANGE (Tar 2026-12-09, "choose price 1/2/3 like POS, ONE price for the whole bill, not per product"): create-label POS picker has bill-level buttons ລາຄາ 1 / 2 / 3 (VIP); choosing one sets the price of every product line (a product with empty price 2/3 falls back to price 1); new lines use the bill price; line price can still be typed. Per-line tier buttons removed.
+// (previous text of this slot, kept) const APP_VERSION = "9.47"; // v9.47 NEW (Tar 2026-12-09, "pick products from POS on the create-label page, create the POS bill and cut stock at save, edit/cancel updates POS too"): create-label page (normal format, NEW labels only): search POS products by name/barcode, quantity per line, price tier 1 or 3 (VIP, falls back to price 1 if price 3 is empty) or typed price, total shown and can fill COD; typed lines for things not in POS stay label-only. On save the label is stored and RPC ms_label_pos_save creates the POS bill (note MS-LABEL, payment channel transfer) and cuts stock FIFO; stock shortage is only a warning. Editing such a label reloads its POS lines (RPC ms_label_pos_get) and saving edits the POS bill as a new version with stock adjusted; deleting the label calls ms_label_pos_cancel (stock returned, POS bill cancelled, only MS-LABEL bills; if that fails the label is not deleted). Old labels and POS bills made by hand are untouched (old picker).
 // (previous text of this slot, kept) const APP_VERSION = "9.46"; // v9.46 CHANGE (Tar 2026-12-09, "bills the system could not send because the chat was not found or not sure which chat, put them on the notice page so staff know and send by hand"): page ⚠️ ບິນຄ້າງສົ່ງ shows 4 new reasons for hand-made bills: chat not found, several chats (not sure), Facebook chat older than 7 days, bad phone number; failed / stuck hand-made bills now show as failed / stuck (before: all were "hand-made label"). DB: column courier_bill_import_pages.send_note written by edge function wa-bill-sender v5 (live), RPC courier_bills_unsent maps it to the reason and hides fresh hand-made bills (< 10 min, sender not yet run). No other app change.
 // (previous text of this slot, kept) const APP_VERSION = "9.45"; // v9.45 NEW (Tar 2026-12-08, "a page/menu that shows the bills that could not be sent, for whatever reason, so the admin can check and send them by hand"): new menu ⚠️ ບິນຄ້າງສົ່ງ (page courierBillUnsent). Lists courier bills of the last 7 days that were not sent to the customer, with the reason computed in the database (send failed, system has not sent yet or chat older than 8 days, no chat link, uncertain order match, no order match, hand-made label = not Pancake, stuck while sending), the customer, phone, courier + bill number (click to copy), amount, chat link and the bill picture link. Filters: needs check (POS not shipped yet) / POS already shipped (probably sent by hand) / all / each reason, plus a search box. Button ✅ ສົ່ງແລ້ວ marks the bill as sent by hand (send_channel manual) and removes it from the list. DB: RPC courier_bills_unsent(p_days,p_limit) and courier_bill_mark_sent(p_id,p_note), both with the ms_ok guard. Also in the database (no app change): trigger that sets courier_name from the bill number (826+10 digits = ອານຸສິດ, VTE+11 = ຮຸ່ງອາລຸນ) and edge function pancake-bill-sender v3 (duplicate guard, 10 min retry).
 // (previous text of this slot, kept) const APP_VERSION = "9.44"; // v9.44 NEW (Tar 2026-12-08, "a customer who CFs and never pays: warn the admin / do not let them reserve next time, and let us lift it later"): WATCH LIST in Live CF. DB: table live_cf_flags (shop_id, fb_user_id, customer_name, level warn|block, reason, source auto|manual, unpaid_count, last_order_id, created_by/at, cleared_at/by/note; one ACTIVE row per customer; RLS any_session_all) + RPCs cf_flag_set / cf_flag_clear / cf_flag_set_level. cf_release_expired now puts a customer on the list AUTOMATICALLY when their reservation runs out without payment (level warn; the 2nd time for an auto flag it becomes block). cf_create_item refuses a blocked customer (status cf_blocked, comment stored as cf_blocked, nothing reserved) and returns flag=warn for a warned one (reservation works as usual). App: red/orange banner on the order card with buttons 🚫 ບລັອກ / ⚠️ ເຕືອນເທົ່ານັ້ນ / ✅ ປົດອອກ (asks a note), button 🚩 ໝາຍເຝົ້າລະວັງ on every order without a flag (asks reason, then block or warn), a panel "🚩 ລູກຄ້າເຝົ້າລະວັງ" at the top of the 🧾 ອໍເດີ view (list + history of lifted ones), 🚩/🚫 badge next to the name in the live comment feed, a red pop-up and feed chip "🚫 ຖືກບລັອກ" when a blocked customer comments. Manual assign of a blocked customer shows a toast. Matching is by Facebook user id (page-scoped), so the same person on another Page is a different id.
@@ -1770,7 +1771,8 @@ const APP_VERSION = "9.47"; // v9.47 NEW (Tar 2026-12-09, "pick products from PO
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.46"; // (v9.46 text kept in the history comment lines above)
+const APP_VERSION_PREV = "9.47"; // (v9.47 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.46"; // (v9.46 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.45"; // (v9.45 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.44"; // (v9.44 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.43"; // (v9.43 text kept in the history comment lines of APP_VERSION above)
@@ -1936,7 +1938,8 @@ const APP_VERSION_PREV = "9.46"; // (v9.46 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.45"; // (v9.45 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.46"; // (v9.46 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.45"; // (v9.45 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.44"; // (v9.44 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.43"; // (v9.43 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.42"; // (v9.42 text kept in the history comment lines above)
@@ -36708,7 +36711,8 @@ function lfPosItemText(f){
   const custom = String(f.customItemText||"").split("\n").map(x=>x.trim()).filter(Boolean);
   return pos.concat(custom).join("\n");
 }
-function lfPosTierPrice(l, tier){ const p1=Number(l.p1)||0, p3=Number(l.p3)||0; return tier===3 ? (p3>0?p3:p1) : p1; }
+function lfPosTierPrice(l, tier){ const p1=Number(l.p1)||0, p2=Number(l.p2)||0, p3=Number(l.p3)||0; return tier===3 ? (p3>0?p3:p1) : (tier===2 ? (p2>0?p2:p1) : p1); }
+function lfPosTier(f){ return f.posTier===2 ? 2 : (f.posTier===3 ? 3 : 1); }
 function renderLfPosLines(f){
   const lines = f.posLines||[];
   if(!lines.length) return `<p class="small-muted" style="margin:6px 0;">ຍັງບໍ່ໄດ້ເລືອກສິນຄ້າ — ພິມຊື່/ບາໂຄດຢູ່ຊ່ອງຄົ້ນຫາຂ້າງເທິງ</p>`;
@@ -36720,9 +36724,7 @@ function renderLfPosLines(f){
         <input type="number" min="1" max="9999" inputmode="numeric" data-pos-qty="${i}" value="${Number(l.qty)||1}" style="width:70px;height:40px;text-align:center;font-weight:700;margin:0;"/>
         <span>×</span>
         <input type="number" min="0" inputmode="numeric" data-pos-price="${i}" value="${Number(l.price)||0}" style="width:110px;height:40px;margin:0;"/>
-        <button type="button" class="btn btn-sm ${l.tier===3?'btn-outline':''}" data-pos-tier="${i}:1">ລາຄາ 1 (${fmt(Number(l.p1)||0)})</button>
-        <button type="button" class="btn btn-sm ${l.tier===3?'':'btn-outline'}" data-pos-tier="${i}:3">ລາຄາ 3 VIP (${fmt(lfPosTierPrice(l,3))})</button>
-      </div>
+</div>
       <div class="small-muted" style="margin-top:4px;">ສະຕັອກ POS: ${fmt(Number(l.stock)||0)}</div>
     </div>`).join("");
   return rows;
@@ -36731,6 +36733,9 @@ function renderLfPosPicker(f){
   const linked = lfPosMode(f)==="linked";
   return `
     <label>ສິນຄ້າຈາກ POS ${linked?'<span class="small-muted">(ແກ້ໄຂ → POS ແກ້ຕາມ, ສະຕັອກປັບອັດຕະໂນມັດ)</span>':'<span class="small-muted">(ບັນທຶກແລ້ວ ສ້າງບິນ POS + ຕັດສະຕັອກ)</span>'}</label>
+    <div style="display:flex;gap:6px;align-items:center;margin:4px 0 8px;flex-wrap:wrap;"><span><b>ລາຄາຂອງບິນນີ້:</b></span>
+      ${[1,2,3].map(t=>`<button type="button" class="btn btn-sm ${lfPosTier(f)===t?'':'btn-outline'}" data-pos-bill-tier="${t}">ລາຄາ ${t}${t===3?' (VIP)':''}</button>`).join("")}
+      <span class="small-muted">ທຸກສິນຄ້າໃນບິນໃຊ້ລາຄາດຽວກັນ</span></div>
     <input type="text" id="lf-pos-q" placeholder="🔍 ຄົ້ນຫາຊື່ສິນຄ້າ ຫຼື ບາໂຄດ" autocomplete="off" value="${esc(f.posQ||"")}"/>
     ${STATE.labelFormErrors&&STATE.labelFormErrors.item?`<p style="color:#c0392b;margin:4px 0;">⚠️ ກະລຸນາເລືອກສິນຄ້າຢ່າງນ້ອຍ 1 ລາຍການ</p>`:""}
     <div id="lf-pos-results"></div>
@@ -41008,9 +41013,9 @@ function attachLabelsEvents(){
     if(resBox) resBox.addEventListener("click", (ev)=>{
       const el = ev.target.closest("[data-pos-add]"); if(!el) return;
       const r = (STATE._posResults||[])[Number(el.getAttribute("data-pos-add"))]; if(!r) return;
-      const ex = f.posLines.find(l=>l.pid===r.id && l.tier===1);
+      const ex = f.posLines.find(l=>l.pid===r.id);
       if(ex) ex.qty = (Number(ex.qty)||0)+1;
-      else f.posLines.push({pid:r.id, name:r.name, qty:1, tier:1, p1:Number(r.price_1)||0, p3:Number(r.price_3)||0, price:Number(r.price_1)||0, stock:Number(r.stock_qty)||0});
+      else { const nl = {pid:r.id, name:r.name, qty:1, p1:Number(r.price_1)||0, p2:Number(r.price_2)||0, p3:Number(r.price_3)||0, stock:Number(r.stock_qty)||0}; nl.price = lfPosTierPrice(nl, lfPosTier(f)); f.posLines.push(nl); }
       f.posQ = ""; STATE._posResults = [];
       if(!f.codTouched){ f.codAmount = String(lfPosTotal(f)||""); }
       if(STATE.labelFormErrors.item){ delete STATE.labelFormErrors.item; }
@@ -41024,11 +41029,16 @@ function attachLabelsEvents(){
         if(pi){ const l = f.posLines[Number(pi.getAttribute("data-pos-price"))]; if(l){ l.price = Math.max(0, Number(pi.value)||0); refreshTotal(); } }
       });
       linesBox.addEventListener("click", (ev)=>{
-        const t = ev.target.closest("[data-pos-tier]"), d = ev.target.closest("[data-pos-del]");
-        if(t){ const [i,tier] = t.getAttribute("data-pos-tier").split(":").map(Number); const l = f.posLines[i]; if(l){ l.tier = tier; l.price = lfPosTierPrice(l, tier); if(!f.codTouched) f.codAmount = String(lfPosTotal(f)||""); render(); } }
+        const d = ev.target.closest("[data-pos-del]");
         if(d){ f.posLines.splice(Number(d.getAttribute("data-pos-del")),1); if(!f.codTouched) f.codAmount = String(lfPosTotal(f)||""); render(); }
       });
     }
+    document.querySelectorAll("[data-pos-bill-tier]").forEach(el=>el.addEventListener("click", ()=>{
+      f.posTier = Number(el.getAttribute("data-pos-bill-tier"));
+      f.posLines.forEach(l=>{ l.price = lfPosTierPrice(l, f.posTier); });
+      if(!f.codTouched) f.codAmount = String(lfPosTotal(f)||"");
+      render();
+    }));
     const useTotal = document.getElementById("lf-pos-use-total");
     if(useTotal) useTotal.addEventListener("click", ()=>{ f.codAmount = String(lfPosTotal(f)||""); f.codTouched = false; render(); });
   })();
@@ -41326,14 +41336,14 @@ function attachLabelsEvents(){
     if(label.format!=="quick" && label.source==="normal"){
       sb.rpc("ms_label_pos_get", {p_label_id:id}).then(({data, error})=>{
         if(error || !data || !data.found || data.manual || STATE.editingLabelId!==id) return;
-        const lines = (data.items||[]).map(it=>({pid:it.product_id, name:it.name||"", qty:Number(it.qty)||1, price:Number(it.price)||0, tier:1, p1:Number(it.price)||0, p3:0, stock:0}));
+        const lines = (data.items||[]).map(it=>({pid:it.product_id, name:it.name||"", qty:Number(it.qty)||1, price:Number(it.price)||0, tier:1, p1:Number(it.price)||0, p2:0, p3:0, stock:0}));
         // lines of the label text that are NOT POS lines stay as typed lines
         const rest = String(label.itemText||"").split("\n").map(x=>x.trim()).filter(Boolean);
         lines.forEach(l=>{ const k = rest.findIndex(x=>x===l.name+" x "+l.qty); if(k>=0) rest.splice(k,1); });
         STATE.labelForm.posMode = "linked"; STATE.labelForm.posLines = lines; STATE.labelForm.customItemText = rest.join("\n");
         render();
         // fill current tier prices / stock for the lines (best effort)
-        lines.forEach(l=>{ sb.rpc("ms_pos_products_search", {p_q:l.name, p_limit:5}).then(({data:rows})=>{ const r=(rows||[]).find(x=>x.id===l.pid); if(r){ l.p1=Number(r.price_1)||l.p1; l.p3=Number(r.price_3)||0; l.stock=Number(r.stock_qty)||0; } }); });
+        lines.forEach(l=>{ sb.rpc("ms_pos_products_search", {p_q:l.name, p_limit:5}).then(({data:rows})=>{ const r=(rows||[]).find(x=>x.id===l.pid); if(r){ l.p1=Number(r.price_1)||l.p1; l.p2=Number(r.price_2)||0; l.p3=Number(r.price_3)||0; l.stock=Number(r.stock_qty)||0; } }); });
       });
     }
   }
