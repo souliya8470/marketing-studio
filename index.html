@@ -1063,7 +1063,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.49"; // v9.49 CHANGE (Tar 2026-12-09, "say clearly why a bill could not be sent"): page ⚠️ ບິນຄ້າງສົ່ງ now shows the exact reason for Pancake bills too: new reasons pk_chat_old (customer has no chat in the last 8 days, send by hand) and pk_no_token, and for failed bills the short error text from Pancake under the reason. DB: RPC courier_bills_unsent returns the new column send_note and maps pk_chat_old / pk_no_token; edge function pancake-bill-sender v8 writes courier_bill_import_pages.send_note (pk_chat_old, pk_no_link, pk_no_token, or "err: ...").
+const APP_VERSION = "9.50"; // v9.50 CHANGE (Tar 2026-12-09, "on the send-bill page the filter said hand-made 51 and sent 43 but the table showed only 21, hard to check"): the numbers inside the status dropdown and the channel dropdown now follow each other (status counts respect the chosen channel, channel counts respect the chosen status). Example: choose ສ້າງເອງ and the status dropdown shows how many of THOSE are sent / waiting; choose ສົ່ງແລ້ວ and the channel dropdown shows how many sent bills are Pancake / hand-made. Before, each dropdown counted all bills of the day on its own, so sent 43 + hand-made 51 looked like they should show 43 or 51 rows while the table (both filters together) correctly showed 21. A one-line note under the filters now says which filters are active and how many rows match.
+// (previous text of this slot, kept) const APP_VERSION = "9.49"; // v9.49 CHANGE (Tar 2026-12-09, "say clearly why a bill could not be sent"): page ⚠️ ບິນຄ້າງສົ່ງ now shows the exact reason for Pancake bills too: new reasons pk_chat_old (customer has no chat in the last 8 days, send by hand) and pk_no_token, and for failed bills the short error text from Pancake under the reason. DB: RPC courier_bills_unsent returns the new column send_note and maps pk_chat_old / pk_no_token; edge function pancake-bill-sender v8 writes courier_bill_import_pages.send_note (pk_chat_old, pk_no_link, pk_no_token, or "err: ...").
 // (previous text of this slot, kept) const APP_VERSION = "9.48"; // v9.48 CHANGE (Tar 2026-12-09, "choose price 1/2/3 like POS, ONE price for the whole bill, not per product"): create-label POS picker has bill-level buttons ລາຄາ 1 / 2 / 3 (VIP); choosing one sets the price of every product line (a product with empty price 2/3 falls back to price 1); new lines use the bill price; line price can still be typed. Per-line tier buttons removed.
 // (previous text of this slot, kept) const APP_VERSION = "9.47"; // v9.47 NEW (Tar 2026-12-09, "pick products from POS on the create-label page, create the POS bill and cut stock at save, edit/cancel updates POS too"): create-label page (normal format, NEW labels only): search POS products by name/barcode, quantity per line, price tier 1 or 3 (VIP, falls back to price 1 if price 3 is empty) or typed price, total shown and can fill COD; typed lines for things not in POS stay label-only. On save the label is stored and RPC ms_label_pos_save creates the POS bill (note MS-LABEL, payment channel transfer) and cuts stock FIFO; stock shortage is only a warning. Editing such a label reloads its POS lines (RPC ms_label_pos_get) and saving edits the POS bill as a new version with stock adjusted; deleting the label calls ms_label_pos_cancel (stock returned, POS bill cancelled, only MS-LABEL bills; if that fails the label is not deleted). Old labels and POS bills made by hand are untouched (old picker).
 // (previous text of this slot, kept) const APP_VERSION = "9.46"; // v9.46 CHANGE (Tar 2026-12-09, "bills the system could not send because the chat was not found or not sure which chat, put them on the notice page so staff know and send by hand"): page ⚠️ ບິນຄ້າງສົ່ງ shows 4 new reasons for hand-made bills: chat not found, several chats (not sure), Facebook chat older than 7 days, bad phone number; failed / stuck hand-made bills now show as failed / stuck (before: all were "hand-made label"). DB: column courier_bill_import_pages.send_note written by edge function wa-bill-sender v5 (live), RPC courier_bills_unsent maps it to the reason and hides fresh hand-made bills (< 10 min, sender not yet run). No other app change.
@@ -1772,7 +1773,8 @@ const APP_VERSION = "9.49"; // v9.49 CHANGE (Tar 2026-12-09, "say clearly why a 
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.48"; // (v9.48 text kept in the history comment lines above)
+const APP_VERSION_PREV = "9.49"; // (v9.49 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.48"; // (v9.48 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.47"; // (v9.47 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.46"; // (v9.46 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.45"; // (v9.45 text kept in the history comment lines above)
@@ -1940,7 +1942,8 @@ const APP_VERSION_PREV = "9.48"; // (v9.48 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.47"; // (v9.47 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.48"; // (v9.48 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.47"; // (v9.47 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.46"; // (v9.46 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.45"; // (v9.45 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.44"; // (v9.44 text kept in the history comment lines above)
@@ -16776,8 +16779,12 @@ async function loadCourierBillPages(opts){
       // v8.06: sendStatusCounts intentionally computed from the courier-filtered subset too (same
       // axis as confCounts/matchedCount just below), so picking a courier in that other dropdown
       // narrows the status counts the same way it already narrows high/medium/low.
-      if(!(courierFilterForCounts!=="all" && r.courier_name!==courierFilterForCounts)){
-        const sBucket = (r.send_status==="ready_to_send"||r.send_status==="sent"||r.send_status==="failed") ? r.send_status : "pending";
+      // v9.50: the status counts now also follow the channel dropdown (and the channel counts below follow
+      // the status dropdown), so the numbers in the dropdowns add up to what the table shows.
+      const sBucket = (r.send_status==="ready_to_send"||r.send_status==="sent"||r.send_status==="failed") ? r.send_status : "pending";
+      const chBucketForStatus = courierBillChannelBucketOf(r.matched_shipping_label_id, r.matched_crm_purchase_id);
+      const chanFilterForCounts = STATE.courierBillChannelFilter||"all", statFilterForCounts = STATE.courierBillSendStatusFilter||"all";
+      if(!(courierFilterForCounts!=="all" && r.courier_name!==courierFilterForCounts) && (chanFilterForCounts==="all" || chBucketForStatus===chanFilterForCounts)){
         sendStatusCounts[sBucket]++;
       }
       if(courierFilterForCounts!=="all" && r.courier_name!==courierFilterForCounts) return;
@@ -16785,7 +16792,7 @@ async function loadCourierBillPages(opts){
       if(hasMatch){ matchedCount++; if(confCounts.hasOwnProperty(r.match_confidence)) confCounts[r.match_confidence]++; }
       else confCounts.unmatched++;
       const chBucket = courierBillChannelBucketOf(r.matched_shipping_label_id, r.matched_crm_purchase_id);
-      channelCounts[chBucket] = (channelCounts[chBucket]||0) + 1;
+      if(statFilterForCounts==="all" || sBucket===statFilterForCounts) channelCounts[chBucket] = (channelCounts[chBucket]||0) + 1;
     });
     STATE.courierBillTotal = courierFilterForCounts==="all" ? (statsRows||[]).length : (courierCounts[courierFilterForCounts]||0);
     STATE.courierBillMatchedCount = matchedCount;
@@ -17626,6 +17633,7 @@ function renderCourierBillImport(){
             <option value="online" ${channelFilter==="online"?"selected":""}>🛒 ອອນລາຍ (${fmt(channelCounts.online||0)})</option>
             <option value="other" ${channelFilter==="other"?"selected":""}>ອື່ນໆ (${fmt(channelCounts.other||0)})</option>
           </select>
+          <div class="small-muted" style="flex-basis:100%;">🔎 ກຳລັງກອງ: ${[confFilter!=="all"?confFilter:"", courierFilter!=="all"?courierFilter:"", sendStatusFilter!=="all"?({pending:"⏳ ລໍຖ້າ",ready_to_send:"🕒 ກຽມສົ່ງ",sent:"✅ ສົ່ງແລ້ວ",failed:"❌ ບໍ່ສຳເລັດ"}[sendStatusFilter]||sendStatusFilter):"", channelFilter!=="all"?({pancake:"💬 Pancake",self:"🏷️ ສ້າງເອງ",online:"🛒 ອອນລາຍ",other:"ອື່ນໆ"}[channelFilter]||channelFilter):""].filter(Boolean).join(" + ") || "ບໍ່ມີ (ທັງໝົດ)"} → ພົບ ${fmt(filteredTotal)} ບິນ</div>
           <div style="display:flex; gap:6px; align-items:center;">
             <input type="text" id="courier-bill-search-input" placeholder="ຄົ້ນຫາ: ເບີໂທ / ເລກອໍເດີ / ເລກບິນ..." value="${esc(STATE.courierBillSearchQuery||"")}" style="margin-bottom:0; width:220px;">
             <button type="button" class="btn btn-sm" id="btn-courier-bill-search">🔍 ຄົ້ນຫາ</button>
