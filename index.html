@@ -394,6 +394,12 @@
   .ovl-thumb{position:relative; aspect-ratio:4/5; cursor:pointer; background:repeating-conic-gradient(#e7e9f3 0% 25%, #f6f7fb 0% 50%) 50% / 18px 18px; display:flex; align-items:center; justify-content:center;}
   .ovl-thumb img{max-width:100%; max-height:100%; object-fit:contain; display:block;}
   .ovl-noimg{display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px; text-align:center; color:#fff; width:100%; height:100%; justify-content:center; background:linear-gradient(135deg,#7d8591,#5b6470);}
+  .ovl-tag-code{position:absolute; top:6px; left:6px; padding:2px 7px; border-radius:6px; font-weight:800; font-size:13px; color:#fff; background:linear-gradient(135deg,#3a4bc7,#8e44ad); border:2px solid #fff;}
+  .ovl-tag-price{position:absolute; bottom:6px; left:50%; transform:translateX(-50%); padding:1px 10px; border-radius:999px; font-weight:800; font-size:13px; white-space:nowrap; background:#fff; color:#d63a45; border:2px solid #d63a45;}
+  .ovl-tag-price s{color:#888; font-weight:600; font-size:11px; margin-right:4px;}
+  .ovl-promo .ovl-tag-code, .ovl-promo .ovl-tag-price{background:linear-gradient(135deg,#d63a45,#e08a00); color:#fff; border-color:#fff;}
+  .ovl-promo .ovl-tag-price s{color:#ffe7c2;}
+  .ovl-shared{position:absolute; top:6px; right:6px; padding:1px 6px; border-radius:6px; font-size:11px; background:rgba(0,0,0,.6); color:#fff;}
   .ovl-noimg b{font-size:26px;} .ovl-noimg span{font-size:11.5px; opacity:.9;}
   .ovl-live{position:absolute; left:6px; top:6px; background:#d63a45; color:#fff; border-radius:999px; padding:2px 9px; font-size:12px; font-weight:800;}
   .ovl-meta{padding:6px 10px 2px; font-size:13px; min-height:52px;} .ovl-meta b{font-size:15px;} .ovl-meta span{display:block; opacity:.85; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
@@ -1063,7 +1069,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.50"; // v9.50 CHANGE (Tar 2026-12-09, "on the send-bill page the filter said hand-made 51 and sent 43 but the table showed only 21, hard to check"): the numbers inside the status dropdown and the channel dropdown now follow each other (status counts respect the chosen channel, channel counts respect the chosen status). Example: choose ສ້າງເອງ and the status dropdown shows how many of THOSE are sent / waiting; choose ສົ່ງແລ້ວ and the channel dropdown shows how many sent bills are Pancake / hand-made. Before, each dropdown counted all bills of the day on its own, so sent 43 + hand-made 51 looked like they should show 43 or 51 rows while the table (both filters together) correctly showed 21. A one-line note under the filters now says which filters are active and how many rows match.
+const APP_VERSION = "9.51"; // v9.51 NEW (Tar 2026-12-09, "ChatGPT makes only the product picture, the system puts the CF code + price from the Live list on it"): 🎬 ຮູບໃນ Live: (1) overlay/index.html draws a code badge (top-left) and a price pill (bottom) over the picture, promo codes show the normal price struck through; switch "ໃສ່ລະຫັດ + ລາຄາເທິງຮູບ" per Live (live_sessions.overlay_tag, default on; URL &tag=0 forces off). (2) One picture per PRODUCT: a code without its own picture uses the newest picture of the same product from any Live (new SQL cf_product_image; cf_overlay_get / cf_session_products return it as shared_image_path), so pictures are uploaded once and reused on every Live, new codes and promo codes (Z1 uses A1's picture). Cards show "♻️ ຮູບຈາກ Live ກ່ອນ" for such pictures; uploading on the card gives this Live its own picture. Thumbnails preview the code + price tag.
+// (previous text of this slot, kept) const APP_VERSION = "9.50"; // v9.50 CHANGE (Tar 2026-12-09, "on the send-bill page the filter said hand-made 51 and sent 43 but the table showed only 21, hard to check"): the numbers inside the status dropdown and the channel dropdown now follow each other (status counts respect the chosen channel, channel counts respect the chosen status). Example: choose ສ້າງເອງ and the status dropdown shows how many of THOSE are sent / waiting; choose ສົ່ງແລ້ວ and the channel dropdown shows how many sent bills are Pancake / hand-made. Before, each dropdown counted all bills of the day on its own, so sent 43 + hand-made 51 looked like they should show 43 or 51 rows while the table (both filters together) correctly showed 21. A one-line note under the filters now says which filters are active and how many rows match.
 // (previous text of this slot, kept) const APP_VERSION = "9.49"; // v9.49 CHANGE (Tar 2026-12-09, "say clearly why a bill could not be sent"): page ⚠️ ບິນຄ້າງສົ່ງ now shows the exact reason for Pancake bills too: new reasons pk_chat_old (customer has no chat in the last 8 days, send by hand) and pk_no_token, and for failed bills the short error text from Pancake under the reason. DB: RPC courier_bills_unsent returns the new column send_note and maps pk_chat_old / pk_no_token; edge function pancake-bill-sender v8 writes courier_bill_import_pages.send_note (pk_chat_old, pk_no_link, pk_no_token, or "err: ...").
 // (previous text of this slot, kept) const APP_VERSION = "9.48"; // v9.48 CHANGE (Tar 2026-12-09, "choose price 1/2/3 like POS, ONE price for the whole bill, not per product"): create-label POS picker has bill-level buttons ລາຄາ 1 / 2 / 3 (VIP); choosing one sets the price of every product line (a product with empty price 2/3 falls back to price 1); new lines use the bill price; line price can still be typed. Per-line tier buttons removed.
 // (previous text of this slot, kept) const APP_VERSION = "9.47"; // v9.47 NEW (Tar 2026-12-09, "pick products from POS on the create-label page, create the POS bill and cut stock at save, edit/cancel updates POS too"): create-label page (normal format, NEW labels only): search POS products by name/barcode, quantity per line, price tier 1 or 3 (VIP, falls back to price 1 if price 3 is empty) or typed price, total shown and can fill COD; typed lines for things not in POS stay label-only. On save the label is stored and RPC ms_label_pos_save creates the POS bill (note MS-LABEL, payment channel transfer) and cuts stock FIFO; stock shortage is only a warning. Editing such a label reloads its POS lines (RPC ms_label_pos_get) and saving edits the POS bill as a new version with stock adjusted; deleting the label calls ms_label_pos_cancel (stock returned, POS bill cancelled, only MS-LABEL bills; if that fails the label is not deleted). Old labels and POS bills made by hand are untouched (old picker).
@@ -1773,7 +1780,8 @@ const APP_VERSION = "9.50"; // v9.50 CHANGE (Tar 2026-12-09, "on the send-bill p
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.49"; // (v9.49 text kept in the history comment lines above)
+const APP_VERSION_PREV = "9.50"; // (v9.50 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.49"; // (v9.49 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.48"; // (v9.48 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.47"; // (v9.47 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.46"; // (v9.46 text kept in the history comment lines above)
@@ -1942,7 +1950,8 @@ const APP_VERSION_PREV = "9.49"; // (v9.49 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.48"; // (v9.48 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.49"; // (v9.49 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.48"; // (v9.48 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.47"; // (v9.47 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.46"; // (v9.46 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.45"; // (v9.45 text kept in the history comment lines above)
@@ -14991,14 +15000,17 @@ function renderLcfOverlay(s){
   const L = lcf(); const rows = L.lsp||[]; const ended = s.status==="ended";
   const curId = s.overlay_visible ? s.overlay_lsp_id : null;
   const cur = curId ? rows.find(r=>r.id===curId) : null;
-  const withImg = rows.filter(r=>r.image_path).length;
+  const imgOf = r=>r.image_path || r.shared_image_path || null; // v9.51: own picture, or the product's picture from an earlier Live
+  const tagOn = s.overlay_tag !== false;
+  const withImg = rows.filter(imgOf).length;
   const q = String(L.ovlQ||"").trim().toLowerCase(), noImg = !!L.ovlNo;
   const cards = rows.map(r=>{
     const on = curId===r.id, promo = lcfIsPromo(r), closed = r.is_open===false;
-    const hidden = !lcfOvlCardOk({getAttribute:k=>({"data-ovl-img":r.image_path?"1":"0","data-ovl-q":(String(r.code||"")+" "+String(r.name||"")).toLowerCase()})[k]}, q, noImg);
-    return `<div class="ovl-card${on?" on":""}" data-ovl-card="${esc(r.id)}" data-ovl-img="${r.image_path?1:0}" data-ovl-q="${esc((String(r.code||"")+" "+String(r.name||"")).toLowerCase())}" ${hidden?'style="display:none;"':""}>
-      <div class="ovl-thumb" ${ended?"":`data-ovl-show="${esc(r.id)}"`} title="${ended?"":"ກົດເພື່ອສະແດງໃນ OBS"}">
-        ${r.image_path ? `<img loading="lazy" alt="" src="${esc(lcfOvlPublicUrl(r.image_path))}">` : `<div class="ovl-noimg"><b>${esc(r.code)}</b><span>ບໍ່ມີຮູບ — ຈະສະແດງເປັນບັດຂໍ້ຄວາມ</span></div>`}
+    const img = imgOf(r), shared = !r.image_path && !!img;
+    const hidden = !lcfOvlCardOk({getAttribute:k=>({"data-ovl-img":img?"1":"0","data-ovl-q":(String(r.code||"")+" "+String(r.name||"")).toLowerCase()})[k]}, q, noImg);
+    return `<div class="ovl-card${on?" on":""}" data-ovl-card="${esc(r.id)}" data-ovl-img="${img?1:0}" data-ovl-q="${esc((String(r.code||"")+" "+String(r.name||"")).toLowerCase())}" ${hidden?'style="display:none;"':""}>
+      <div class="ovl-thumb${promo?" ovl-promo":""}" ${ended?"":`data-ovl-show="${esc(r.id)}"`} title="${ended?"":"ກົດເພື່ອສະແດງໃນ OBS"}">
+        ${img ? `<img loading="lazy" alt="" src="${esc(lcfOvlPublicUrl(img))}">${tagOn?`<span class="ovl-tag-code">${esc(r.code)}</span><span class="ovl-tag-price">${promo && Number(r.base_price)>Number(r.price)?`<s>${fmt(r.base_price)}</s>`:""}${fmt(r.price)} ₭</span>`:""}${shared?`<span class="ovl-shared" title="ຮູບຂອງສິນຄ້ານີ້ຈາກ Live ກ່ອນ — ອັບໂຫຼດໃໝ່ໄດ້ຖ້າຕ້ອງການປ່ຽນ">♻️ ຮູບຈາກ Live ກ່ອນ</span>`:""}` : `<div class="ovl-noimg"><b>${esc(r.code)}</b><span>ບໍ່ມີຮູບ — ຈະສະແດງເປັນບັດຂໍ້ຄວາມ</span></div>`}
         ${on?`<span class="ovl-live">🔴 ກຳລັງສະແດງ</span>`:""}
       </div>
       <div class="ovl-meta"><b>${esc(r.code)}</b>${promo?" 🔥":""}${closed?" 🔒":""}<span>${esc(r.name||"")}</span><span>💰 ${fmt(r.price)} ກີບ</span></div>
@@ -15012,6 +15024,10 @@ function renderLcfOverlay(s){
   return `
     <div class="cfp-head"><b>🎬 ຮູບສິນຄ້າຂຶ້ນ OBS</b><span style="font-weight:700;">ມີຮູບແລ້ວ ${fmt(withImg)} / ${fmt(rows.length)} ລະຫັດ</span></div>
     <div class="small-muted" style="margin-bottom:10px;">ກົດຮູບຂອງສິນຄ້າທີ່ກຳລັງເວົ້າເຖິງ → ຮູບຈະຂຶ້ນເທິງໜ້າ Live ໃນ OBS ທັນທີ. ລະຫັດທີ່ບໍ່ມີຮູບ ຈະສະແດງເປັນບັດຂໍ້ຄວາມ (ລະຫັດ + ຊື່ + ລາຄາ).</div>
+    <div class="ovl-link" style="background:#fff6e5;">
+      <label style="display:flex; gap:8px; align-items:center; font-weight:700; cursor:pointer;"><input type="checkbox" id="ovl-tag" ${tagOn?"checked":""} ${ended?"disabled":""}> 🏷️ ໃສ່ລະຫັດ + ລາຄາເທິງຮູບໃຫ້ອັດຕະໂນມັດ</label>
+      <div class="small-muted" style="flex-basis:100%;">ລະບົບດຶງລະຫັດ ແລະ ລາຄາຈາກລາຍການ Live ເອງ → ຮູບຈາກ ChatGPT <b>ບໍ່ຕ້ອງໃສ່ລາຄາ ແລະ ລະຫັດ</b>. ປ່ຽນລາຄາ ຫຼື ປ່ຽນລະຫັດກໍບໍ່ຕ້ອງເຮັດຮູບໃໝ່. ລະຫັດໂປຣ 🔥 ສະແດງລາຄາປົກກະຕິຂີດຂ້າ ແລະ ລາຄາໂປຣ. ຮູບອັບໂຫຼດຄັ້ງດຽວ ໃຊ້ໄດ້ທຸກ Live ຂອງສິນຄ້ານັ້ນ (♻️). ປິດອັນນີ້ຖ້າຮູບມີລາຄາຢູ່ໃນຮູບແລ້ວ.</div>
+    </div>
     <div class="ovl-link">
       <b>🔗 ລິ້ງສຳລັບ OBS</b>
       <code id="ovl-url">${esc(lcfOvlUrl(s))}</code>
@@ -16005,6 +16021,16 @@ function attachLiveCfEvents(){
     ovq.addEventListener("input", e=>{ L.ovlQ = e.target.value; lcfOvlApply(); });
     if(L.ovlFocus){ try{ ovq.focus(); ovq.setSelectionRange(ovq.value.length, ovq.value.length); }catch(e){} }
   }
+  const ovt = $("ovl-tag"); if(ovt) ovt.addEventListener("change", async e=>{ // v9.51
+    const on = !!e.target.checked; const s = lcfSession(); if(!s) return;
+    try{
+      const {error} = await sb.from("live_sessions").update({overlay_tag:on}).eq("id", s.id);
+      if(error) throw error;
+      s.overlay_tag = on;
+      showToast(on ? "🏷️ ເປີດ: ໃສ່ລະຫັດ + ລາຄາເທິງຮູບ" : "🏷️ ປິດ: ສະແດງຮູບຢ່າງດຽວ");
+    }catch(err){ showToast("⚠️ "+lcfErr(err), "error"); }
+    render();
+  });
   const ovn = $("ovl-noimg"); if(ovn) ovn.addEventListener("change", e=>{ L.ovlNo = !!e.target.checked; lcfOvlApply(); });
   const ovm = $("ovl-multi"); if(ovm) ovm.addEventListener("change", async e=>{ const f = Array.from(e.target.files||[]); e.target.value = ""; await lcfOvlUploadMany(f); });
   document.querySelectorAll("[data-ovl-file]").forEach(el=>el.addEventListener("change", async e=>{
