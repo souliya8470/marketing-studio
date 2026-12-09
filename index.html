@@ -1063,7 +1063,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.48"; // v9.48 CHANGE (Tar 2026-12-09, "choose price 1/2/3 like POS, ONE price for the whole bill, not per product"): create-label POS picker has bill-level buttons ລາຄາ 1 / 2 / 3 (VIP); choosing one sets the price of every product line (a product with empty price 2/3 falls back to price 1); new lines use the bill price; line price can still be typed. Per-line tier buttons removed.
+const APP_VERSION = "9.49"; // v9.49 CHANGE (Tar 2026-12-09, "say clearly why a bill could not be sent"): page ⚠️ ບິນຄ້າງສົ່ງ now shows the exact reason for Pancake bills too: new reasons pk_chat_old (customer has no chat in the last 8 days, send by hand) and pk_no_token, and for failed bills the short error text from Pancake under the reason. DB: RPC courier_bills_unsent returns the new column send_note and maps pk_chat_old / pk_no_token; edge function pancake-bill-sender v8 writes courier_bill_import_pages.send_note (pk_chat_old, pk_no_link, pk_no_token, or "err: ...").
+// (previous text of this slot, kept) const APP_VERSION = "9.48"; // v9.48 CHANGE (Tar 2026-12-09, "choose price 1/2/3 like POS, ONE price for the whole bill, not per product"): create-label POS picker has bill-level buttons ລາຄາ 1 / 2 / 3 (VIP); choosing one sets the price of every product line (a product with empty price 2/3 falls back to price 1); new lines use the bill price; line price can still be typed. Per-line tier buttons removed.
 // (previous text of this slot, kept) const APP_VERSION = "9.47"; // v9.47 NEW (Tar 2026-12-09, "pick products from POS on the create-label page, create the POS bill and cut stock at save, edit/cancel updates POS too"): create-label page (normal format, NEW labels only): search POS products by name/barcode, quantity per line, price tier 1 or 3 (VIP, falls back to price 1 if price 3 is empty) or typed price, total shown and can fill COD; typed lines for things not in POS stay label-only. On save the label is stored and RPC ms_label_pos_save creates the POS bill (note MS-LABEL, payment channel transfer) and cuts stock FIFO; stock shortage is only a warning. Editing such a label reloads its POS lines (RPC ms_label_pos_get) and saving edits the POS bill as a new version with stock adjusted; deleting the label calls ms_label_pos_cancel (stock returned, POS bill cancelled, only MS-LABEL bills; if that fails the label is not deleted). Old labels and POS bills made by hand are untouched (old picker).
 // (previous text of this slot, kept) const APP_VERSION = "9.46"; // v9.46 CHANGE (Tar 2026-12-09, "bills the system could not send because the chat was not found or not sure which chat, put them on the notice page so staff know and send by hand"): page ⚠️ ບິນຄ້າງສົ່ງ shows 4 new reasons for hand-made bills: chat not found, several chats (not sure), Facebook chat older than 7 days, bad phone number; failed / stuck hand-made bills now show as failed / stuck (before: all were "hand-made label"). DB: column courier_bill_import_pages.send_note written by edge function wa-bill-sender v5 (live), RPC courier_bills_unsent maps it to the reason and hides fresh hand-made bills (< 10 min, sender not yet run). No other app change.
 // (previous text of this slot, kept) const APP_VERSION = "9.45"; // v9.45 NEW (Tar 2026-12-08, "a page/menu that shows the bills that could not be sent, for whatever reason, so the admin can check and send them by hand"): new menu ⚠️ ບິນຄ້າງສົ່ງ (page courierBillUnsent). Lists courier bills of the last 7 days that were not sent to the customer, with the reason computed in the database (send failed, system has not sent yet or chat older than 8 days, no chat link, uncertain order match, no order match, hand-made label = not Pancake, stuck while sending), the customer, phone, courier + bill number (click to copy), amount, chat link and the bill picture link. Filters: needs check (POS not shipped yet) / POS already shipped (probably sent by hand) / all / each reason, plus a search box. Button ✅ ສົ່ງແລ້ວ marks the bill as sent by hand (send_channel manual) and removes it from the list. DB: RPC courier_bills_unsent(p_days,p_limit) and courier_bill_mark_sent(p_id,p_note), both with the ms_ok guard. Also in the database (no app change): trigger that sets courier_name from the bill number (826+10 digits = ອານຸສິດ, VTE+11 = ຮຸ່ງອາລຸນ) and edge function pancake-bill-sender v3 (duplicate guard, 10 min retry).
@@ -1771,7 +1772,8 @@ const APP_VERSION = "9.48"; // v9.48 CHANGE (Tar 2026-12-09, "choose price 1/2/3
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.47"; // (v9.47 text kept in the history comment lines above)
+const APP_VERSION_PREV = "9.48"; // (v9.48 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.47"; // (v9.47 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.46"; // (v9.46 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.45"; // (v9.45 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.44"; // (v9.44 text kept in the history comment lines above)
@@ -1938,7 +1940,8 @@ const APP_VERSION_PREV = "9.47"; // (v9.47 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.46"; // (v9.46 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.47"; // (v9.47 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.46"; // (v9.46 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.45"; // (v9.45 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.44"; // (v9.44 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.43"; // (v9.43 text kept in the history comment lines above)
@@ -17433,6 +17436,8 @@ function courierBillFormatDepositAt(iso){
 const CBU = { rows: [], loading: false, error: "", filter: "check", q: "", loadedAt: 0 };
 const CBU_REASONS = {
   failed:              { t: "❌ ສົ່ງບໍ່ສຳເລັດ", c: "#c0392b" },
+  pk_chat_old:         { t: "⌛ ລູກຄ້າບໍ່ໄດ້ແຊັດໃນ 8 ມື້ ລະບົບສົ່ງບໍ່ໄດ້ (ສົ່ງດ້ວຍມື)", c: "#b9770e" },
+  pk_no_token:         { t: "🔑 ບໍ່ມີ token ຂອງເພຈນີ້ (ແຈ້ງ Tar)", c: "#c0392b" },
   waiting_or_old_chat: { t: "⏳ ລະບົບຍັງບໍ່ໄດ້ສົ່ງ (ຫຼື ແຊັດເກົ່າກວ່າ 8 ມື້)", c: "#b9770e" },
   no_link:             { t: "🔗 ບໍ່ມີລິ້ງແຊັດ", c: "#c0392b" },
   low_conf:            { t: "❓ ຈັບຄູ່ອໍເດີບໍ່ໝັ້ນໃຈ", c: "#b9770e" },
@@ -17489,7 +17494,7 @@ function renderCourierBillUnsent(){
       <td>${esc(r.customer_name||"—")}<br><span class="small-muted">${esc(r.phone||"")}</span></td>
       <td>${esc(r.courier_name||"")}<br><span class="click-copy" data-click-copy="${esc(r.courier_bill_number||"")}">${esc(r.courier_bill_number||"")} 📋</span></td>
       <td>${esc(amt)}</td>
-      <td><span style="color:${rs.c}; font-weight:600;">${rs.t}</span></td>
+      <td><span style="color:${rs.c}; font-weight:600;">${rs.t}</span>${(r.reason==="failed" && r.send_note) ? `<br><span class="small-muted">${esc(r.send_note)}</span>` : ""}</td>
       <td>${chat}<br>${img}</td>
       <td><button type="button" class="btn btn-sm btn-outline" data-cbu-done="${esc(r.id)}">✅ ສົ່ງແລ້ວ</button></td>
     </tr>`;
