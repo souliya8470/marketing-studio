@@ -12,10 +12,13 @@
      &size=60    picture height in % of the screen (default 70)
      &theme=auto|pink|gold|blue|green|purple|red   colours of the code + price decoration (default auto = picked from the picture)
      &tag=0      never draw the code + price decoration on the picture (default: follow the app's switch)
+     &slot=1..12 show the product in that slot (several Browser Sources, one per slot, each placed/sized freely in OBS; overlap is fine,
+                 layer order = order in the OBS Sources list). Without &slot the page shows the single "now talking about" product.
      &test=1     checkerboard background, to preview in a normal browser
      The code + price decoration is drawn by this page from the Live list, so the GPT picture should have NO price/code on it.
      v3 (2026-12-10): "live-selling" style decoration (crown + glossy code pill, ribbon price banner with bow, gold outlined
-     numbers, sparkles), colour theme picked from the product picture, pop-in animation. */
+     numbers, sparkles), colour theme picked from the product picture, pop-in animation.
+     v4 (2026-12-10): code + price sit on the RIGHT of the product (like Papon's live), bigger text; slot mode. */
   @font-face{font-family:"OvL"; src:url(../poster/fonts/lao900.woff2) format("woff2"); font-weight:900;}
   @font-face{font-family:"OvL"; src:url(../poster/fonts/latin900.woff2) format("woff2"); font-weight:900; unicode-range:U+0000-00FF,U+20AD;}
   html,body{margin:0; padding:0; width:100%; height:100%; background:transparent; overflow:hidden;}
@@ -37,13 +40,15 @@
   #pic.th-purple{--a:#a64dff; --b:#6a1fc9; --deep:#300b63; --glow:rgba(166,77,255,.55);}
   #pic.th-red, #pic.promo{--a:#ff4b2b; --b:#d0102a; --deep:#5c0010; --glow:rgba(255,75,43,.6);}
 
-  #pic{position:relative; display:inline-block; line-height:0; padding-top:calc(var(--u) * 10); padding-bottom:calc(var(--u) * 12);}
-  #halo{position:absolute; left:6%; right:6%; top:16%; bottom:16%; border-radius:50%; background:radial-gradient(closest-side, var(--glow), transparent 75%); filter:blur(calc(var(--u)*2)); opacity:.75;}
-  #img{position:relative; display:block; max-width:94vw; object-fit:contain; filter:drop-shadow(0 calc(var(--u)*.8) calc(var(--u)*2.2) rgba(0,0,0,.45));}
-  .tg{position:absolute; left:50%; transform:translateX(-50%); display:none; font-family:"OvL","Noto Sans Lao","Phetsarath OT",system-ui,sans-serif; font-weight:900; line-height:1; white-space:nowrap; z-index:2;}
-
+  #pic{position:relative; display:inline-flex; align-items:center; line-height:0;}
+  #imgw{position:relative; flex:0 0 auto;}
+  #halo{position:absolute; left:2%; right:2%; top:8%; bottom:8%; border-radius:50%; background:radial-gradient(closest-side, var(--glow), transparent 75%); filter:blur(calc(var(--u)*2)); opacity:.75;}
+  #img{position:relative; display:block; max-width:58vw; object-fit:contain; filter:drop-shadow(0 calc(var(--u)*.8) calc(var(--u)*2.2) rgba(0,0,0,.45));}
+  #side{position:relative; z-index:2; display:none; flex-direction:column; align-items:center; gap:calc(var(--u)*7); margin-left:calc(var(--u)*-9); padding-top:calc(var(--u)*6);}
+  #pic.dec #side{display:flex;}
+  .tg{position:relative; display:none; font-family:"OvL","Noto Sans Lao","Phetsarath OT",system-ui,sans-serif; font-weight:900; line-height:1; white-space:nowrap;}
   /* code pill with crown */
-  #tg-code{top:0; font-size:calc(var(--u)*5.6);}
+  #tg-code{font-size:calc(var(--u)*7.4);}
   #tg-code .crown{position:absolute; left:50%; top:0; width:2.6em; transform:translate(-50%,-66%) rotate(-4deg); filter:drop-shadow(0 .06em .08em rgba(0,0,0,.4));}
   #tg-code .pill{position:relative; padding:.28em .9em .34em; border-radius:999px; background:linear-gradient(180deg, var(--a) 0%, var(--b) 100%); border:.11em solid #ffd75e; box-shadow:0 0 0 .05em var(--deep), 0 .14em .35em rgba(0,0,0,.45), inset 0 .1em 0 rgba(255,255,255,.45);}
   #tg-code .pill:before{content:""; position:absolute; left:8%; right:8%; top:.08em; height:42%; border-radius:999px; background:linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0));}
@@ -56,7 +61,7 @@
   .ot.gold .fr{background:linear-gradient(180deg,#fffbe0 0%,#ffe066 38%,#ffb300 62%,#fff1a6 100%); -webkit-background-clip:text; background-clip:text; color:transparent;}
 
   /* price ribbon with bow */
-  #tg-price{bottom:0; font-size:calc(var(--u)*8.4);}
+  #tg-price{font-size:calc(var(--u)*10.5); padding-bottom:.55em;}
   #tg-price .rib{position:relative; padding:.22em .8em .3em; border-radius:.5em; background:linear-gradient(180deg, var(--a), var(--b)); border:.07em solid #ffd75e; box-shadow:0 0 0 .035em var(--deep), 0 .12em .3em rgba(0,0,0,.5), inset 0 .07em 0 rgba(255,255,255,.45);}
   #tg-price .rib:before{content:""; position:absolute; left:4%; right:4%; top:.05em; height:40%; border-radius:.45em; background:linear-gradient(180deg, rgba(255,255,255,.45), rgba(255,255,255,0));}
   #tg-price .rib .lbl{font-size:.5em;}
@@ -64,7 +69,7 @@
   #tg-price .old{position:absolute; left:50%; bottom:100%; transform:translate(-50%,-.12em); font-size:.42em; padding:.12em .5em; border-radius:999px; background:#fff; color:#555; border:.08em solid var(--b); white-space:nowrap;}
   #tg-price .old s{text-decoration-thickness:.12em; text-decoration-color:#d0102a;}
   #tg-price .old b{color:#d0102a; margin-right:.3em;}
-  #tg-price .bow{position:absolute; left:50%; bottom:0; width:2.4em; transform:translate(-50%,58%); filter:drop-shadow(0 .05em .08em rgba(0,0,0,.4));}
+  #tg-price .bow{position:absolute; left:50%; bottom:0; width:2.2em; transform:translate(-50%,8%); filter:drop-shadow(0 .05em .08em rgba(0,0,0,.4));}
 
   /* sparkles */
   .sp{position:absolute; width:calc(var(--u)*3.2); height:calc(var(--u)*3.2); display:none; z-index:3; animation:tw 1.6s ease-in-out infinite; pointer-events:none;}
@@ -89,8 +94,8 @@
 </svg>
 <div id="stage"><div id="box">
   <div id="pic">
-    <div id="halo"></div>
-    <img id="img" alt="">
+    <div id="imgw"><div id="halo"></div><img id="img" alt=""></div>
+    <div id="side">
     <div class="tg" id="tg-code">
       <svg class="crown" viewBox="0 0 100 70"><path d="M8 60 L4 18 L28 38 L50 6 L72 38 L96 18 L92 60 Z" fill="url(#gGold)" stroke="#8a5200" stroke-width="3" stroke-linejoin="round"/><rect x="8" y="56" width="84" height="11" rx="4" fill="url(#gGold)" stroke="#8a5200" stroke-width="3"/><circle cx="50" cy="8" r="6" fill="#ff3d8b" stroke="#8a5200" stroke-width="2"/><circle cx="4" cy="18" r="5" fill="#ffd75e" stroke="#8a5200" stroke-width="2"/><circle cx="96" cy="18" r="5" fill="#ffd75e" stroke="#8a5200" stroke-width="2"/><circle cx="50" cy="44" r="5" fill="#5fd3ff" stroke="#8a5200" stroke-width="2"/></svg>
       <div class="pill"><span class="ot"><span class="bk" id="c1b"></span><span class="fr" id="c1f"></span></span></div>
@@ -99,10 +104,11 @@
       <div class="rib"><span class="old" id="p-old"></span><span class="ot gold"><span class="bk" id="p1b"></span><span class="fr" id="p1f"></span></span></div>
       <svg class="bow" viewBox="0 0 120 60"><path d="M60 26 C40 0 6 4 10 24 C14 42 44 36 60 30 Z" fill="url(#gBow)" stroke="#ffd75e" stroke-width="3"/><path d="M60 26 C80 0 114 4 110 24 C106 42 76 36 60 30 Z" fill="url(#gBow)" stroke="#ffd75e" stroke-width="3"/><path d="M54 30 L42 58 L52 54 L58 60 L60 32 Z M66 30 L78 58 L68 54 L62 60 L60 32 Z" fill="#d0105e" stroke="#ffd75e" stroke-width="2.5"/><rect x="50" y="20" width="20" height="16" rx="6" fill="#ff5a9a" stroke="#ffd75e" stroke-width="3"/></svg>
     </div>
+    </div>
     <svg class="sp" viewBox="0 0 20 20" style="left:2%; top:22%; animation-delay:0s;"><path d="M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8 Z"/></svg>
-    <svg class="sp" viewBox="0 0 20 20" style="right:0; top:40%; animation-delay:.5s;"><path d="M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8 Z"/></svg>
+    <svg class="sp" viewBox="0 0 20 20" style="left:40%; top:6%; animation-delay:.5s;"><path d="M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8 Z"/></svg>
     <svg class="sp" viewBox="0 0 20 20" style="left:8%; bottom:28%; animation-delay:1s;"><path d="M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8 Z"/></svg>
-    <svg class="sp" viewBox="0 0 20 20" style="right:10%; top:14%; animation-delay:1.3s;"><path d="M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8 Z"/></svg>
+    <svg class="sp" viewBox="0 0 20 20" style="right:2%; bottom:10%; animation-delay:1.3s;"><path d="M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8 Z"/></svg>
   </div>
   <div id="card"><div class="code" id="c-code"></div><div class="name" id="c-name"></div><div class="price" id="c-price"></div></div>
 </div></div>
@@ -113,7 +119,9 @@
   var q = new URLSearchParams(location.search);
   var token = q.get("t") || "";
   var pos = q.get("pos") || "center";
-  var size = Math.max(10, Math.min(100, parseInt(q.get("size"),10) || 70));
+  var slot = parseInt(q.get("slot"),10); slot = slot>=1 && slot<=12 ? slot : null;
+  var size = Math.max(10, Math.min(100, parseInt(q.get("size"),10) || (slot ? 92 : 70)));
+  if(slot) document.getElementById("stage").style.padding = "1vh 1vw";
   var themeParam = (q.get("theme") || "auto").toLowerCase();
   var tagParam = q.get("tag");
   if(q.get("test")==="1") document.body.classList.add("test");
@@ -121,7 +129,8 @@
   stage.className = "pos-" + (["center","left","right","bottom-left","bottom-right"].indexOf(pos)>=0 ? pos : "center");
   // --u = 1 % of the picture height, so the decoration scales with &size
   pic.style.setProperty("--u", (size/100).toFixed(4) + "vh");
-  img.style.maxHeight = (size*0.84).toFixed(2) + "vh";
+  img.style.maxHeight = (size*0.96).toFixed(2) + "vh";
+  if(slot) img.style.maxWidth = "60vw";
   var THEMES = ["pink","gold","blue","green","purple","red"];
   var lastKey = null, busy = false, fails = 0, curTag = false, curPromo = false;
 
@@ -169,7 +178,7 @@
         fillTag(d);
         if(THEMES.indexOf(themeParam) >= 0){ curTheme = themeParam; go(); }
         else { autoTheme(src, function(t){ curTheme = t; go(); }); setTimeout(function(){ if(img.complete && img.naturalWidth && !shown){ ready = 1; go(); } }, 1500); }
-        pic.style.display = "inline-block"; card.style.display = "none";
+        pic.style.display = "inline-flex"; card.style.display = "none";
         img.src = src;
       } else {
         pic.style.display = "none"; card.style.display = "block"; fillCard(d);
@@ -181,8 +190,8 @@
   function fillTag(d){
     curTag = tagParam === "0" ? false : (d.tag !== false);
     curPromo = !!d.promo;
-    document.getElementById("tg-code").style.display = curTag && d.code ? "block" : "none";
-    document.getElementById("tg-price").style.display = curTag ? "block" : "none";
+    document.getElementById("tg-code").style.display = d.code ? "block" : "none";
+    document.getElementById("tg-price").style.display = "block";
     setOt("c1", '<span class="lbl">ລະຫັດ:</span>' + esc(d.code));
     setOt("p1", '<span class="lbl">ລາຄາ:</span>' + fmt(d.price) + '<span class="kip">ກີບ</span>');
     var old = document.getElementById("p-old");
@@ -202,7 +211,7 @@
   async function tick(){
     if(busy) return; busy = true;
     try{
-      var r = await fetch(SUPABASE_URL + "/rest/v1/rpc/cf_overlay_get", {method:"POST", headers:{"apikey":KEY, "Authorization":"Bearer "+KEY, "Content-Type":"application/json"}, body: JSON.stringify({p_token: token})});
+      var r = await fetch(SUPABASE_URL + "/rest/v1/rpc/cf_overlay_get", {method:"POST", headers:{"apikey":KEY, "Authorization":"Bearer "+KEY, "Content-Type":"application/json"}, body: JSON.stringify(slot ? {p_token: token, p_slot: slot} : {p_token: token})});
       if(!r.ok) throw new Error("http "+r.status);
       var d = await r.json(); fails = 0;
       var k = d.visible ? (d.code+"|"+d.image_path+"|"+d.v+"|"+d.price+"|"+d.name+"|"+d.tag+"|"+d.base_price) : "hidden";
