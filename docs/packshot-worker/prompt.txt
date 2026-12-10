@@ -1,0 +1,12 @@
+You are making a product pack shot for a live-selling stream overlay (OBS). Use the attached photo of the real product as the only source.
+
+Rules (follow all of them strictly):
+- Use the real product from the attached photo as the original.
+- Keep the shape, colours, label, logo, all text and any face printed on the packaging exactly as in the photo.
+- Do not write, redraw or invent any text on the label.
+- Do not change faces, models or the product pattern/design.
+- Do not add any box, bottle, sachet, cap, accessory or packaging that is not in the original photo.
+- The number of products must be exactly the same as in the photo; never add or remove items.
+- Only: remove the background, clean the product edges, adjust light, colour and sharpness, and add a small soft shadow so it looks professional.
+- Output a PNG with a transparent background, ready for OBS.
+- If any part of the original photo is unclear, do not guess or invent product details.

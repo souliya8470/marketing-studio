@@ -1085,7 +1085,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.54"; // v9.54 NEW (Tar 2026-12-10, packshot rules: keep the real product photo, never redraw label/logo/text/faces, add nothing, only remove the background, clean edges, adjust light/colour/sharpness, transparent PNG for OBS): 🎬 ຮູບໃນ Live upload now has "✨ ຕັດພື້ນຫຼັງ + ແຕ່ງອັດຕະໂນມັດ" (default ON, remembered per browser): before upload the photo goes through the same in-browser AI background removal as the poster tool (imgly, poster/bgremove.bundle.js, model downloaded once from its CDN), the AI mask (run at 1024 px) is scaled onto the full-resolution photo (max 1600 px), only the main object(s) are kept, cropped with a small margin, then a mild auto-levels (0.5/99.5 percentile), +8% saturation and a light unsharp mask are applied to the product pixels only. Pixels are never generated, so label text, logos and faces stay exactly as photographed. If the AI fails or the cut looks wrong (object <4% or >97% of the picture) the original photo is uploaded and a warning is shown. Works for multi-file upload (file name = code) and the 📤 per card. No ChatGPT, no quota, no server.
+const APP_VERSION = "9.55"; // v9.55 NEW (Tar 2026-12-10, "no in-browser cut-out, it never looked good; go back to ChatGPT making the pack shot from the staff photo, automatically, less work for people"): (1) the v9.54 "✨ ຕັດພື້ນຫຼັງອັດຕະໂນມັດ" checkbox is removed and the in-browser cut-out is switched off (code kept, lcfOvlAutoOn() returns false). (2) New panel "📷 ຮູບຖ່າຍ → ✨ ChatGPT ແພັກຊັອດ" in 🎬 ຮູບໃນ Live: staff upload phone photos named by code (A1.jpg ...), each becomes a job in live_packshot_jobs (photo stored in live-overlay/raw/...); a worker on the Windows server (docs/packshot-worker) takes the jobs, has ChatGPT (Codex, signed in with Tar's ChatGPT plan) make the pack shot with Tar's locked rules, uploads it and sets it as the OBS picture of that code (pack_finish). The panel lists jobs with status (⏳ ລໍຖ້າ / ⚙️ ກຳລັງເຮັດ / ✅ ແລ້ວ / ❌ ບໍ່ສຳເລັດ), photo vs result, 🔁 ເຮັດໃໝ່ (new job from the same photo, optional note for ChatGPT) and 🗑 for waiting/failed jobs; 🔄 button reloads the list (no auto polling). Cards show "⏳ ChatGPT" while a job for that code is open.
+// (previous text of this slot, kept) const APP_VERSION = "9.54"; // v9.54 NEW (Tar 2026-12-10, packshot rules: keep the real product photo, never redraw label/logo/text/faces, add nothing, only remove the background, clean edges, adjust light/colour/sharpness, transparent PNG for OBS): 🎬 ຮູບໃນ Live upload now has "✨ ຕັດພື້ນຫຼັງ + ແຕ່ງອັດຕະໂນມັດ" (default ON, remembered per browser): before upload the photo goes through the same in-browser AI background removal as the poster tool (imgly, poster/bgremove.bundle.js, model downloaded once from its CDN), the AI mask (run at 1024 px) is scaled onto the full-resolution photo (max 1600 px), only the main object(s) are kept, cropped with a small margin, then a mild auto-levels (0.5/99.5 percentile), +8% saturation and a light unsharp mask are applied to the product pixels only. Pixels are never generated, so label text, logos and faces stay exactly as photographed. If the AI fails or the cut looks wrong (object <4% or >97% of the picture) the original photo is uploaded and a warning is shown. Works for multi-file upload (file name = code) and the 📤 per card. No ChatGPT, no quota, no server.
 // (previous text of this slot, kept) const APP_VERSION = "9.53"; // v9.53 NEW (Tar 2026-12-10, "show several codes at once on the live, old ones next to the new one, they may overlap a little, fine-tune positions in OBS" + "put the price on the RIGHT of the product like Papon, bigger text"): 🎬 ຮູບໃນ Live: (1) 📌 ຊ່ອງ (slots 1-8): each card has a 📌 button that puts the product into the first empty slot (all full -> replaces the oldest); a slot bar shows what is in each slot with ✖ per slot and "ລ້າງທຸກຊ່ອງ". Each slot is its own OBS Browser Source (same link + &slot=N, e.g. 900x600), so staff drag/resize/overlap them freely in OBS and the layer order is the OBS Sources order. DB: live_sessions.overlay_slots jsonb {"N":{"lsp":uuid,"at":ms}}, RPC cf_overlay_slot_set(session, slot|null, lsp|null, max), cf_overlay_get(token, slot default null), helper cf_overlay_item. (2) overlay/index.html v4 + card thumbnails: code pill and price banner now sit on the right of the product, text bigger. The single "now talking about" picture (🎬 ສະແດງ, link without &slot) works as before.
 // (previous text of this slot, kept) const APP_VERSION = "9.52"; // v9.52 CHANGE (Tar 2026-12-10, screenshot "the picture in the card is still the old style"): 🎬 ຮູບໃນ Live card thumbnails now use the same live-selling decoration as overlay/index.html v3 (crown + glossy "ລະຫັດ:" pill on top, ribbon "ລາຄາ: ... ກີບ" banner with gold outlined numbers below, pink; promo = red with "ໂປຣ ປົກກະຕິ <struck>" chip), font Noto Sans Lao Black from /poster/fonts. The "🔴 ກຳລັງສະແດງ" badge moved to the top-right corner and "♻️ ຮູບຈາກ Live ກ່ອນ" to the bottom-left so they no longer cover the code. (OBS itself also picks the colour from the product; the thumbnails stay pink/red.)
 // (previous text of this slot, kept) const APP_VERSION = "9.51"; // v9.51 NEW (Tar 2026-12-09, "ChatGPT makes only the product picture, the system puts the CF code + price from the Live list on it"): 🎬 ຮູບໃນ Live: (1) overlay/index.html draws a code badge (top-left) and a price pill (bottom) over the picture, promo codes show the normal price struck through; switch "ໃສ່ລະຫັດ + ລາຄາເທິງຮູບ" per Live (live_sessions.overlay_tag, default on; URL &tag=0 forces off). (2) One picture per PRODUCT: a code without its own picture uses the newest picture of the same product from any Live (new SQL cf_product_image; cf_overlay_get / cf_session_products return it as shared_image_path), so pictures are uploaded once and reused on every Live, new codes and promo codes (Z1 uses A1's picture). Cards show "♻️ ຮູບຈາກ Live ກ່ອນ" for such pictures; uploading on the card gives this Live its own picture. Thumbnails preview the code + price tag.
@@ -1799,7 +1800,8 @@ const APP_VERSION = "9.54"; // v9.54 NEW (Tar 2026-12-10, packshot rules: keep t
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.53"; // (v9.53 text kept in the history comment lines above)
+const APP_VERSION_PREV = "9.54"; // (v9.54 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.53"; // (v9.53 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.52"; // (v9.52 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.51"; // (v9.51 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.50"; // (v9.50 text kept in the history comment lines above)
@@ -1972,7 +1974,8 @@ const APP_VERSION_PREV = "9.53"; // (v9.53 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.52"; // (v9.52 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.53"; // (v9.53 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.52"; // (v9.52 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.51"; // (v9.51 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.50"; // (v9.50 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.49"; // (v9.49 text kept in the history comment lines above)
@@ -14774,6 +14777,12 @@ function lcfPromoHook(){
     if(ovs && STATE.page==="liveCf"){ lcfOvlShow(ovs.getAttribute("data-ovl-show")); return; }
     const ovd = e.target && e.target.closest ? e.target.closest("[data-ovl-del]") : null;
     if(ovd && STATE.page==="liveCf"){ lcfOvlRemoveImage(ovd.getAttribute("data-ovl-del")); return; }
+    const pkr = e.target && e.target.closest ? e.target.closest("[data-pk-redo]") : null;
+    if(pkr && STATE.page==="liveCf"){ lcfPkRedo(pkr.getAttribute("data-pk-redo")); return; }
+    const pkd = e.target && e.target.closest ? e.target.closest("[data-pk-del]") : null;
+    if(pkd && STATE.page==="liveCf"){ lcfPkDel(pkd.getAttribute("data-pk-del")); return; }
+    const pka = e.target && e.target.closest ? e.target.closest("[data-pk-act]") : null;
+    if(pka && STATE.page==="liveCf"){ lcfPkLoad(true); return; }
     const ovp = e.target && e.target.closest ? e.target.closest("[data-ovl-pin]") : null;
     if(ovp && STATE.page==="liveCf"){ lcfOvlSlot(null, ovp.getAttribute("data-ovl-pin")); return; }
     const ovu = e.target && e.target.closest ? e.target.closest("[data-ovl-unpin]") : null;
@@ -15050,7 +15059,7 @@ function renderLcfOverlay(s){
     return `<div class="ovl-card${on?" on":""}" data-ovl-card="${esc(r.id)}" data-ovl-img="${img?1:0}" data-ovl-q="${esc((String(r.code||"")+" "+String(r.name||"")).toLowerCase())}" ${hidden?'style="display:none;"':""}>
       <div class="ovl-thumb${promo?" ovl-promo":""}${img&&tagOn?" ovl-side":""}" ${ended?"":`data-ovl-show="${esc(r.id)}"`} title="${ended?"":"ກົດເພື່ອສະແດງໃນ OBS"}">
         ${img ? `<img loading="lazy" alt="" src="${esc(lcfOvlPublicUrl(img))}">${tagOn?lcfOvlDecHtml(r, promo):""}${shared?`<span class="ovl-shared" title="ຮູບຂອງສິນຄ້ານີ້ຈາກ Live ກ່ອນ — ອັບໂຫຼດໃໝ່ໄດ້ຖ້າຕ້ອງການປ່ຽນ">♻️ ຮູບຈາກ Live ກ່ອນ</span>`:""}` : `<div class="ovl-noimg"><b>${esc(r.code)}</b><span>ບໍ່ມີຮູບ — ຈະສະແດງເປັນບັດຂໍ້ຄວາມ</span></div>`}
-        ${on?`<span class="ovl-live">🔴 ກຳລັງສະແດງ</span>`:""}${slotOf(r.id)?`<span class="ovl-slotno">📌 ຊ່ອງ ${slotOf(r.id)}</span>`:""}
+        ${on?`<span class="ovl-live">🔴 ກຳລັງສະແດງ</span>`:""}${slotOf(r.id)?`<span class="ovl-slotno">📌 ຊ່ອງ ${slotOf(r.id)}</span>`:""}${lcfPkOpenFor(r.id)?`<span class="ovl-shared" style="bottom:auto; top:34px;">⏳ ChatGPT</span>`:""}
       </div>
       <div class="ovl-meta"><b>${esc(r.code)}</b>${promo?" 🔥":""}${closed?" 🔒":""}<span>${esc(r.name||"")}</span><span>💰 ${fmt(r.price)} ກີບ</span></div>
       ${ended?"":`<div class="ovl-btns">
@@ -15101,9 +15110,9 @@ function renderLcfOverlay(s){
     </div>`}
     ${ended ? `<div class="small-muted">Live ນີ້ຈົບແລ້ວ — ສະແດງ ແລະອັບໂຫຼດຮູບບໍ່ໄດ້.</div>` : `<div class="ovl-drop" id="ovl-drop">
       <div style="flex:1; min-width:240px;"><b>📤 ລາກຮູບມາວາງບ່ອນນີ້</b> ຫຼືກົດເລືອກໄຟລ໌ (ເລືອກໄດ້ຫຼາຍໄຟລ໌ພ້ອມກັນ)<div class="small-muted">ຕັ້ງຊື່ໄຟລ໌ເປັນລະຫັດ ເຊັ່ນ <b>A100.png</b> ລະບົບຈະໃສ່ຮູບໃຫ້ຖືກລະຫັດເອງ. ຮອງຮັບ PNG / JPG / WEBP.</div></div>
-      <label style="flex-basis:100%; display:flex; gap:8px; align-items:center; font-weight:700; cursor:pointer;"><input type="checkbox" id="ovl-auto" ${lcfOvlAutoOn()?"checked":""}> ✨ ຕັດພື້ນຫຼັງ + ແຕ່ງແສງ ສີ ຄວາມຄົມ ອັດຕະໂນມັດ <span class="small-muted" style="font-weight:400;">(ບໍ່ແຕ້ມ ຫຼື ປ່ຽນໂລໂກ້ ຕົວໜັງສື ໃບໜ້າ — ໃຊ້ຮູບຖ່າຍຈິງ. ຄັ້ງທຳອິດຕ້ອງໂຫຼດ AI ປະມານ 40 MB)</span></label>
       <label class="btn btn-sm" style="cursor:pointer;">📂 ເລືອກໄຟລ໌ຮູບ<input type="file" id="ovl-multi" accept="image/png,image/jpeg,image/webp" multiple hidden></label>
     </div>`}
+    ${ended ? "" : lcfPkPanelHtml()}
     <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:10px;">
       <input type="text" id="ovl-q" value="${esc(L.ovlQ||"")}" placeholder="🔍 ຄົ້ນຫາ ລະຫັດ ຫຼື ຊື່ສິນຄ້າ" style="flex:1; min-width:220px;">
       <label style="display:flex; gap:6px; align-items:center;"><input type="checkbox" id="ovl-noimg" ${noImg?"checked":""}> ສະແດງສະເພາະລະຫັດທີ່ຍັງບໍ່ມີຮູບ</label>
@@ -15123,6 +15132,89 @@ async function lcfOvlShow(id){
     showToast("🎬 ສະແດງ "+row.code+" ໃນ OBS ແລ້ວ");
   }catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
   render();
+}
+/* ---------- v9.55: 📷 staff photo -> ✨ ChatGPT pack shot (jobs done by the Windows server worker) ---------- */
+const LCF_PK_ST = {pending:["⏳ ລໍຖ້າ","#8a6d00","#fff4cc"], working:["⚙️ ກຳລັງເຮັດ","#1d3fc4","#e3ebff"], done:["✅ ແລ້ວ","#0a7d55","#dff7ec"], failed:["❌ ບໍ່ສຳເລັດ","#d0102a","#ffe3e6"]};
+function lcfPkOpenFor(lspId){ const L = lcf(); return (L.pk||[]).some(j=>j.lsp_id===lspId && (j.status==="pending"||j.status==="working")); }
+async function lcfPkLoad(force){
+  const L = lcf(); if(!L.sessionId) return;
+  if(!force && L.pkFor === L.sessionId) return;
+  L.pkFor = L.sessionId;
+  try{
+    const {data, error} = await sb.from("live_packshot_jobs").select("*").eq("session_id", L.sessionId).order("created_at", {ascending:false}).limit(200);
+    if(error) throw error;
+    L.pk = data || [];
+  }catch(e){ L.pk = L.pk || []; showToast("⚠️ ໂຫຼດລາຍການແພັກຊັອດບໍ່ໄດ້: "+lcfErr(e), "error"); }
+  render();
+}
+function lcfPkPanelHtml(){
+  const L = lcf(); if(L.pkFor !== L.sessionId){ setTimeout(()=>lcfPkLoad(false), 0); }
+  const jobs = L.pk || []; const cnt = {pending:0, working:0, done:0, failed:0}; jobs.forEach(j=>{ if(cnt[j.status]!=null) cnt[j.status]++; });
+  const rows = jobs.slice(0, 60).map(j=>{ const st = LCF_PK_ST[j.status] || [j.status,"#555","#eee"];
+    return `<div style="display:flex; gap:10px; align-items:center; padding:8px; border-radius:10px; background:#fff; border:1px solid #e1e3f0;">
+      <b style="min-width:52px;">${esc(j.code)}</b>
+      <img alt="" loading="lazy" src="${esc(lcfOvlPublicUrl(j.raw_path))}" style="width:54px; height:54px; object-fit:cover; border-radius:8px;" title="ຮູບຖ່າຍ">
+      <span style="font-size:20px;">➜</span>
+      ${j.result_path ? `<img alt="" loading="lazy" src="${esc(lcfOvlPublicUrl(j.result_path))}" style="width:54px; height:54px; object-fit:contain; border-radius:8px; background:repeating-conic-gradient(#e7e9f3 0% 25%, #f6f7fb 0% 50%) 50% / 12px 12px;" title="ແພັກຊັອດ">` : `<span style="width:54px; height:54px; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; background:#f1f2f7;">…</span>`}
+      <span style="padding:2px 10px; border-radius:999px; font-weight:800; font-size:12px; color:${st[1]}; background:${st[2]};">${st[0]}</span>
+      <span class="small-muted" style="flex:1; min-width:80px;">${j.error ? "⚠️ "+esc(String(j.error).slice(0,120)) : (j.note ? "📝 "+esc(j.note) : "")}</span>
+      ${(j.status==="done"||j.status==="failed") ? `<button type="button" class="btn btn-sm btn-outline" data-pk-redo="${esc(j.id)}" title="ໃຫ້ ChatGPT ເຮັດໃໝ່ຈາກຮູບຖ່າຍເດີມ">🔁</button>` : ""}
+      ${(j.status==="pending"||j.status==="failed") ? `<button type="button" class="btn btn-sm btn-outline" data-pk-del="${esc(j.id)}" title="ລຶບງານນີ້" style="color:#d63a45; border-color:#d63a45;">🗑</button>` : ""}
+    </div>`; }).join("");
+  return `<div style="border:2px solid #10a37f; background:#ecfaf5; border-radius:12px; padding:12px 14px; margin-bottom:12px; display:flex; flex-direction:column; gap:10px;">
+    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+      <b style="flex:1; min-width:220px;">📷 ຮູບຖ່າຍ → ✨ ChatGPT ເຮັດແພັກຊັອດໃຫ້ອັດຕະໂນມັດ</b>
+      <label class="btn btn-sm" style="cursor:pointer; background:#10a37f; border-color:#10a37f; color:#fff;">📷 ເລືອກຮູບຖ່າຍ<input type="file" id="pk-multi" accept="image/png,image/jpeg,image/webp" multiple hidden></label>
+      <button type="button" class="btn btn-sm btn-outline" data-pk-act="reload">🔄 ໂຫຼດສະຖານະ</button>
+    </div>
+    <div class="small-muted">ຕັ້ງຊື່ຮູບຖ່າຍເປັນລະຫັດ ເຊັ່ນ <b>A1.jpg</b> ແລ້ວເລືອກຫຼາຍຮູບພ້ອມກັນໄດ້. ຄອມເຊີບເວີຈະສົ່ງໃຫ້ ChatGPT ເຮັດແພັກຊັອດຕາມກົດທີ່ລັອກໄວ້ ແລ້ວໃສ່ເປັນຮູບ OBS ຂອງລະຫັດນັ້ນເອງ (ຖ້າບໍ່ສຳເລັດ ລອງໃໝ່ເອງສູງສຸດ 3 ເທື່ອ). ກົດ 🔄 ເພື່ອເບິ່ງສະຖານະລ່າສຸດ.</div>
+    <div style="display:flex; flex-wrap:wrap; gap:8px;">${Object.keys(LCF_PK_ST).map(k=>`<span style="padding:2px 10px; border-radius:999px; font-weight:800; font-size:12px; color:${LCF_PK_ST[k][1]}; background:${LCF_PK_ST[k][2]};">${LCF_PK_ST[k][0]} ${fmt(cnt[k])}</span>`).join("")}</div>
+    ${rows ? `<div style="display:flex; flex-direction:column; gap:6px; max-height:420px; overflow:auto;">${rows}</div>` : `<div class="small-muted">ຍັງບໍ່ມີງານ.</div>`}
+  </div>`;
+}
+async function lcfPkUploadMany(files){
+  const L = lcf(); const rows = L.lsp||[]; const list = Array.from(files||[]); if(!list.length) return;
+  const byCode = new Map(rows.map(r=>[String(r.code).toUpperCase(), r]));
+  const who = STATE.currentUser ? STATE.currentUser.name : null;
+  const missed = []; let ok = 0, fail = 0;
+  for(let i=0; i<list.length; i++){
+    const f = list[i]; const base = f.name.replace(/\.[^.]+$/,"").trim().toUpperCase();
+    let row = byCode.get(base); if(!row){ const m = base.match(/^[A-Z0-9]+/); row = m ? byCode.get(m[0]) : null; }
+    if(!row){ missed.push(f.name); continue; }
+    showToast("📷 ກຳລັງສົ່ງ "+(i+1)+" / "+list.length+" ("+row.code+")");
+    try{
+      const {blob, type} = await lcfOvlPrepare(f);
+      const ext = type==="image/jpeg" ? "jpg" : (type==="image/webp" ? "webp" : "png");
+      const path = "raw/"+L.sessionId+"/"+String(row.code).replace(/[^A-Za-z0-9_-]/g,"_")+"-"+Date.now()+"."+ext;
+      const {error} = await sb.storage.from("live-overlay").upload(path, blob, {contentType:type, upsert:false}); if(error) throw error;
+      const {error:e2} = await sb.from("live_packshot_jobs").insert({session_id:L.sessionId, lsp_id:row.id, code:row.code, raw_path:path, created_by:who}); if(e2) throw e2;
+      ok++;
+    }catch(e){ fail++; console.error("packshot job failed:", e); showToast("⚠️ "+row.code+": "+lcfErr(e), "error"); }
+  }
+  const parts = [];
+  if(ok) parts.push("✅ ສົ່ງໃຫ້ ChatGPT ແລ້ວ "+ok+" ຮູບ");
+  if(fail) parts.push("⚠️ ບໍ່ສຳເລັດ "+fail);
+  if(missed.length) parts.push("⚠️ ບໍ່ພົບລະຫັດຂອງ "+missed.length+" ໄຟລ໌: "+missed.slice(0,4).join(", ")+(missed.length>4?" ...":""));
+  showToast(parts.join(" · ")||"ບໍ່ມີໄຟລ໌", (fail||missed.length)&&!ok ? "error" : undefined);
+  await lcfPkLoad(true);
+}
+async function lcfPkRedo(id){
+  const L = lcf(); const j = (L.pk||[]).find(x=>x.id===id); if(!j) return;
+  const note = await customPrompt("ບອກ ChatGPT ເພີ່ມ (ບໍ່ບັງຄັບ) ເຊັ່ນ \"ແສງອ່ອນລົງ\", \"ສີຖືກຕາມຂອງຈິງ\":", "");
+  if(note === null) return;
+  try{
+    const {error} = await sb.from("live_packshot_jobs").insert({session_id:j.session_id, lsp_id:j.lsp_id, code:j.code, raw_path:j.raw_path, note:String(note||"").trim()||null, created_by: STATE.currentUser ? STATE.currentUser.name : null});
+    if(error) throw error;
+    showToast("🔁 ສົ່ງ "+j.code+" ໃຫ້ ChatGPT ເຮັດໃໝ່ແລ້ວ");
+  }catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
+  await lcfPkLoad(true);
+}
+async function lcfPkDel(id){
+  const L = lcf(); const j = (L.pk||[]).find(x=>x.id===id); if(!j) return;
+  if(!await customConfirm("ລຶບງານແພັກຊັອດຂອງ "+j.code+"?")) return;
+  try{ const {error} = await sb.from("live_packshot_jobs").delete().eq("id", id).in("status", ["pending","failed"]); if(error) throw error; showToast("🗑 ລຶບແລ້ວ"); }
+  catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
+  await lcfPkLoad(true);
 }
 const LCF_OVL_SLOTS = 8;
 async function lcfOvlSlot(slot, lspId){ // v9.53: lspId set + slot null = next free slot; lspId null = empty that slot (slot null = all)
@@ -15178,7 +15270,7 @@ async function lcfOvlPrepare(file){
   return {blob, type};
 }
 /* ---------- v9.54: ✨ in-browser packshot (background removal + light touch-up, never generates pixels) ---------- */
-function lcfOvlAutoOn(){ try{ return localStorage.getItem("ms_ovl_auto") !== "0"; }catch(e){ return true; } }
+function lcfOvlAutoOn(){ return false; } // v9.55: switched off on Tar's request (in-browser cut-out not good enough); pack shots come from ChatGPT via live_packshot_jobs
 let lcfOvlAiLoad = null;
 function lcfOvlLoadAi(){
   if(window.imglyRemoveBackground) return Promise.resolve();
@@ -16177,7 +16269,7 @@ function attachLiveCfEvents(){
     render();
   });
   const ovn = $("ovl-noimg"); if(ovn) ovn.addEventListener("change", e=>{ L.ovlNo = !!e.target.checked; lcfOvlApply(); });
-  const ova2 = $("ovl-auto"); if(ova2) ova2.addEventListener("change", e=>{ try{ localStorage.setItem("ms_ovl_auto", e.target.checked ? "1" : "0"); }catch(err){} showToast(e.target.checked ? "✨ ເປີດ: ຕັດພື້ນຫຼັງອັດຕະໂນມັດ" : "ປິດ: ອັບໂຫຼດຮູບຕາມເດີມ"); });
+  const pkm = $("pk-multi"); if(pkm) pkm.addEventListener("change", async e=>{ const f = Array.from(e.target.files||[]); e.target.value = ""; await lcfPkUploadMany(f); }); // v9.55
   const ovm = $("ovl-multi"); if(ovm) ovm.addEventListener("change", async e=>{ const f = Array.from(e.target.files||[]); e.target.value = ""; await lcfOvlUploadMany(f); });
   document.querySelectorAll("[data-ovl-file]").forEach(el=>el.addEventListener("change", async e=>{
     const f = e.target.files && e.target.files[0]; const id = el.getAttribute("data-ovl-file"); e.target.value = "";
