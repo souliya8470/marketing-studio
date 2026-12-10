@@ -19,8 +19,8 @@
      v3 (2026-12-10): "live-selling" style decoration (crown + glossy code pill, ribbon price banner with bow, gold outlined
      numbers, sparkles), colour theme picked from the product picture, pop-in animation.
      v4 (2026-12-10): code + price sit on the RIGHT of the product (like Papon's live), bigger text; slot mode.
-     v5 (2026-12-10): decorative frame behind the product (glowing disc, double gold ring, gold swirls, flower clusters,
-     colours follow the product theme) so flat pack shots stand out; &frame=0 turns it off. */
+     v5 (2026-12-10): small flower clusters on the product's corners (bottom-left big, top-right small; colours follow the
+     product theme) so flat pack shots stand out; v5.1 removed the circle/gold ring on Tar's request. &frame=0 turns them off. */
   @font-face{font-family:"OvL"; src:url(../poster/fonts/lao900.woff2) format("woff2"); font-weight:900;}
   @font-face{font-family:"OvL"; src:url(../poster/fonts/latin900.woff2) format("woff2"); font-weight:900; unicode-range:U+0000-00FF,U+20AD;}
   html,body{margin:0; padding:0; width:100%; height:100%; background:transparent; overflow:hidden;}
@@ -45,9 +45,10 @@
   #pic{position:relative; display:inline-flex; align-items:center; line-height:0;}
   #imgw{position:relative; flex:0 0 auto;}
   #halo{position:absolute; left:2%; right:2%; top:8%; bottom:8%; border-radius:50%; background:radial-gradient(closest-side, var(--glow), transparent 75%); filter:blur(calc(var(--u)*2)); opacity:.75;}
-  #deco{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); pointer-events:none; overflow:visible; display:none;}
-  #pic.dec.fr #deco{display:block;}
-  #pic.dec.fr #halo{display:none;}
+  .deco{position:absolute; pointer-events:none; overflow:visible; display:none; z-index:1; filter:drop-shadow(0 .3vh .5vh rgba(0,0,0,.25));}
+  #pic.fr .deco{display:block;}
+  .fc-bl{left:-8%; bottom:-2%; width:calc(var(--u)*30);}
+  .fc-tr{right:-5%; top:3%; width:calc(var(--u)*16);}
   #deco .fl{transform-box:fill-box; transform-origin:center; animation:sway 4s ease-in-out infinite;}
   @keyframes sway{0%,100%{transform:rotate(-4deg);} 50%{transform:rotate(4deg);}}
   #img{position:relative; display:block; max-width:58vw; object-fit:contain; filter:drop-shadow(0 calc(var(--u)*.8) calc(var(--u)*2.2) rgba(0,0,0,.45));}
@@ -101,26 +102,17 @@
 </svg>
 <div id="stage"><div id="box">
   <div id="pic">
-    <div id="imgw"><div id="halo"></div><svg id="deco" viewBox="-60 -60 120 120">
-      <defs>
-        <radialGradient id="dDisc" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset=".6" stop-color="#fff" stop-opacity=".95"/><stop offset="1" style="stop-color:var(--a)" stop-opacity=".8"/></radialGradient>
-        <linearGradient id="dGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".35" stop-color="#ffcc33"/><stop offset=".6" stop-color="#c98a00"/><stop offset="1" stop-color="#ffe680"/></linearGradient>
-        <radialGradient id="dPet" cx="50%" cy="80%" r="80%"><stop offset="0" stop-color="#fff"/><stop offset=".5" style="stop-color:var(--a)" stop-opacity=".55"/><stop offset="1" style="stop-color:var(--b)"/></radialGradient>
-        <radialGradient id="dPet2" cx="50%" cy="80%" r="80%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ffe3ee"/></radialGradient>
-        <g id="dFlower"><ellipse cx="0" cy="-6" rx="4.2" ry="6.5" fill="url(#dPet)"/><ellipse cx="0" cy="-6" rx="4.2" ry="6.5" fill="url(#dPet)" transform="rotate(72)"/><ellipse cx="0" cy="-6" rx="4.2" ry="6.5" fill="url(#dPet)" transform="rotate(144)"/><ellipse cx="0" cy="-6" rx="4.2" ry="6.5" fill="url(#dPet)" transform="rotate(216)"/><ellipse cx="0" cy="-6" rx="4.2" ry="6.5" fill="url(#dPet)" transform="rotate(288)"/><circle r="2.6" fill="url(#dGold)" stroke="#b07800" stroke-width=".4"/></g>
-        <g id="dFlowerW"><ellipse cx="0" cy="-5" rx="3.4" ry="5.4" fill="url(#dPet2)"/><ellipse cx="0" cy="-5" rx="3.4" ry="5.4" fill="url(#dPet2)" transform="rotate(72)"/><ellipse cx="0" cy="-5" rx="3.4" ry="5.4" fill="url(#dPet2)" transform="rotate(144)"/><ellipse cx="0" cy="-5" rx="3.4" ry="5.4" fill="url(#dPet2)" transform="rotate(216)"/><ellipse cx="0" cy="-5" rx="3.4" ry="5.4" fill="url(#dPet2)" transform="rotate(288)"/><circle r="2" fill="url(#dGold)"/></g>
+    <div id="imgw"><div id="halo"></div><svg width="0" height="0" style="position:absolute"><defs>
+        <linearGradient id="dGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".4" stop-color="#ffcc33"/><stop offset="1" stop-color="#c98a00"/></linearGradient>
+        <radialGradient id="dPet" cx="50%" cy="80%" r="80%"><stop offset="0" stop-color="#fff"/><stop offset=".55" style="stop-color:var(--a)" stop-opacity=".5"/><stop offset="1" style="stop-color:var(--b)" stop-opacity=".9"/></radialGradient>
+        <radialGradient id="dPet2" cx="50%" cy="80%" r="80%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ffeef4"/></radialGradient>
+        <g id="dFlower"><ellipse cx="0" cy="-6" rx="4.2" ry="6.5" fill="url(#dPet)"/><ellipse cx="0" cy="-6" rx="4.2" ry="6.5" fill="url(#dPet)" transform="rotate(72)"/><ellipse cx="0" cy="-6" rx="4.2" ry="6.5" fill="url(#dPet)" transform="rotate(144)"/><ellipse cx="0" cy="-6" rx="4.2" ry="6.5" fill="url(#dPet)" transform="rotate(216)"/><ellipse cx="0" cy="-6" rx="4.2" ry="6.5" fill="url(#dPet)" transform="rotate(288)"/><circle r="2.4" fill="url(#dGold)"/></g>
+        <g id="dFlowerW"><ellipse cx="0" cy="-5" rx="3.4" ry="5.4" fill="url(#dPet2)"/><ellipse cx="0" cy="-5" rx="3.4" ry="5.4" fill="url(#dPet2)" transform="rotate(72)"/><ellipse cx="0" cy="-5" rx="3.4" ry="5.4" fill="url(#dPet2)" transform="rotate(144)"/><ellipse cx="0" cy="-5" rx="3.4" ry="5.4" fill="url(#dPet2)" transform="rotate(216)"/><ellipse cx="0" cy="-5" rx="3.4" ry="5.4" fill="url(#dPet2)" transform="rotate(288)"/><circle r="1.8" fill="url(#dGold)"/></g>
         <path id="dLeaf" d="M0 0 C4 -3 9 -3 13 0 C9 3 4 3 0 0 Z"/>
-      </defs>
-      <circle r="47" fill="url(#dDisc)"/>
-      <circle r="47" fill="none" stroke="url(#dGold)" stroke-width="2.4"/>
-      <circle r="51" fill="none" stroke="url(#dGold)" stroke-width=".7" stroke-dasharray="1.2 2.2" opacity=".9"/>
-      <path d="M -50 18 A 54 54 0 0 1 -20 -50" fill="none" stroke="url(#dGold)" stroke-width="1.6" stroke-linecap="round"/>
-      <path d="M 52 -14 A 55 55 0 0 1 24 49" fill="none" stroke="url(#dGold)" stroke-width="1.6" stroke-linecap="round"/>
-      <g class="fl" style="animation-delay:-1s"><use href="#dLeaf" transform="translate(-50 36) rotate(-30) scale(1.1)" style="fill:var(--b)" opacity=".75"/><use href="#dLeaf" transform="translate(-44 46) rotate(20)" style="fill:var(--deep)" opacity=".6"/>
-        <use href="#dFlower" transform="translate(-44 38) scale(1.25)"/><use href="#dFlowerW" transform="translate(-33 48) scale(.95)"/><use href="#dFlower" transform="translate(-54 26) scale(.75)"/></g>
-      <g class="fl" style="animation-delay:-2.5s"><use href="#dLeaf" transform="translate(44 -40) rotate(150) scale(1.1)" style="fill:var(--b)" opacity=".75"/>
-        <use href="#dFlower" transform="translate(44 -38) scale(1.1)"/><use href="#dFlowerW" transform="translate(52 -26) scale(.8)"/></g>
-    </svg><img id="img" alt=""></div>
+      </defs></svg>
+      <svg class="deco fc-bl" viewBox="-30 -24 44 40"><g class="fl"><use href="#dLeaf" transform="translate(-8 4) rotate(-150) scale(1.1)" style="fill:var(--b)" opacity=".55"/><use href="#dLeaf" transform="translate(-2 6) rotate(10)" style="fill:var(--deep)" opacity=".45"/>
+        <use href="#dFlower" transform="translate(-6 0) scale(1.05)"/><use href="#dFlowerW" transform="translate(5 7) scale(.7)"/><use href="#dFlowerW" transform="translate(-19 -8) scale(.45)"/></g></svg>
+      <svg class="deco fc-tr" viewBox="-14 -16 30 30"><g class="fl" style="animation-delay:-2s"><use href="#dLeaf" transform="translate(2 2) rotate(30) scale(.9)" style="fill:var(--b)" opacity=".5"/><use href="#dFlowerW" transform="translate(0 0) scale(.75)"/><use href="#dFlower" transform="translate(9 -8) scale(.45)"/></g></svg><img id="img" alt=""></div>
     <div id="side">
     <div class="tg" id="tg-code">
       <svg class="crown" viewBox="0 0 100 70"><path d="M8 60 L4 18 L28 38 L50 6 L72 38 L96 18 L92 60 Z" fill="url(#gGold)" stroke="#8a5200" stroke-width="3" stroke-linejoin="round"/><rect x="8" y="56" width="84" height="11" rx="4" fill="url(#gGold)" stroke="#8a5200" stroke-width="3"/><circle cx="50" cy="8" r="6" fill="#ff3d8b" stroke="#8a5200" stroke-width="2"/><circle cx="4" cy="18" r="5" fill="#ffd75e" stroke="#8a5200" stroke-width="2"/><circle cx="96" cy="18" r="5" fill="#ffd75e" stroke="#8a5200" stroke-width="2"/><circle cx="50" cy="44" r="5" fill="#5fd3ff" stroke="#8a5200" stroke-width="2"/></svg>
@@ -195,7 +187,7 @@
   var curTheme = "pink";
   function applyTheme(){ pic.className = "th-" + curTheme + (curPromo ? " promo" : "") + (curTag ? " dec" : "") + (frameOn ? " fr" : ""); sizeDeco(); }
   // the frame is a circle around the picture: as big as the picture's longer side (+10%)
-  function sizeDeco(){ var d = document.getElementById("deco"); if(!d) return; var w = img.clientWidth, h = img.clientHeight; if(!w || !h) return; var s = Math.max(w, h) * 1.1; d.style.width = s + "px"; d.style.height = s + "px"; }
+  function sizeDeco(){}
   window.addEventListener("resize", sizeDeco);
 
   function show(d){
