@@ -399,6 +399,16 @@
   /* v9.52: same live-selling decoration as overlay/index.html v3, scaled to the card */
   .ovl-thumb{--a:#ff3d8b; --b:#c2187a; --deep:#6e0a45; container-type:inline-size;}
   .ovl-thumb.ovl-promo{--a:#ff4b2b; --b:#d0102a; --deep:#5c0010;}
+  .ovl-tabs{display:flex; gap:6px; flex-wrap:wrap; margin:0 0 12px;} .ovl-tabs button{flex:1; min-width:110px; padding:10px 8px; border-radius:10px; border:2px solid #c9cdf0; background:#fff; font-weight:800; cursor:pointer;} .ovl-tabs button.on{background:#3a4bc7; border-color:#3a4bc7; color:#fff;}
+  #ovl-grid.ovl-table{display:flex; flex-direction:column; gap:6px;}
+  .ovl-card.ovl-row{flex-direction:row; align-items:center; gap:10px; padding:6px 8px; border-width:2px; border-radius:10px;}
+  .ovl-row .ovl-rthumb{flex:0 0 56px; width:56px; height:56px; border-radius:8px; overflow:hidden; display:flex; align-items:center; justify-content:center; background:repeating-conic-gradient(#e7e9f3 0% 25%, #f6f7fb 0% 50%) 50% / 12px 12px; cursor:pointer;}
+  .ovl-row .ovl-rthumb img{max-width:100%; max-height:100%; object-fit:contain;}
+  .ovl-row .ovl-rthumb .nc{font-weight:800; font-size:15px; color:#fff; background:#7d8591; width:100%; height:100%; display:flex; align-items:center; justify-content:center;}
+  .ovl-row .ovl-rmeta{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; font-size:13px;} .ovl-row .ovl-rmeta .nm{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .ovl-row .ovl-rmeta .chips{display:flex; gap:4px; flex-wrap:wrap;} .ovl-row .ovl-rmeta .chips span{font-size:11px; font-weight:800; padding:1px 7px; border-radius:999px; background:#eef0ff; color:#3a4bc7;}
+  .ovl-row .ovl-rbtns{display:flex; gap:6px; flex:0 0 auto;} .ovl-row .ovl-rbtns .btn{min-width:42px; padding:8px 10px;}
+  .ovl-row.on{border-color:#d63a45; background:#fff4f4;}
   .ovl-sbs{display:flex; align-items:center; justify-content:center; width:100%; height:100%; padding:0 3%; box-sizing:border-box;}
   .ovl-sbs img{max-height:80% !important; max-width:48% !important; flex:0 0 auto;}
   .ovl-col{position:relative; z-index:2; display:flex; flex-direction:column; align-items:flex-start; gap:3cqw; margin-left:-6cqw; padding-top:4cqw;}
@@ -1086,7 +1096,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.59"; // v9.59 NEW (Tar 2026-12-10, "show a live sample right after I pick the label style or font, and add a font search box"): the 🎨/🔤 pickers now have a live preview (iframe of overlay/?demo=1 with the product on screen or the first product that has a picture; updates as soon as a style or font is picked, before saving is even needed) and a 🔍 font search box that filters the font list as you type (Lao or Latin names).
+const APP_VERSION = "9.60"; // v9.60 CHANGE (Tar 2026-12-10, phone video: the 🎬 page is one long page with full-screen cards, hard to use on a phone): 🎬 ຮູບໃນ Live is split into 3 tabs — 🎬 ຄວບຄຸມ OBS (style, link, now-showing bar, slots, product list), 📷 ອັບໂຫຼດຮູບ (phone-friendly table: one row per code with a small picture, name, price, status and a 📷 button that takes/chooses a photo for that code; multi-upload box; ✨ ChatGPT switch) and ✨ ChatGPT (pack-shot job list). Product lists can be shown as a compact table (default on phones, 📋/🖼️ switch on the control tab). Tab and view are remembered per browser (ms_ovl_tab, ms_ovl_view).
+// (previous text of this slot, kept) const APP_VERSION = "9.59"; // v9.59 NEW (Tar 2026-12-10, "show a live sample right after I pick the label style or font, and add a font search box"): the 🎨/🔤 pickers now have a live preview (iframe of overlay/?demo=1 with the product on screen or the first product that has a picture; updates as soon as a style or font is picked, before saving is even needed) and a 🔍 font search box that filters the font list as you type (Lao or Latin names).
 // (previous text of this slot, kept) const APP_VERSION = "9.58"; // v9.58 NEW (Tar 2026-12-10, "let me pick the label border style and the font per Live, e.g. Noto Sans Lao today and a decorative font from the fonts I imported into the editor next time"): 🎬 ຮູບໃນ Live has two pickers next to the 🏷️ switch: ແບບປ້າຍ (ມົງກຸດ = crown pill + ribbon banner with bow, ໂບແພ = notched ribbon banners, ກອບທອງ = black + double gold frame, ສະຕິກເກີ = white tilted stickers, ນີອອນ = dark glass + neon glow) and ຟອນ (Noto Sans Lao Black default, or any of Sykhai Editor's Lao fonts: public ones load from editor.touktashop.online/fonts, the shop's own fonts from the shop server https://desktop-97p2edq.tail500e89.ts.net/fonts). Saved per Live in live_sessions.overlay_style {preset, font, file, srv}; cf_overlay_get returns it as style; overlay/index.html v7 applies it (&preset= forces a preset). Card thumbnails keep the default look; use 👁️ to see the chosen style.
 // (previous text of this slot, kept) const APP_VERSION = "9.57"; // v9.57 CHANGE (Tar 2026-12-10, screenshot of the 🎬 cards: code + price sit apart from the product): card thumbnails now use the same layout as the OBS overlay: product on the left, code pill and price banner in one column on its right, left-aligned and overlapping the product edge a little (flex .ovl-sbs / .ovl-col instead of absolute right:3%).
 // (previous text of this slot, kept) const APP_VERSION = "9.56"; // v9.56 CHANGE (Tar 2026-12-10, screenshot: uploaded a raw photo with 📤 and it went straight to OBS without ChatGPT): every upload in 🎬 ຮູບໃນ Live (📂 multi-file, 📤 per card, drag onto a card) now goes to ChatGPT first (creates a live_packshot_jobs job) while the new switch "✨ ສົ່ງໃຫ້ ChatGPT ເຮັດແພັກຊັອດກ່ອນ" is ON (default ON, remembered per browser in ms_ovl_gpt). Switch OFF = upload a finished picture as it is (old behaviour). Cards whose picture was uploaded directly get a ✨ button: send that picture to ChatGPT to make the pack shot.
@@ -1805,7 +1816,8 @@ const APP_VERSION = "9.59"; // v9.59 NEW (Tar 2026-12-10, "show a live sample ri
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.58"; // (v9.58 text kept in the history comment lines above)
+const APP_VERSION_PREV = "9.59"; // (v9.59 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.58"; // (v9.58 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.57"; // (v9.57 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.56"; // (v9.56 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.55"; // (v9.55 text kept in the history comment lines above)
@@ -1983,7 +1995,8 @@ const APP_VERSION_PREV = "9.58"; // (v9.58 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.57"; // (v9.57 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.58"; // (v9.58 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.57"; // (v9.57 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.56"; // (v9.56 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.55"; // (v9.55 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.54"; // (v9.54 text kept in the history comment lines above)
@@ -14790,6 +14803,10 @@ function lcfPromoHook(){
     if(ovs && STATE.page==="liveCf"){ lcfOvlShow(ovs.getAttribute("data-ovl-show")); return; }
     const ovd = e.target && e.target.closest ? e.target.closest("[data-ovl-del]") : null;
     if(ovd && STATE.page==="liveCf"){ lcfOvlRemoveImage(ovd.getAttribute("data-ovl-del")); return; }
+    const ovt = e.target && e.target.closest ? e.target.closest("[data-ovl-tab]") : null;
+    if(ovt && STATE.page==="liveCf"){ const L = lcf(); L.ovlTab = ovt.getAttribute("data-ovl-tab"); try{ localStorage.setItem("ms_ovl_tab", L.ovlTab); }catch(err){} if(L.ovlTab==="gpt") lcfPkLoad(true); render(); return; } // v9.60
+    const ovv = e.target && e.target.closest ? e.target.closest("[data-ovl-view]") : null;
+    if(ovv && STATE.page==="liveCf"){ const L = lcf(); L.ovlView = ovv.getAttribute("data-ovl-view"); try{ localStorage.setItem("ms_ovl_view", L.ovlView); }catch(err){} render(); return; }
     const pkr = e.target && e.target.closest ? e.target.closest("[data-pk-redo]") : null;
     if(pkr && STATE.page==="liveCf"){ lcfPkRedo(pkr.getAttribute("data-pk-redo")); return; }
     const pkd = e.target && e.target.closest ? e.target.closest("[data-pk-del]") : null;
@@ -15057,8 +15074,11 @@ function lcfOvlCardOk(el, q, noImg){
   if(noImg && el.getAttribute("data-ovl-img")==="1") return false;
   return !q || (el.getAttribute("data-ovl-q")||"").includes(q);
 }
+function lcfOvlTab(){ const L = lcf(); if(!L.ovlTab){ try{ L.ovlTab = localStorage.getItem("ms_ovl_tab") || (window.innerWidth < 760 ? "up" : "ctrl"); }catch(e){ L.ovlTab = "ctrl"; } } return L.ovlTab; } // v9.60
+function lcfOvlView(){ const L = lcf(); if(!L.ovlView){ try{ L.ovlView = localStorage.getItem("ms_ovl_view") || (window.innerWidth < 760 ? "list" : "grid"); }catch(e){ L.ovlView = "grid"; } } return L.ovlView; }
 function renderLcfOverlay(s){
   const L = lcf(); const rows = L.lsp||[]; const ended = s.status==="ended";
+  const tab = lcfOvlTab(), view = tab==="up" ? "list" : lcfOvlView();
   const curId = s.overlay_visible ? s.overlay_lsp_id : null;
   const cur = curId ? rows.find(r=>r.id===curId) : null;
   const imgOf = r=>r.image_path || r.shared_image_path || null; // v9.51: own picture, or the product's picture from an earlier Live
@@ -15086,9 +15106,32 @@ function renderLcfOverlay(s){
       </div>`}
     </div>`;
   }).join("");
+  const tableRows = rows.map(r=>{ // v9.60: compact one-line rows (phone friendly)
+    const on = curId===r.id, promo = lcfIsPromo(r), closed = r.is_open===false;
+    const img = imgOf(r), shared = !r.image_path && !!img, pk = lcfPkOpenFor(r.id), sl = slotOf(r.id);
+    const hidden = !lcfOvlCardOk({getAttribute:k=>({"data-ovl-img":img?"1":"0","data-ovl-q":(String(r.code||"")+" "+String(r.name||"")).toLowerCase()})[k]}, q, noImg);
+    return `<div class="ovl-card ovl-row${on?" on":""}" data-ovl-card="${esc(r.id)}" data-ovl-img="${img?1:0}" data-ovl-q="${esc((String(r.code||"")+" "+String(r.name||"")).toLowerCase())}" ${hidden?'style="display:none;"':""}>
+      <div class="ovl-rthumb" ${ended||tab==="up"?"":`data-ovl-show="${esc(r.id)}"`}>${img?`<img loading="lazy" alt="" src="${esc(lcfOvlPublicUrl(img))}">`:`<span class="nc">${esc(r.code)}</span>`}</div>
+      <div class="ovl-rmeta"><div><b>${esc(r.code)}</b>${promo?" 🔥":""}${closed?" 🔒":""} · 💰 ${fmt(r.price)} ກີບ</div><div class="nm">${esc(r.name||"")}</div>
+        <div class="chips">${on?`<span style="background:#ffe3e6;color:#d63a45;">🔴 ກຳລັງສະແດງ</span>`:""}${sl?`<span>📌 ຊ່ອງ ${sl}</span>`:""}${pk?`<span style="background:#fff4cc;color:#8a6d00;">⏳ ChatGPT</span>`:""}${!img?`<span style="background:#eee;color:#666;">ບໍ່ມີຮູບ</span>`:""}${shared?`<span style="background:#eee;color:#555;">♻️ Live ກ່ອນ</span>`:""}</div></div>
+      ${ended?"":`<div class="ovl-rbtns">${tab==="up" ? `
+        <label class="btn btn-sm" title="ຖ່າຍ / ເລືອກຮູບຂອງລະຫັດນີ້" style="cursor:pointer;">📷<input type="file" accept="image/*" data-ovl-file="${esc(r.id)}" hidden></label>
+        ${r.image_path && !/-pk-/.test(r.image_path) && !pk ? `<button type="button" class="btn btn-sm btn-outline" data-pk-from="${esc(r.id)}" title="ສົ່ງຮູບນີ້ໃຫ້ ChatGPT" style="color:#10a37f; border-color:#10a37f;">✨</button>` : ""}
+        ${r.image_path?`<button type="button" class="btn btn-sm btn-outline" data-ovl-del="${esc(r.id)}" title="ລຶບຮູບ" style="color:#d63a45; border-color:#d63a45;">🗑</button>`:""}` : `
+        <button type="button" class="btn btn-sm" data-ovl-show="${esc(r.id)}" title="ສະແດງໃນ OBS">🎬</button>
+        <button type="button" class="btn btn-sm btn-outline" ${sl?`data-ovl-unpin="${esc(sl)}" style="background:#3a4bc7; color:#fff; border-color:#3a4bc7;"`:`data-ovl-pin="${esc(r.id)}"`} title="ຊ່ອງ OBS">📌</button>`}</div>`}
+    </div>`;
+  }).join("");
+  const tabsBar = `<div class="ovl-tabs">
+      <button type="button" data-ovl-tab="ctrl" class="${tab==="ctrl"?"on":""}">🎬 ຄວບຄຸມ OBS</button>
+      <button type="button" data-ovl-tab="up" class="${tab==="up"?"on":""}">📷 ອັບໂຫຼດຮູບ</button>
+      <button type="button" data-ovl-tab="gpt" class="${tab==="gpt"?"on":""}">✨ ChatGPT</button>
+    </div>`;
   return `
     <div class="cfp-head"><b>🎬 ຮູບສິນຄ້າຂຶ້ນ OBS</b><span style="font-weight:700;">ມີຮູບແລ້ວ ${fmt(withImg)} / ${fmt(rows.length)} ລະຫັດ</span></div>
     <div class="small-muted" style="margin-bottom:10px;">ກົດຮູບຂອງສິນຄ້າທີ່ກຳລັງເວົ້າເຖິງ → ຮູບຈະຂຶ້ນເທິງໜ້າ Live ໃນ OBS ທັນທີ. ລະຫັດທີ່ບໍ່ມີຮູບ ຈະສະແດງເປັນບັດຂໍ້ຄວາມ (ລະຫັດ + ຊື່ + ລາຄາ).</div>
+    ${tabsBar}
+    ${tab!=="ctrl" ? "" : `
     <div class="ovl-link" style="background:#fff6e5;">
       <label style="display:flex; gap:8px; align-items:center; font-weight:700; cursor:pointer;"><input type="checkbox" id="ovl-tag" ${tagOn?"checked":""} ${ended?"disabled":""}> 🏷️ ໃສ່ລະຫັດ + ລາຄາເທິງຮູບໃຫ້ອັດຕະໂນມັດ</label>
       <div class="small-muted" style="flex-basis:100%;">ລະບົບດຶງລະຫັດ ແລະ ລາຄາຈາກລາຍການ Live ເອງ → ຮູບຈາກ ChatGPT <b>ບໍ່ຕ້ອງໃສ່ລາຄາ ແລະ ລະຫັດ</b>. ປ່ຽນລາຄາ ຫຼື ປ່ຽນລະຫັດກໍບໍ່ຕ້ອງເຮັດຮູບໃໝ່. ລະຫັດໂປຣ 🔥 ສະແດງລາຄາປົກກະຕິຂີດຂ້າ ແລະ ລາຄາໂປຣ. ຮູບອັບໂຫຼດຄັ້ງດຽວ ໃຊ້ໄດ້ທຸກ Live ຂອງສິນຄ້ານັ້ນ (♻️). ປິດອັນນີ້ຖ້າຮູບມີລາຄາຢູ່ໃນຮູບແລ້ວ.</div>
@@ -15132,17 +15175,20 @@ function renderLcfOverlay(s){
       <button type="button" class="btn btn-sm btn-outline" data-ovl-act="clearslots" style="color:#d63a45; border-color:#d63a45;">🧹 ລ້າງທຸກຊ່ອງ</button>
       <div class="small-muted" style="flex-basis:100%;">ໃນ OBS: ເພີ່ມ Browser ໃໝ່ 1 ອັນຕໍ່ 1 ຊ່ອງ, ໃຊ້ລິ້ງດຽວກັນ ແຕ່ຕື່ມທ້າຍລິ້ງ <b>&amp;slot=1</b>, <b>&amp;slot=2</b> ... ຕັ້ງ Width 900 Height 600. ແລ້ວລາກ ຍໍ້/ຂະຫຍາຍ ວາງຊ້ອນກັນໄດ້ຕາມໃຈໃນ OBS. ອັນໃດຢູ່ເທິງໃນລາຍການ Sources ຈະຢູ່ໜ້າ.</div>
     </div>`}
-    ${ended ? `<div class="small-muted">Live ນີ້ຈົບແລ້ວ — ສະແດງ ແລະອັບໂຫຼດຮູບບໍ່ໄດ້.</div>` : `<div class="ovl-drop" id="ovl-drop">
+    `}
+    ${ended ? `<div class="small-muted">Live ນີ້ຈົບແລ້ວ — ສະແດງ ແລະອັບໂຫຼດຮູບບໍ່ໄດ້.</div>` : tab!=="up" ? "" : `<div class="ovl-drop" id="ovl-drop">
       <div style="flex:1; min-width:240px;"><b>📤 ລາກຮູບມາວາງບ່ອນນີ້</b> ຫຼືກົດເລືອກໄຟລ໌ (ເລືອກໄດ້ຫຼາຍໄຟລ໌ພ້ອມກັນ)<div class="small-muted">ຕັ້ງຊື່ໄຟລ໌ເປັນລະຫັດ ເຊັ່ນ <b>A100.png</b> ລະບົບຈະໃສ່ຮູບໃຫ້ຖືກລະຫັດເອງ. ຮອງຮັບ PNG / JPG / WEBP.</div></div>
       <label style="flex-basis:100%; display:flex; gap:8px; align-items:center; font-weight:700; cursor:pointer;"><input type="checkbox" id="ovl-gpt" ${lcfOvlViaGpt()?"checked":""}> ✨ ສົ່ງໃຫ້ ChatGPT ເຮັດແພັກຊັອດກ່ອນ <span class="small-muted" style="font-weight:400;">(ປິດ = ໃຊ້ຮູບຕາມທີ່ອັບໂຫຼດເລີຍ, ສຳລັບຮູບທີ່ແຕ່ງແລ້ວ)</span></label>
       <label class="btn btn-sm" style="cursor:pointer;">📂 ເລືອກໄຟລ໌ຮູບ<input type="file" id="ovl-multi" accept="image/png,image/jpeg,image/webp" multiple hidden></label>
     </div>`}
-    ${ended ? "" : lcfPkPanelHtml()}
+    ${ended || tab!=="gpt" ? "" : lcfPkPanelHtml()}
+    ${tab==="gpt" ? "" : `
     <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:10px;">
       <input type="text" id="ovl-q" value="${esc(L.ovlQ||"")}" placeholder="🔍 ຄົ້ນຫາ ລະຫັດ ຫຼື ຊື່ສິນຄ້າ" style="flex:1; min-width:220px;">
       <label style="display:flex; gap:6px; align-items:center;"><input type="checkbox" id="ovl-noimg" ${noImg?"checked":""}> ສະແດງສະເພາະລະຫັດທີ່ຍັງບໍ່ມີຮູບ</label>
+      ${tab==="ctrl" ? `<button type="button" class="btn btn-sm btn-outline" data-ovl-view="${view==="list"?"grid":"list"}">${view==="list"?"🖼️ ແບບການ໌ດ":"📋 ແບບຕາຕະລາງ"}</button>` : ""}
     </div>
-    ${rows.length ? `<div class="ovl-grid" id="ovl-grid">${cards}</div>` : `<div class="small-muted">ຍັງບໍ່ມີສິນຄ້າໃນ Live ນີ້ — ໄປທີ່ ⚙️ ຕັ້ງຄ່າ Live ເພື່ອເພີ່ມສິນຄ້າ ແລະລະຫັດກ່ອນ.</div>`}`;
+    ${rows.length ? (view==="list" ? `<div class="ovl-table" id="ovl-grid">${tableRows}</div>` : `<div class="ovl-grid" id="ovl-grid">${cards}</div>`) : `<div class="small-muted">ຍັງບໍ່ມີສິນຄ້າໃນ Live ນີ້ — ໄປທີ່ ⚙️ ຕັ້ງຄ່າ Live ເພື່ອເພີ່ມສິນຄ້າ ແລະລະຫັດກ່ອນ.</div>`}`}`;
 }
 function lcfOvlApply(){
   const L = lcf(); const q = String(L.ovlQ||"").trim().toLowerCase(), noImg = !!L.ovlNo;
