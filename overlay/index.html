@@ -142,7 +142,7 @@
   if(slot) document.getElementById("stage").style.padding = "1vh 1vw";
   var themeParam = (q.get("theme") || "auto").toLowerCase();
   var tagParam = q.get("tag");
-  var frameOn = q.get("frame") !== "0";
+  var frameOn = q.get("frame") === "1"; // v5.2: off by default (ChatGPT now paints the decoration around the product); &frame=1 turns the small flowers on
   if(q.get("test")==="1") document.body.classList.add("test");
   var stage = document.getElementById("stage"), box = document.getElementById("box"), img = document.getElementById("img"), card = document.getElementById("card"), pic = document.getElementById("pic");
   stage.className = "pos-" + (["center","left","right","bottom-left","bottom-right"].indexOf(pos)>=0 ? pos : "center");
