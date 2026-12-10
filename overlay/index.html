@@ -19,6 +19,8 @@
      v3 (2026-12-10): "live-selling" style decoration (crown + glossy code pill, ribbon price banner with bow, gold outlined
      numbers, sparkles), colour theme picked from the product picture, pop-in animation.
      v4 (2026-12-10): code + price sit on the RIGHT of the product (like Papon's live), bigger text; slot mode.
+     v7 (2026-12-10): label style presets (crown, ribbon, goldframe, sticker, neon) and any Lao font from Sykhai Editor,
+     chosen per Live in the app (live_sessions.overlay_style {preset, font, file, srv}); &preset= forces a preset.
      v6 (2026-12-10): label size follows the product's shown size (between 55% and 100% of the &size base).
      v5 (2026-12-10): small flower clusters on the product's corners (bottom-left big, top-right small; colours follow the
      product theme) so flat pack shots stand out; v5.1 removed the circle/gold ring on Tar's request. &frame=0 turns them off. */
@@ -55,7 +57,7 @@
   #img{position:relative; display:block; max-width:58vw; object-fit:contain; filter:drop-shadow(0 calc(var(--u)*.8) calc(var(--u)*2.2) rgba(0,0,0,.45));}
   #side{position:relative; z-index:2; display:none; flex-direction:column; align-items:flex-start; gap:calc(var(--u)*4); margin-left:calc(var(--u)*-20); padding-top:calc(var(--u)*4);}
   #pic.dec #side{display:flex;}
-  .tg{position:relative; display:none; font-family:"OvL","Noto Sans Lao","Phetsarath OT",system-ui,sans-serif; font-weight:900; line-height:1; white-space:nowrap;}
+  .tg{position:relative; display:none; font-family:var(--lf,"OvL"),"OvL","Noto Sans Lao","Phetsarath OT",system-ui,sans-serif; font-weight:var(--lfw,900); line-height:1; white-space:nowrap;}
   /* code pill with crown */
   #tg-code{font-size:calc(var(--u)*9.6); margin-left:calc(var(--u)*1);}
   #tg-code .crown{position:absolute; left:50%; top:0; width:2.6em; transform:translate(-50%,-66%) rotate(-4deg); filter:drop-shadow(0 .06em .08em rgba(0,0,0,.4));}
@@ -85,6 +87,31 @@
   .sp path{fill:#fff6c2;}
   @keyframes tw{0%,100%{transform:scale(.35) rotate(0); opacity:.2;} 50%{transform:scale(1) rotate(25deg); opacity:1;}}
   #pic.dec .sp{display:block;}
+
+  /* ===== v7 label presets (default = crown) ===== */
+  #pic.ps-ribbon .crown, #pic.ps-ribbon .bow, #pic.ps-goldframe .crown, #pic.ps-goldframe .bow, #pic.ps-sticker .crown, #pic.ps-sticker .bow, #pic.ps-neon .crown, #pic.ps-neon .bow{display:none;}
+  #pic.ps-ribbon #tg-price{padding-bottom:0;}
+  #pic.ps-ribbon .pill, #pic.ps-ribbon .rib{border:0; border-radius:0; box-shadow:none; padding-left:1.1em; padding-right:1.1em; clip-path:polygon(0 0,100% 0,94% 50%,100% 100%,0 100%,6% 50%);}
+  #pic.ps-ribbon .tg{filter:drop-shadow(0 .1em .12em rgba(0,0,0,.45));}
+  #pic.ps-ribbon .pill{background:linear-gradient(180deg,#fff4c2,#ffcc33 45%,#c98a00);}
+  #pic.ps-ribbon .pill .ot .bk{-webkit-text-stroke-color:#6b3d00; color:#6b3d00;}
+  #pic.ps-goldframe #tg-price{padding-bottom:0;}
+  #pic.ps-goldframe .pill, #pic.ps-goldframe .rib{background:linear-gradient(180deg,#3a2408,#0d0703); border:.09em solid #e0b43c; border-radius:.18em; box-shadow:0 0 0 .05em #000, 0 0 0 .11em #ffd75e, 0 .14em .35em rgba(0,0,0,.5);}
+  #pic.ps-goldframe .pill:before, #pic.ps-goldframe .rib:before{opacity:.25;}
+  #pic.ps-goldframe .ot .bk{-webkit-text-stroke-color:#000; color:#000;}
+  #pic.ps-goldframe .ot .fr{background:linear-gradient(180deg,#fffbe0 0%,#ffe066 38%,#ffb300 62%,#fff1a6 100%); -webkit-background-clip:text; background-clip:text; color:transparent;}
+  #pic.ps-sticker #tg-price{padding-bottom:0;}
+  #pic.ps-sticker .pill, #pic.ps-sticker .rib{background:#fff; border:.13em solid var(--b); border-radius:.55em; box-shadow:0 .15em .3em rgba(0,0,0,.35);}
+  #pic.ps-sticker .pill:before, #pic.ps-sticker .rib:before{display:none;}
+  #pic.ps-sticker #tg-code{transform:rotate(-4deg);}
+  #pic.ps-sticker #tg-price{transform:rotate(2deg);}
+  #pic.ps-sticker .ot .bk{-webkit-text-stroke-color:#fff; color:#fff; text-shadow:none;}
+  #pic.ps-sticker .ot .fr, #pic.ps-sticker .ot.gold .fr{background:none; -webkit-background-clip:border-box; background-clip:border-box; color:var(--b);}
+  #pic.ps-neon #tg-price{padding-bottom:0;}
+  #pic.ps-neon .pill, #pic.ps-neon .rib{background:rgba(12,10,24,.78); border:.08em solid var(--a); border-radius:.4em; box-shadow:0 0 .35em var(--a), inset 0 0 .3em var(--a);}
+  #pic.ps-neon .pill:before, #pic.ps-neon .rib:before{display:none;}
+  #pic.ps-neon .ot .bk{display:none;}
+  #pic.ps-neon .ot .fr, #pic.ps-neon .ot.gold .fr{background:none; -webkit-background-clip:border-box; background-clip:border-box; color:#fff; text-shadow:0 0 .12em var(--a), 0 0 .3em var(--a);}
 
   /* fallback card when a code has no picture yet */
   #card{display:none; min-width:30vw; max-width:60vw; padding:2.4vh 2.2vw; border-radius:22px; color:#fff; font-family:"OvL","Noto Sans Lao","Phetsarath OT",system-ui,sans-serif; font-weight:900; background:linear-gradient(135deg,#ff3d8b,#8e2bd1); border:.5vh solid #ffd75e; box-shadow:0 8px 30px rgba(0,0,0,.4); text-align:center;}
@@ -162,6 +189,26 @@
   img.style.maxHeight = (size*0.96).toFixed(2) + "vh";
   if(slot) img.style.maxWidth = "46vw"; // leave room for the code + price on the right inside the slot box
   var THEMES = ["pink","gold","blue","green","purple","red"];
+  var presetParam = q.get("preset");
+  var PRESETS = ["crown","ribbon","goldframe","sticker","neon"];
+  var curPreset = "crown", fontKey = "", fontP = {};
+  var FONT_BASES = {web: "https://editor.touktashop.online/fonts/", srv: "https://desktop-97p2edq.tail500e89.ts.net/fonts/"};
+  // load a Lao font from Sykhai Editor's library (public site, or the shop server for the shop's own fonts)
+  function loadFont(st){
+    var id = st && st.font, file = st && st.file;
+    if(!id || !file || !/^[A-Za-z0-9_-]+(\.woff2)$/.test(file)) { pic.style.removeProperty("--lf"); pic.style.removeProperty("--lfw"); fontKey = ""; return Promise.resolve(); }
+    var k = id + "|" + file; if(k === fontKey) return Promise.resolve(); fontKey = k;
+    if(!fontP[k]){
+      var bases = st.srv ? [FONT_BASES.srv, FONT_BASES.web] : [FONT_BASES.web, FONT_BASES.srv];
+      fontP[k] = (async function(){ for(var i=0;i<bases.length;i++){ try{ var ff = new FontFace("LV-" + id, "url(" + bases[i] + file + ")"); await ff.load(); document.fonts.add(ff); return true; }catch(e){} } return false; })();
+    }
+    return fontP[k].then(function(ok){ if(ok && fontKey === k){ pic.style.setProperty("--lf", '"LV-' + id + '"'); pic.style.setProperty("--lfw", "400"); } });
+  }
+  function applyStyle(st){
+    st = st || {};
+    curPreset = PRESETS.indexOf(presetParam) >= 0 ? presetParam : (PRESETS.indexOf(st.preset) >= 0 ? st.preset : "crown");
+    return loadFont(st);
+  }
   var lastKey = null, busy = false, fails = 0, curTag = false, curPromo = false;
 
   function fmt(n){ try{ return Math.round(Number(n)||0).toLocaleString("en-US"); }catch(e){ return String(n); } }
@@ -196,7 +243,7 @@
     }catch(e){ return "pink"; }
   }
   var curTheme = "pink";
-  function applyTheme(){ pic.className = "th-" + curTheme + (curPromo ? " promo" : "") + (curTag ? " dec" : "") + (frameOn ? " fr" : ""); sizeDeco(); }
+  function applyTheme(){ pic.className = "th-" + curTheme + " ps-" + curPreset + (curPromo ? " promo" : "") + (curTag ? " dec" : "") + (frameOn ? " fr" : ""); sizeDeco(); }
   // the frame is a circle around the picture: as big as the picture's longer side (+10%)
   function sizeDeco(){}
   window.addEventListener("resize", sizeDeco);
@@ -247,8 +294,8 @@
       var r = await fetch(SUPABASE_URL + "/rest/v1/rpc/cf_overlay_get", {method:"POST", headers:{"apikey":KEY, "Authorization":"Bearer "+KEY, "Content-Type":"application/json"}, body: JSON.stringify(slot ? {p_token: token, p_slot: slot} : {p_token: token})});
       if(!r.ok) throw new Error("http "+r.status);
       var d = await r.json(); fails = 0;
-      var k = d.visible ? (d.code+"|"+d.image_path+"|"+d.v+"|"+d.price+"|"+d.name+"|"+d.tag+"|"+d.base_price) : "hidden";
-      if(k !== lastKey){ lastKey = k; if(d.visible) show(d); else hide(); }
+      var k = d.visible ? (d.code+"|"+d.image_path+"|"+d.v+"|"+d.price+"|"+d.name+"|"+d.tag+"|"+d.base_price+"|"+JSON.stringify(d.style||{})) : "hidden";
+      if(k !== lastKey){ lastKey = k; if(d.visible){ await applyStyle(d.style); show(d); } else hide(); }
     }catch(e){ fails++; /* keep the current picture on a short network error; hide after ~30 s of failures */ if(fails>30){ hide(); lastKey = null; } }
     busy = false;
   }
