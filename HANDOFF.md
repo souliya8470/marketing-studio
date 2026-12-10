@@ -974,3 +974,8 @@ Tar: some customers cannot pay by transfer first; staff need a clear note so nob
 - Tables `editor_access`, `editor_config` (RLS on, no policies, anon/authenticated revoked): hold who may use the editor + shop-server URL/password + AI keys. Only the edge function reads them.
 - Editor repo `souliya8470/sykhai-editor` v2.07 (`src/js/75-login.js`) calls it. Real login not tested by Claude (no forged sessions allowed).
 
+
+### 2026-12-10 — arrival tag swap (edge functions only, index.html NOT touched, no version bump)
+- Tar: when the parcel has arrived (all channels: hand-made WhatsApp / Facebook Touk Shop, Pancake orders), the chat tag must change from "ສົ່ງບິນແລ້ວ" to "ຍັງບໍ່ໄປເອົາ" (existing tag on both pages; checked with `{list_tags:true}`).
+- `wa-arrival-sender` v5 (cron 42, live): after a successful arrival message, remove "ສົ່ງບິນແລ້ວ" + add "ຍັງບໍ່ໄປເອົາ"; also when the Facebook chat is older than 7 days (tags have no window). `pancake-send-arrival` v8: same swap, still NO cron. Other tags are never touched.
+- Not yet seen with a real arrival (no hand-made bill sent by the system has arrived yet). Pancake-order arrival cron is still off, waiting for Tar.
