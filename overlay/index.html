@@ -56,7 +56,7 @@
   #pic.dec #side{display:flex;}
   .tg{position:relative; display:none; font-family:"OvL","Noto Sans Lao","Phetsarath OT",system-ui,sans-serif; font-weight:900; line-height:1; white-space:nowrap;}
   /* code pill with crown */
-  #tg-code{font-size:calc(var(--u)*7.4); margin-left:calc(var(--u)*1);}
+  #tg-code{font-size:calc(var(--u)*9.6); margin-left:calc(var(--u)*1);}
   #tg-code .crown{position:absolute; left:50%; top:0; width:2.6em; transform:translate(-50%,-66%) rotate(-4deg); filter:drop-shadow(0 .06em .08em rgba(0,0,0,.4));}
   #tg-code .pill{position:relative; padding:.28em .9em .34em; border-radius:999px; background:linear-gradient(180deg, var(--a) 0%, var(--b) 100%); border:.11em solid #ffd75e; box-shadow:0 0 0 .05em var(--deep), 0 .14em .35em rgba(0,0,0,.45), inset 0 .1em 0 rgba(255,255,255,.45);}
   #tg-code .pill:before{content:""; position:absolute; left:8%; right:8%; top:.08em; height:42%; border-radius:999px; background:linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0));}
@@ -69,7 +69,7 @@
   .ot.gold .fr{background:linear-gradient(180deg,#fffbe0 0%,#ffe066 38%,#ffb300 62%,#fff1a6 100%); -webkit-background-clip:text; background-clip:text; color:transparent;}
 
   /* price ribbon with bow */
-  #tg-price{font-size:calc(var(--u)*10.5); padding-bottom:.55em;}
+  #tg-price{font-size:calc(var(--u)*13.5); padding-bottom:.55em;}
   #tg-price .rib{position:relative; padding:.22em .8em .3em; border-radius:.5em; background:linear-gradient(180deg, var(--a), var(--b)); border:.07em solid #ffd75e; box-shadow:0 0 0 .035em var(--deep), 0 .12em .3em rgba(0,0,0,.5), inset 0 .07em 0 rgba(255,255,255,.45);}
   #tg-price .rib:before{content:""; position:absolute; left:4%; right:4%; top:.05em; height:40%; border-radius:.45em; background:linear-gradient(180deg, rgba(255,255,255,.45), rgba(255,255,255,0));}
   #tg-price .rib .lbl{font-size:.5em;}
@@ -149,7 +149,7 @@
   // --u = 1 % of the picture height, so the decoration scales with &size
   pic.style.setProperty("--u", (size/100).toFixed(4) + "vh");
   img.style.maxHeight = (size*0.96).toFixed(2) + "vh";
-  if(slot) img.style.maxWidth = "60vw";
+  if(slot) img.style.maxWidth = "46vw"; // leave room for the code + price on the right inside the slot box
   var THEMES = ["pink","gold","blue","green","purple","red"];
   var lastKey = null, busy = false, fails = 0, curTag = false, curPromo = false;
 
