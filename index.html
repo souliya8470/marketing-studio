@@ -1085,7 +1085,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.53"; // v9.53 NEW (Tar 2026-12-10, "show several codes at once on the live, old ones next to the new one, they may overlap a little, fine-tune positions in OBS" + "put the price on the RIGHT of the product like Papon, bigger text"): 🎬 ຮູບໃນ Live: (1) 📌 ຊ່ອງ (slots 1-8): each card has a 📌 button that puts the product into the first empty slot (all full -> replaces the oldest); a slot bar shows what is in each slot with ✖ per slot and "ລ້າງທຸກຊ່ອງ". Each slot is its own OBS Browser Source (same link + &slot=N, e.g. 900x600), so staff drag/resize/overlap them freely in OBS and the layer order is the OBS Sources order. DB: live_sessions.overlay_slots jsonb {"N":{"lsp":uuid,"at":ms}}, RPC cf_overlay_slot_set(session, slot|null, lsp|null, max), cf_overlay_get(token, slot default null), helper cf_overlay_item. (2) overlay/index.html v4 + card thumbnails: code pill and price banner now sit on the right of the product, text bigger. The single "now talking about" picture (🎬 ສະແດງ, link without &slot) works as before.
+const APP_VERSION = "9.54"; // v9.54 NEW (Tar 2026-12-10, packshot rules: keep the real product photo, never redraw label/logo/text/faces, add nothing, only remove the background, clean edges, adjust light/colour/sharpness, transparent PNG for OBS): 🎬 ຮູບໃນ Live upload now has "✨ ຕັດພື້ນຫຼັງ + ແຕ່ງອັດຕະໂນມັດ" (default ON, remembered per browser): before upload the photo goes through the same in-browser AI background removal as the poster tool (imgly, poster/bgremove.bundle.js, model downloaded once from its CDN), the AI mask (run at 1024 px) is scaled onto the full-resolution photo (max 1600 px), only the main object(s) are kept, cropped with a small margin, then a mild auto-levels (0.5/99.5 percentile), +8% saturation and a light unsharp mask are applied to the product pixels only. Pixels are never generated, so label text, logos and faces stay exactly as photographed. If the AI fails or the cut looks wrong (object <4% or >97% of the picture) the original photo is uploaded and a warning is shown. Works for multi-file upload (file name = code) and the 📤 per card. No ChatGPT, no quota, no server.
+// (previous text of this slot, kept) const APP_VERSION = "9.53"; // v9.53 NEW (Tar 2026-12-10, "show several codes at once on the live, old ones next to the new one, they may overlap a little, fine-tune positions in OBS" + "put the price on the RIGHT of the product like Papon, bigger text"): 🎬 ຮູບໃນ Live: (1) 📌 ຊ່ອງ (slots 1-8): each card has a 📌 button that puts the product into the first empty slot (all full -> replaces the oldest); a slot bar shows what is in each slot with ✖ per slot and "ລ້າງທຸກຊ່ອງ". Each slot is its own OBS Browser Source (same link + &slot=N, e.g. 900x600), so staff drag/resize/overlap them freely in OBS and the layer order is the OBS Sources order. DB: live_sessions.overlay_slots jsonb {"N":{"lsp":uuid,"at":ms}}, RPC cf_overlay_slot_set(session, slot|null, lsp|null, max), cf_overlay_get(token, slot default null), helper cf_overlay_item. (2) overlay/index.html v4 + card thumbnails: code pill and price banner now sit on the right of the product, text bigger. The single "now talking about" picture (🎬 ສະແດງ, link without &slot) works as before.
 // (previous text of this slot, kept) const APP_VERSION = "9.52"; // v9.52 CHANGE (Tar 2026-12-10, screenshot "the picture in the card is still the old style"): 🎬 ຮູບໃນ Live card thumbnails now use the same live-selling decoration as overlay/index.html v3 (crown + glossy "ລະຫັດ:" pill on top, ribbon "ລາຄາ: ... ກີບ" banner with gold outlined numbers below, pink; promo = red with "ໂປຣ ປົກກະຕິ <struck>" chip), font Noto Sans Lao Black from /poster/fonts. The "🔴 ກຳລັງສະແດງ" badge moved to the top-right corner and "♻️ ຮູບຈາກ Live ກ່ອນ" to the bottom-left so they no longer cover the code. (OBS itself also picks the colour from the product; the thumbnails stay pink/red.)
 // (previous text of this slot, kept) const APP_VERSION = "9.51"; // v9.51 NEW (Tar 2026-12-09, "ChatGPT makes only the product picture, the system puts the CF code + price from the Live list on it"): 🎬 ຮູບໃນ Live: (1) overlay/index.html draws a code badge (top-left) and a price pill (bottom) over the picture, promo codes show the normal price struck through; switch "ໃສ່ລະຫັດ + ລາຄາເທິງຮູບ" per Live (live_sessions.overlay_tag, default on; URL &tag=0 forces off). (2) One picture per PRODUCT: a code without its own picture uses the newest picture of the same product from any Live (new SQL cf_product_image; cf_overlay_get / cf_session_products return it as shared_image_path), so pictures are uploaded once and reused on every Live, new codes and promo codes (Z1 uses A1's picture). Cards show "♻️ ຮູບຈາກ Live ກ່ອນ" for such pictures; uploading on the card gives this Live its own picture. Thumbnails preview the code + price tag.
 // (previous text of this slot, kept) const APP_VERSION = "9.50"; // v9.50 CHANGE (Tar 2026-12-09, "on the send-bill page the filter said hand-made 51 and sent 43 but the table showed only 21, hard to check"): the numbers inside the status dropdown and the channel dropdown now follow each other (status counts respect the chosen channel, channel counts respect the chosen status). Example: choose ສ້າງເອງ and the status dropdown shows how many of THOSE are sent / waiting; choose ສົ່ງແລ້ວ and the channel dropdown shows how many sent bills are Pancake / hand-made. Before, each dropdown counted all bills of the day on its own, so sent 43 + hand-made 51 looked like they should show 43 or 51 rows while the table (both filters together) correctly showed 21. A one-line note under the filters now says which filters are active and how many rows match.
@@ -1798,7 +1799,8 @@ const APP_VERSION = "9.53"; // v9.53 NEW (Tar 2026-12-10, "show several codes at
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.52"; // (v9.52 text kept in the history comment lines above)
+const APP_VERSION_PREV = "9.53"; // (v9.53 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.52"; // (v9.52 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.51"; // (v9.51 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.50"; // (v9.50 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.49"; // (v9.49 text kept in the history comment lines above)
@@ -1970,7 +1972,8 @@ const APP_VERSION_PREV = "9.52"; // (v9.52 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.51"; // (v9.51 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.52"; // (v9.52 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.51"; // (v9.51 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.50"; // (v9.50 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.49"; // (v9.49 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.48"; // (v9.48 text kept in the history comment lines above)
@@ -15098,6 +15101,7 @@ function renderLcfOverlay(s){
     </div>`}
     ${ended ? `<div class="small-muted">Live ນີ້ຈົບແລ້ວ — ສະແດງ ແລະອັບໂຫຼດຮູບບໍ່ໄດ້.</div>` : `<div class="ovl-drop" id="ovl-drop">
       <div style="flex:1; min-width:240px;"><b>📤 ລາກຮູບມາວາງບ່ອນນີ້</b> ຫຼືກົດເລືອກໄຟລ໌ (ເລືອກໄດ້ຫຼາຍໄຟລ໌ພ້ອມກັນ)<div class="small-muted">ຕັ້ງຊື່ໄຟລ໌ເປັນລະຫັດ ເຊັ່ນ <b>A100.png</b> ລະບົບຈະໃສ່ຮູບໃຫ້ຖືກລະຫັດເອງ. ຮອງຮັບ PNG / JPG / WEBP.</div></div>
+      <label style="flex-basis:100%; display:flex; gap:8px; align-items:center; font-weight:700; cursor:pointer;"><input type="checkbox" id="ovl-auto" ${lcfOvlAutoOn()?"checked":""}> ✨ ຕັດພື້ນຫຼັງ + ແຕ່ງແສງ ສີ ຄວາມຄົມ ອັດຕະໂນມັດ <span class="small-muted" style="font-weight:400;">(ບໍ່ແຕ້ມ ຫຼື ປ່ຽນໂລໂກ້ ຕົວໜັງສື ໃບໜ້າ — ໃຊ້ຮູບຖ່າຍຈິງ. ຄັ້ງທຳອິດຕ້ອງໂຫຼດ AI ປະມານ 40 MB)</span></label>
       <label class="btn btn-sm" style="cursor:pointer;">📂 ເລືອກໄຟລ໌ຮູບ<input type="file" id="ovl-multi" accept="image/png,image/jpeg,image/webp" multiple hidden></label>
     </div>`}
     <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:10px;">
@@ -15173,9 +15177,91 @@ async function lcfOvlPrepare(file){
   if(!blob || blob.size > LIM) throw new Error("ຮູບໃຫຍ່ເກີນໄປ: "+file.name);
   return {blob, type};
 }
+/* ---------- v9.54: ✨ in-browser packshot (background removal + light touch-up, never generates pixels) ---------- */
+function lcfOvlAutoOn(){ try{ return localStorage.getItem("ms_ovl_auto") !== "0"; }catch(e){ return true; } }
+let lcfOvlAiLoad = null;
+function lcfOvlLoadAi(){
+  if(window.imglyRemoveBackground) return Promise.resolve();
+  if(!lcfOvlAiLoad) lcfOvlAiLoad = new Promise((res,rej)=>{ const sc = document.createElement("script"); sc.src = "poster/bgremove.bundle.js"; sc.onload = res; sc.onerror = ()=>{ lcfOvlAiLoad = null; rej(new Error("ໂຫຼດໂມດູນ AI ຕັດພື້ນຫຼັງບໍ່ໄດ້")); }; document.head.appendChild(sc); });
+  return lcfOvlAiLoad;
+}
+// alpha mask (Uint8 per pixel, w*h) -> keep the biggest blob and blobs > 25% of it; returns bbox or null
+function lcfOvlKeepMain(al, w, h){
+  const lab = new Int32Array(w*h), sizes = [0], st = []; let n = 0;
+  for(let s0=0; s0<w*h; s0++){ if(lab[s0] || al[s0] < 110) continue; n++; let cnt = 0; lab[s0] = n; st.push(s0);
+    while(st.length){ const i = st.pop(); cnt++; const px = i%w, py = (i/w)|0;
+      if(px>0 && !lab[i-1] && al[i-1]>=110){ lab[i-1]=n; st.push(i-1); } if(px<w-1 && !lab[i+1] && al[i+1]>=110){ lab[i+1]=n; st.push(i+1); }
+      if(py>0 && !lab[i-w] && al[i-w]>=110){ lab[i-w]=n; st.push(i-w); } if(py<h-1 && !lab[i+w] && al[i+w]>=110){ lab[i+w]=n; st.push(i+w); } }
+    sizes[n] = cnt; }
+  if(!n) return null;
+  let best = 1; for(let k=1; k<=n; k++) if(sizes[k] > sizes[best]) best = k;
+  let x0=w, y0=h, x1=-1, y1=-1, area = 0;
+  for(let i=0; i<w*h; i++){ const l = lab[i]; const keep = l===best || (l && sizes[l] > sizes[best]*0.25);
+    if(!keep){ if(l) al[i] = 0; else if(al[i] && !lcfOvlNearKept(lab, i, w, h, best, sizes)) al[i] = 0; continue; }
+    area++; const px = i%w, py = (i/w)|0; if(px<x0) x0=px; if(px>x1) x1=px; if(py<y0) y0=py; if(py>y1) y1=py; }
+  return x1 < 0 ? null : {x0, y0, x1, y1, frac: area/(w*h)};
+}
+// soft edge pixels (alpha < 110) are kept only when they touch a kept blob, so the edge stays smooth
+function lcfOvlNearKept(lab, i, w, h, best, sizes){
+  const px = i%w, py = (i/w)|0;
+  for(let dy=-2; dy<=2; dy++) for(let dx=-2; dx<=2; dx++){ const x = px+dx, y = py+dy; if(x<0||y<0||x>=w||y>=h) continue; const l = lab[y*w+x]; if(l && (l===best || sizes[l] > sizes[best]*0.25)) return true; }
+  return false;
+}
+async function lcfOvlPackshot(file){
+  await lcfOvlLoadAi();
+  const im = await lcfOvlLoadImage(file);
+  const W0 = im.naturalWidth, H0 = im.naturalHeight;
+  // 1) AI mask at <= 1024 px
+  const ks = Math.min(1, 1024/Math.max(W0,H0)), mw = Math.max(1,Math.round(W0*ks)), mh = Math.max(1,Math.round(H0*ks));
+  const sm = document.createElement("canvas"); sm.width = mw; sm.height = mh; sm.getContext("2d").drawImage(im, 0, 0, mw, mh);
+  const smBlob = await new Promise(r=>sm.toBlob(r, "image/png"));
+  const out = await window.imglyRemoveBackground(smBlob, {model:"small", output:{format:"image/png"}});
+  const mi = await lcfOvlLoadImage(new File([out], "m.png", {type:"image/png"}));
+  const mc = document.createElement("canvas"); mc.width = mw; mc.height = mh; const mx = mc.getContext("2d", {willReadFrequently:true}); mx.drawImage(mi, 0, 0, mw, mh);
+  const md = mx.getImageData(0, 0, mw, mh), al = new Uint8ClampedArray(mw*mh);
+  for(let i=0; i<mw*mh; i++) al[i] = md.data[i*4+3];
+  const bb = lcfOvlKeepMain(al, mw, mh);
+  if(!bb || bb.frac < 0.04 || bb.frac > 0.97) throw new Error("cut");
+  for(let i=0; i<mw*mh; i++){ md.data[i*4] = md.data[i*4+1] = md.data[i*4+2] = 255; md.data[i*4+3] = al[i]; }
+  mx.putImageData(md, 0, 0);
+  // 2) crop box (with a 3% margin) in full-resolution coordinates, output max 1600 px
+  const pad = 0.03*Math.max(bb.x1-bb.x0, bb.y1-bb.y0);
+  const cx0 = Math.max(0, (bb.x0-pad)/ks), cy0 = Math.max(0, (bb.y0-pad)/ks), cx1 = Math.min(W0, (bb.x1+1+pad)/ks), cy1 = Math.min(H0, (bb.y1+1+pad)/ks);
+  const cw = cx1-cx0, ch = cy1-cy0, ko = Math.min(1, 1600/Math.max(cw,ch)), ow = Math.max(1,Math.round(cw*ko)), oh = Math.max(1,Math.round(ch*ko));
+  const oc = document.createElement("canvas"); oc.width = ow; oc.height = oh; const ox = oc.getContext("2d", {willReadFrequently:true});
+  ox.imageSmoothingQuality = "high"; ox.drawImage(im, cx0, cy0, cw, ch, 0, 0, ow, oh);
+  const ac = document.createElement("canvas"); ac.width = ow; ac.height = oh; const ax = ac.getContext("2d", {willReadFrequently:true});
+  ax.imageSmoothingQuality = "high"; ax.drawImage(mc, cx0*ks, cy0*ks, cw*ks, ch*ks, 0, 0, ow, oh);
+  // 3) light unsharp mask (before alpha, so edges do not halo)
+  const bl = document.createElement("canvas"); bl.width = ow; bl.height = oh; const bx = bl.getContext("2d", {willReadFrequently:true});
+  bx.filter = "blur(" + Math.max(0.6, ow/1600) + "px)"; bx.drawImage(oc, 0, 0);
+  const od = ox.getImageData(0, 0, ow, oh), d = od.data, bd = bx.getImageData(0, 0, ow, oh).data, ad = ax.getImageData(0, 0, ow, oh).data;
+  // 4) mild auto-levels from the product pixels only (0.5 / 99.5 percentile, limited so colours never jump)
+  const hist = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)]; let cnt = 0;
+  for(let i=0; i<d.length; i+=4){ if(ad[i+3] < 200) continue; hist[0][d[i]]++; hist[1][d[i+1]]++; hist[2][d[i+2]]++; cnt++; }
+  const lut = [0,1,2].map(c=>{ let lo = 0, hi = 255, acc = 0; const t0 = cnt*0.005, t1 = cnt*0.995;
+    for(let v=0; v<256; v++){ acc += hist[c][v]; if(acc <= t0) lo = v; if(acc < t1) hi = v; }
+    lo = Math.min(lo, 40); hi = Math.max(hi, 215); const L = new Uint8ClampedArray(256);
+    for(let v=0; v<256; v++) L[v] = Math.round((v-lo)*255/Math.max(1,hi-lo)); return L; });
+  for(let i=0; i<d.length; i+=4){
+    let r = d[i] + 0.6*(d[i]-bd[i]), g = d[i+1] + 0.6*(d[i+1]-bd[i+1]), b = d[i+2] + 0.6*(d[i+2]-bd[i+2]);
+    r = lut[0][Math.max(0,Math.min(255,Math.round(r)))]; g = lut[1][Math.max(0,Math.min(255,Math.round(g)))]; b = lut[2][Math.max(0,Math.min(255,Math.round(b)))];
+    const y = 0.299*r + 0.587*g + 0.114*b; // +8% saturation
+    d[i] = y + (r-y)*1.08; d[i+1] = y + (g-y)*1.08; d[i+2] = y + (b-y)*1.08; d[i+3] = ad[i+3];
+  }
+  ox.putImageData(od, 0, 0);
+  const blob = await new Promise(r=>oc.toBlob(r, "image/png"));
+  if(!blob) throw new Error("png");
+  return {blob, type:"image/png"};
+}
 async function lcfOvlUploadOne(row, file){
   const L = lcf();
-  const {blob, type} = await lcfOvlPrepare(file);
+  let prep = null;
+  if(lcfOvlAutoOn()){
+    try{ showToast("✨ ກຳລັງຕັດພື້ນຫຼັງ ແລະ ແຕ່ງຮູບ "+row.code+"..."); prep = await lcfOvlPackshot(file); }
+    catch(e){ console.warn("packshot failed, uploading the original:", e); showToast("⚠️ "+row.code+": ຕັດພື້ນຫຼັງອັດຕະໂນມັດບໍ່ສຳເລັດ — ໃຊ້ຮູບເດີມແທນ", "error"); }
+  }
+  const {blob, type} = prep || await lcfOvlPrepare(file);
   const ext = type==="image/jpeg" ? "jpg" : (type==="image/webp" ? "webp" : "png");
   const path = L.sessionId+"/"+String(row.code).replace(/[^A-Za-z0-9_-]/g,"_")+"-"+Date.now()+"."+ext; // a new name each time: no cache problem, no overwrite right needed
   const {error} = await sb.storage.from("live-overlay").upload(path, blob, {contentType:type, upsert:false});
@@ -16091,6 +16177,7 @@ function attachLiveCfEvents(){
     render();
   });
   const ovn = $("ovl-noimg"); if(ovn) ovn.addEventListener("change", e=>{ L.ovlNo = !!e.target.checked; lcfOvlApply(); });
+  const ova2 = $("ovl-auto"); if(ova2) ova2.addEventListener("change", e=>{ try{ localStorage.setItem("ms_ovl_auto", e.target.checked ? "1" : "0"); }catch(err){} showToast(e.target.checked ? "✨ ເປີດ: ຕັດພື້ນຫຼັງອັດຕະໂນມັດ" : "ປິດ: ອັບໂຫຼດຮູບຕາມເດີມ"); });
   const ovm = $("ovl-multi"); if(ovm) ovm.addEventListener("change", async e=>{ const f = Array.from(e.target.files||[]); e.target.value = ""; await lcfOvlUploadMany(f); });
   document.querySelectorAll("[data-ovl-file]").forEach(el=>el.addEventListener("change", async e=>{
     const f = e.target.files && e.target.files[0]; const id = el.getAttribute("data-ovl-file"); e.target.value = "";
