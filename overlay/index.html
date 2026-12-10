@@ -19,6 +19,7 @@
      v3 (2026-12-10): "live-selling" style decoration (crown + glossy code pill, ribbon price banner with bow, gold outlined
      numbers, sparkles), colour theme picked from the product picture, pop-in animation.
      v4 (2026-12-10): code + price sit on the RIGHT of the product (like Papon's live), bigger text; slot mode.
+     v6 (2026-12-10): label size follows the product's shown size (between 55% and 100% of the &size base).
      v5 (2026-12-10): small flower clusters on the product's corners (bottom-left big, top-right small; colours follow the
      product theme) so flat pack shots stand out; v5.1 removed the circle/gold ring on Tar's request. &frame=0 turns them off. */
   @font-face{font-family:"OvL"; src:url(../poster/fonts/lao900.woff2) format("woff2"); font-weight:900;}
@@ -147,7 +148,17 @@
   var stage = document.getElementById("stage"), box = document.getElementById("box"), img = document.getElementById("img"), card = document.getElementById("card"), pic = document.getElementById("pic");
   stage.className = "pos-" + (["center","left","right","bottom-left","bottom-right"].indexOf(pos)>=0 ? pos : "center");
   // --u = 1 % of the picture height, so the decoration scales with &size
-  pic.style.setProperty("--u", (size/100).toFixed(4) + "vh");
+  var baseU = size/100; // in vh
+  pic.style.setProperty("--u", baseU.toFixed(4) + "vh");
+  // v6: the code + price size follows the product's shown size, so a small or flat product is not swamped by big labels
+  function fitLabels(){
+    var h = img.clientHeight, w = img.clientWidth; if(!h || !w) return;
+    var vh = window.innerHeight / 100;
+    var want = Math.sqrt(h * Math.min(w * 1.6, h)) * 1.08 / 100 / vh; // tall products: their height; wide/flat products count less
+    var u = Math.max(baseU * 0.55, Math.min(baseU, want));
+    pic.style.setProperty("--u", u.toFixed(4) + "vh");
+  }
+  window.addEventListener("resize", fitLabels);
   img.style.maxHeight = (size*0.96).toFixed(2) + "vh";
   if(slot) img.style.maxWidth = "46vw"; // leave room for the code + price on the right inside the slot box
   var THEMES = ["pink","gold","blue","green","purple","red"];
@@ -195,7 +206,7 @@
       if(d.image_path){
         img.onerror = function(){ pic.style.display = "none"; card.style.display = "block"; fillCard(d); box.classList.add("on"); };
         var src = SUPABASE_URL + "/storage/v1/object/public/live-overlay/" + d.image_path.split("/").map(encodeURIComponent).join("/") + "?v=" + d.v;
-        var shown = false, ready = 0, go = function(){ if(++ready === 2 && !shown){ shown = true; applyTheme(); box.classList.add("on"); } };
+        var shown = false, ready = 0, go = function(){ if(++ready === 2 && !shown){ shown = true; applyTheme(); fitLabels(); box.classList.add("on"); } };
         img.onload = go;
         fillTag(d);
         if(THEMES.indexOf(themeParam) >= 0){ curTheme = themeParam; go(); }

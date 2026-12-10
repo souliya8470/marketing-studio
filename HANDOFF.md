@@ -958,3 +958,4 @@ Tar: some customers cannot pay by transfer first; staff need a clear note so nob
 - 2026-12-10 overlay: code + price moved closer to the product (side margin-left -20u, gap 4u); the price banner may overlap the product's right edge slightly, like Papon.
 - 2026-12-10 overlay: code pill now left-aligned with the price banner (side align-items:flex-start), so it also overlaps the product edge.
 - 2026-12-10 overlay: bigger text (code 9.6u, price 13.5u); slot mode picture max-width 46vw so the bigger banners fit in a 900x600 slot.
+- 2026-12-10 overlay v6: label size follows the product's shown size: --u = clamp(0.55*base, sqrt(h*min(1.6w,h))*1.08%, base) after the picture loads (fitLabels). Tall products (tube) keep the full size; wide/small ones (palette) get smaller code + price.
