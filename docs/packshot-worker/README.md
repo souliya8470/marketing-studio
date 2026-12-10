@@ -14,4 +14,4 @@ Turns staff photos uploaded in Marketing Studio (🎬 ຮູບໃນ Live → �
 `prompt.txt` holds Tar's locked pack-shot rules (from his ChatGPT chat). Edit it there; the job note (🔁 ເຮັດໃໝ່) is appended per job.
 
 ## Limits
-`max_per_day` (default 50) protects the ChatGPT plan quota; `count.json` keeps today's count. Failed jobs go back to waiting and are retried up to 3 attempts, then marked failed.
+`max_per_day` 0 = no daily cap (default; Tar 2026-12-10): the worker runs until Codex answers with a usage-limit message, then gives the job back (pack_release_k), reports state "limit" (pack_status_k → packshot_worker_status, shown in the app ✨ tab) and retries every `limit_pause_minutes` (30). `count.json` keeps today's count. Failed jobs go back to waiting and are retried up to 3 attempts, then marked failed.

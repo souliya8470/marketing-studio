@@ -14,7 +14,9 @@ const URL0 = CFG.supabase_url.replace(/\/$/, "");
 const KEY = CFG.anon_key;          // public anon key (same as in the app)
 const WKEY = CFG.worker_key;        // secret worker key (only its hash is in the database)
 const WORKER = CFG.worker_name || os.hostname();
-const MAX_PER_DAY = CFG.max_per_day ?? 50;
+const MAX_PER_DAY = CFG.max_per_day ?? 0;   // 0 = no limit (run until ChatGPT itself says the usage limit is reached)
+const LIMIT_PAUSE_MIN = CFG.limit_pause_minutes ?? 30;
+const LIMIT_RE = /usage limit|rate.?limit|quota|limit (has been )?reached|hit your .*limit|too many requests|try again (in|later|at)|429/i;
 const IDLE_SEC = CFG.idle_seconds ?? 30;
 const TIMEOUT_MIN = CFG.codex_timeout_minutes ?? 8;
 const WORK = join(HERE, "work"); mkdirSync(WORK, { recursive: true });
@@ -63,6 +65,11 @@ function findOutput(dir) {
   return null;
 }
 
+async function status(state, message) {
+  try { await rpc("pack_status_k", { p_key: WKEY, p_worker: WORKER, p_state: state, p_message: message || null, p_done_today: todayCount().n }); } catch (e) { log("status update failed: " + e.message); }
+}
+class LimitError extends Error {}
+
 async function doJob(j) {
   const dir = join(WORK, j.id); rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
   const r = await fetch(`${URL0}/storage/v1/object/public/live-overlay/${j.raw_path.split("/").map(encodeURIComponent).join("/")}`);
@@ -75,7 +82,11 @@ async function doJob(j) {
   const res = await runCodex(dir, rawFile, prompt);
   writeFileSync(join(dir, "codex.log"), res.out);
   const outFile = findOutput(dir);
-  if (!outFile) throw new Error("no image from Codex (exit " + res.code + "): " + res.out.slice(-300).replace(/\s+/g, " "));
+  if (!outFile) {
+    const tail = res.out.slice(-600).replace(/\s+/g, " ");
+    if (LIMIT_RE.test(res.out)) throw new LimitError("ChatGPT usage limit: " + tail.slice(-300));
+    throw new Error("no image from Codex (exit " + res.code + "): " + tail.slice(-300));
+  }
   const ext = extname(outFile).toLowerCase().replace(".", "") || "png";
   const type = ext === "jpg" || ext === "jpeg" ? "image/jpeg" : ext === "webp" ? "image/webp" : "image/png";
   const path = `${j.session_id}/${j.code.replace(/[^A-Za-z0-9_-]/g, "_")}-pk-${Date.now()}.${ext === "jpeg" ? "jpg" : ext}`;
@@ -84,16 +95,26 @@ async function doJob(j) {
   await rpc("pack_finish_k", { p_key: WKEY, p_id: j.id, p_result_path: path, p_error: null });
   bump();
   log(`job ${j.code} done -> ${path}`);
+  await status("ok", null);
 }
 
-log(`packshot worker "${WORKER}" started (max ${MAX_PER_DAY}/day)`);
+log(`packshot worker "${WORKER}" started (${MAX_PER_DAY > 0 ? "max " + MAX_PER_DAY + "/day" : "no daily limit"})`);
+await status("ok", "started");
 for (;;) {
   try {
-    if (todayCount().n >= MAX_PER_DAY) { await sleep(10 * 60000); continue; }
+    if (MAX_PER_DAY > 0 && todayCount().n >= MAX_PER_DAY) { await status("cap", "daily cap " + MAX_PER_DAY + " reached"); await sleep(10 * 60000); continue; }
     const jobs = await rpc("pack_claim_k", { p_key: WKEY, p_worker: WORKER });
     if (!jobs.length) { await sleep(IDLE_SEC * 1000); continue; }
     const j = jobs[0];
     try { await doJob(j); }
-    catch (e) { log(`job ${j.code} failed: ${e.message}`); await rpc("pack_finish_k", { p_key: WKEY, p_id: j.id, p_result_path: null, p_error: e.message }).catch(() => {}); await sleep(5000); }
+    catch (e) {
+      if (e instanceof LimitError) { // not the job's fault: give it back, report, wait, then try again
+        log(`ChatGPT limit reached after ${todayCount().n} pictures today; pausing ${LIMIT_PAUSE_MIN} min`);
+        await rpc("pack_release_k", { p_key: WKEY, p_id: j.id, p_error: e.message }).catch(() => {});
+        await status("limit", e.message);
+        await sleep(LIMIT_PAUSE_MIN * 60000);
+        continue;
+      }
+      log(`job ${j.code} failed: ${e.message}`); await rpc("pack_finish_k", { p_key: WKEY, p_id: j.id, p_result_path: null, p_error: e.message }).catch(() => {}); await sleep(5000); }
   } catch (e) { log("loop error: " + e.message); await sleep(60000); }
 }

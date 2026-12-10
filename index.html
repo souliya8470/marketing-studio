@@ -1096,7 +1096,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.60"; // v9.60 CHANGE (Tar 2026-12-10, phone video: the 🎬 page is one long page with full-screen cards, hard to use on a phone): 🎬 ຮູບໃນ Live is split into 3 tabs — 🎬 ຄວບຄຸມ OBS (style, link, now-showing bar, slots, product list), 📷 ອັບໂຫຼດຮູບ (phone-friendly table: one row per code with a small picture, name, price, status and a 📷 button that takes/chooses a photo for that code; multi-upload box; ✨ ChatGPT switch) and ✨ ChatGPT (pack-shot job list). Product lists can be shown as a compact table (default on phones, 📋/🖼️ switch on the control tab). Tab and view are remembered per browser (ms_ovl_tab, ms_ovl_view).
+const APP_VERSION = "9.61"; // v9.61 NEW (Tar 2026-12-10, "remove the 50/day limit, let it run until ChatGPT itself hits its limit, then report it"): the ✨ ChatGPT tab shows the server worker status from packshot_worker_status: ✅ working (pictures done today), ⛔ ChatGPT usage limit reached (time it was hit, pictures done before it, worker retries every 30 min), or ⚠️ worker not seen for over 10 minutes. Worker: no daily cap by default (max_per_day 0); on a usage-limit answer from Codex the job goes back to the queue without counting an attempt (pack_release_k) and the status is reported (pack_status_k).
+// (previous text of this slot, kept) const APP_VERSION = "9.60"; // v9.60 CHANGE (Tar 2026-12-10, phone video: the 🎬 page is one long page with full-screen cards, hard to use on a phone): 🎬 ຮູບໃນ Live is split into 3 tabs — 🎬 ຄວບຄຸມ OBS (style, link, now-showing bar, slots, product list), 📷 ອັບໂຫຼດຮູບ (phone-friendly table: one row per code with a small picture, name, price, status and a 📷 button that takes/chooses a photo for that code; multi-upload box; ✨ ChatGPT switch) and ✨ ChatGPT (pack-shot job list). Product lists can be shown as a compact table (default on phones, 📋/🖼️ switch on the control tab). Tab and view are remembered per browser (ms_ovl_tab, ms_ovl_view).
 // (previous text of this slot, kept) const APP_VERSION = "9.59"; // v9.59 NEW (Tar 2026-12-10, "show a live sample right after I pick the label style or font, and add a font search box"): the 🎨/🔤 pickers now have a live preview (iframe of overlay/?demo=1 with the product on screen or the first product that has a picture; updates as soon as a style or font is picked, before saving is even needed) and a 🔍 font search box that filters the font list as you type (Lao or Latin names).
 // (previous text of this slot, kept) const APP_VERSION = "9.58"; // v9.58 NEW (Tar 2026-12-10, "let me pick the label border style and the font per Live, e.g. Noto Sans Lao today and a decorative font from the fonts I imported into the editor next time"): 🎬 ຮູບໃນ Live has two pickers next to the 🏷️ switch: ແບບປ້າຍ (ມົງກຸດ = crown pill + ribbon banner with bow, ໂບແພ = notched ribbon banners, ກອບທອງ = black + double gold frame, ສະຕິກເກີ = white tilted stickers, ນີອອນ = dark glass + neon glow) and ຟອນ (Noto Sans Lao Black default, or any of Sykhai Editor's Lao fonts: public ones load from editor.touktashop.online/fonts, the shop's own fonts from the shop server https://desktop-97p2edq.tail500e89.ts.net/fonts). Saved per Live in live_sessions.overlay_style {preset, font, file, srv}; cf_overlay_get returns it as style; overlay/index.html v7 applies it (&preset= forces a preset). Card thumbnails keep the default look; use 👁️ to see the chosen style.
 // (previous text of this slot, kept) const APP_VERSION = "9.57"; // v9.57 CHANGE (Tar 2026-12-10, screenshot of the 🎬 cards: code + price sit apart from the product): card thumbnails now use the same layout as the OBS overlay: product on the left, code pill and price banner in one column on its right, left-aligned and overlapping the product edge a little (flex .ovl-sbs / .ovl-col instead of absolute right:3%).
@@ -1816,7 +1817,8 @@ const APP_VERSION = "9.60"; // v9.60 CHANGE (Tar 2026-12-10, phone video: the �
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.59"; // (v9.59 text kept in the history comment lines above)
+const APP_VERSION_PREV = "9.60"; // (v9.60 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.59"; // (v9.59 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.58"; // (v9.58 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.57"; // (v9.57 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.56"; // (v9.56 text kept in the history comment lines above)
@@ -1995,7 +1997,8 @@ const APP_VERSION_PREV = "9.59"; // (v9.59 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.58"; // (v9.58 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.59"; // (v9.59 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.58"; // (v9.58 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.57"; // (v9.57 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.56"; // (v9.56 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.55"; // (v9.55 text kept in the history comment lines above)
@@ -15215,6 +15218,7 @@ async function lcfPkLoad(force){
     const {data, error} = await sb.from("live_packshot_jobs").select("*").eq("session_id", L.sessionId).order("created_at", {ascending:false}).limit(200);
     if(error) throw error;
     L.pk = data || [];
+    try{ const r2 = await sb.from("packshot_worker_status").select("*").order("updated_at",{ascending:false}).limit(3); L.pkW = r2.data || []; }catch(e2){ L.pkW = []; } // v9.61
   }catch(e){ L.pk = L.pk || []; showToast("⚠️ ໂຫຼດລາຍການແພັກຊັອດບໍ່ໄດ້: "+lcfErr(e), "error"); }
   render();
 }
@@ -15239,6 +15243,7 @@ function lcfPkPanelHtml(){
       <button type="button" class="btn btn-sm btn-outline" data-pk-act="reload">🔄 ໂຫຼດສະຖານະ</button>
     </div>
     <div class="small-muted">ຕັ້ງຊື່ຮູບຖ່າຍເປັນລະຫັດ ເຊັ່ນ <b>A1.jpg</b> ແລ້ວເລືອກຫຼາຍຮູບພ້ອມກັນໄດ້. ຄອມເຊີບເວີຈະສົ່ງໃຫ້ ChatGPT ເຮັດແພັກຊັອດຕາມກົດທີ່ລັອກໄວ້ ແລ້ວໃສ່ເປັນຮູບ OBS ຂອງລະຫັດນັ້ນເອງ (ຖ້າບໍ່ສຳເລັດ ລອງໃໝ່ເອງສູງສຸດ 3 ເທື່ອ). ກົດ 🔄 ເພື່ອເບິ່ງສະຖານະລ່າສຸດ.</div>
+    ${lcfPkWorkerHtml()}
     <div style="display:flex; flex-wrap:wrap; gap:8px;">${Object.keys(LCF_PK_ST).map(k=>`<span style="padding:2px 10px; border-radius:999px; font-weight:800; font-size:12px; color:${LCF_PK_ST[k][1]}; background:${LCF_PK_ST[k][2]};">${LCF_PK_ST[k][0]} ${fmt(cnt[k])}</span>`).join("")}</div>
     ${rows ? `<div style="display:flex; flex-direction:column; gap:6px; max-height:420px; overflow:auto;">${rows}</div>` : `<div class="small-muted">ຍັງບໍ່ມີງານ.</div>`}
   </div>`;
@@ -15260,6 +15265,14 @@ async function lcfPkFromCard(lspId){ // v9.56: send the picture already on a car
     showToast("✨ ສົ່ງ "+row.code+" ໃຫ້ ChatGPT ເຮັດແພັກຊັອດແລ້ວ — ກົດ 🔄 ເບິ່ງສະຖານະ");
   }catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
   await lcfPkLoad(true);
+}
+function lcfPkWorkerHtml(){ // v9.61: server worker status (ChatGPT usage limit report)
+  const w = (lcf().pkW||[])[0]; if(!w) return `<div class="small-muted">⚪ ຍັງບໍ່ມີລາຍງານຈາກຄອມເຊີບເວີ.</div>`;
+  const t = d=>d ? new Date(d).toLocaleString("lo-LA",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"}) : "";
+  const stale = Date.now() - new Date(w.updated_at).getTime() > 10*60*1000 && w.state !== "limit";
+  if(w.state === "limit") return `<div style="padding:10px 12px; border-radius:10px; background:#ffe3e6; color:#a1001a; font-weight:700;">⛔ ChatGPT ເຕັມໂຄຕ້າແລ້ວ ຕອນ ${esc(t(w.limit_hit_at||w.updated_at))} — ມື້ນີ້ເຮັດໄດ້ ${fmt(w.done_today||0)} ຮູບກ່ອນເຕັມ. ຄອມເຊີບເວີຈະລອງໃໝ່ເອງທຸກ 30 ນາທີ, ງານທີ່ຄ້າງຍັງຢູ່ໃນຄິວ.</div>`;
+  if(stale) return `<div style="padding:10px 12px; border-radius:10px; background:#fff4cc; color:#8a6d00; font-weight:700;">⚠️ ຄອມເຊີບເວີບໍ່ໄດ້ລາຍງານມາ ${fmt(Math.round((Date.now()-new Date(w.updated_at).getTime())/60000))} ນາທີແລ້ວ (ລ່າສຸດ ${esc(t(w.updated_at))}). ຖ້າມີງານລໍຖ້າ ໃຫ້ກວດວ່າຄອມເຊີບເວີເປີດຢູ່ບໍ. ມື້ນີ້ເຮັດໄດ້ ${fmt(w.done_today||0)} ຮູບ.</div>`;
+  return `<div style="padding:10px 12px; border-radius:10px; background:#dff7ec; color:#0a7d55; font-weight:700;">✅ ຄອມເຊີບເວີເຮັດວຽກປົກກະຕິ — ມື້ນີ້ເຮັດໄດ້ ${fmt(w.done_today||0)} ຮູບ (ລ່າສຸດ ${esc(t(w.updated_at))}). ບໍ່ຈຳກັດຈຳນວນຕໍ່ມື້.</div>`;
 }
 async function lcfPkUploadMany(files){
   const L = lcf(); const rows = L.lsp||[]; const list = Array.from(files||[]); if(!list.length) return;
