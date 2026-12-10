@@ -399,9 +399,10 @@
   /* v9.52: same live-selling decoration as overlay/index.html v3, scaled to the card */
   .ovl-thumb{--a:#ff3d8b; --b:#c2187a; --deep:#6e0a45; container-type:inline-size;}
   .ovl-thumb.ovl-promo{--a:#ff4b2b; --b:#d0102a; --deep:#5c0010;}
-  .ovl-thumb.ovl-side{justify-content:flex-start; padding-left:3%;}
-  .ovl-thumb.ovl-side img{max-height:88% !important; max-width:52% !important;}
-  .ovl-dec{position:absolute; right:3%; font-family:"OvL","Noto Sans Lao",system-ui,sans-serif; font-weight:900; line-height:1; white-space:nowrap; z-index:2;}
+  .ovl-sbs{display:flex; align-items:center; justify-content:center; width:100%; height:100%; padding:0 3%; box-sizing:border-box;}
+  .ovl-sbs img{max-height:80% !important; max-width:48% !important; flex:0 0 auto;}
+  .ovl-col{position:relative; z-index:2; display:flex; flex-direction:column; align-items:flex-start; gap:3cqw; margin-left:-6cqw; padding-top:4cqw;}
+  .ovl-dec{position:relative; font-family:"OvL","Noto Sans Lao",system-ui,sans-serif; font-weight:900; line-height:1; white-space:nowrap; z-index:2;}
   .ovl-dec .crown{position:absolute; left:50%; top:0; width:2.4em; transform:translate(-50%,-64%) rotate(-4deg);}
   .ovl-dec .pill{position:relative; padding:.28em .85em .34em; border-radius:999px; background:linear-gradient(180deg,var(--a),var(--b)); border:.11em solid #ffd75e; box-shadow:0 0 0 .05em var(--deep), 0 .12em .3em rgba(0,0,0,.4), inset 0 .1em 0 rgba(255,255,255,.45);}
   .ovl-dec .lbl{font-size:.6em; margin-right:.15em;}
@@ -410,8 +411,8 @@
   .ovl-ot .bk{position:absolute; left:0; top:0; -webkit-text-stroke:.16em var(--deep); color:var(--deep);}
   .ovl-ot .fr{position:relative; color:#fff;}
   .ovl-ot.gold .fr{background:linear-gradient(180deg,#fffbe0 0%,#ffe066 38%,#ffb300 62%,#fff1a6 100%); -webkit-background-clip:text; background-clip:text; color:transparent;}
-  .ovl-dec-code{top:30%; font-size:6.4cqw;}
-  .ovl-dec-price{top:50%; font-size:7.6cqw;}
+  .ovl-dec-code{font-size:5.4cqw; margin-left:1cqw;}
+  .ovl-dec-price{font-size:6.8cqw;}
   .ovl-dec-price .pill{border-radius:.5em; padding:.2em .7em .28em;}
   .ovl-dec-price .old{position:absolute; left:50%; bottom:100%; transform:translate(-50%,-.1em); font-size:.42em; padding:.1em .45em; border-radius:999px; background:#fff; color:#555; border:.08em solid var(--b);}
   .ovl-dec-price .old s{text-decoration-color:#d0102a;} .ovl-dec-price .old b{color:#d0102a; margin-right:.25em;}
@@ -1085,7 +1086,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.56"; // v9.56 CHANGE (Tar 2026-12-10, screenshot: uploaded a raw photo with 📤 and it went straight to OBS without ChatGPT): every upload in 🎬 ຮູບໃນ Live (📂 multi-file, 📤 per card, drag onto a card) now goes to ChatGPT first (creates a live_packshot_jobs job) while the new switch "✨ ສົ່ງໃຫ້ ChatGPT ເຮັດແພັກຊັອດກ່ອນ" is ON (default ON, remembered per browser in ms_ovl_gpt). Switch OFF = upload a finished picture as it is (old behaviour). Cards whose picture was uploaded directly get a ✨ button: send that picture to ChatGPT to make the pack shot.
+const APP_VERSION = "9.57"; // v9.57 CHANGE (Tar 2026-12-10, screenshot of the 🎬 cards: code + price sit apart from the product): card thumbnails now use the same layout as the OBS overlay: product on the left, code pill and price banner in one column on its right, left-aligned and overlapping the product edge a little (flex .ovl-sbs / .ovl-col instead of absolute right:3%).
+// (previous text of this slot, kept) const APP_VERSION = "9.56"; // v9.56 CHANGE (Tar 2026-12-10, screenshot: uploaded a raw photo with 📤 and it went straight to OBS without ChatGPT): every upload in 🎬 ຮູບໃນ Live (📂 multi-file, 📤 per card, drag onto a card) now goes to ChatGPT first (creates a live_packshot_jobs job) while the new switch "✨ ສົ່ງໃຫ້ ChatGPT ເຮັດແພັກຊັອດກ່ອນ" is ON (default ON, remembered per browser in ms_ovl_gpt). Switch OFF = upload a finished picture as it is (old behaviour). Cards whose picture was uploaded directly get a ✨ button: send that picture to ChatGPT to make the pack shot.
 // (previous text of this slot, kept) const APP_VERSION = "9.55"; // v9.55 NEW (Tar 2026-12-10, "no in-browser cut-out, it never looked good; go back to ChatGPT making the pack shot from the staff photo, automatically, less work for people"): (1) the v9.54 "✨ ຕັດພື້ນຫຼັງອັດຕະໂນມັດ" checkbox is removed and the in-browser cut-out is switched off (code kept, lcfOvlAutoOn() returns false). (2) New panel "📷 ຮູບຖ່າຍ → ✨ ChatGPT ແພັກຊັອດ" in 🎬 ຮູບໃນ Live: staff upload phone photos named by code (A1.jpg ...), each becomes a job in live_packshot_jobs (photo stored in live-overlay/raw/...); a worker on the Windows server (docs/packshot-worker) takes the jobs, has ChatGPT (Codex, signed in with Tar's ChatGPT plan) make the pack shot with Tar's locked rules, uploads it and sets it as the OBS picture of that code (pack_finish). The panel lists jobs with status (⏳ ລໍຖ້າ / ⚙️ ກຳລັງເຮັດ / ✅ ແລ້ວ / ❌ ບໍ່ສຳເລັດ), photo vs result, 🔁 ເຮັດໃໝ່ (new job from the same photo, optional note for ChatGPT) and 🗑 for waiting/failed jobs; 🔄 button reloads the list (no auto polling). Cards show "⏳ ChatGPT" while a job for that code is open.
 // (previous text of this slot, kept) const APP_VERSION = "9.54"; // v9.54 NEW (Tar 2026-12-10, packshot rules: keep the real product photo, never redraw label/logo/text/faces, add nothing, only remove the background, clean edges, adjust light/colour/sharpness, transparent PNG for OBS): 🎬 ຮູບໃນ Live upload now has "✨ ຕັດພື້ນຫຼັງ + ແຕ່ງອັດຕະໂນມັດ" (default ON, remembered per browser): before upload the photo goes through the same in-browser AI background removal as the poster tool (imgly, poster/bgremove.bundle.js, model downloaded once from its CDN), the AI mask (run at 1024 px) is scaled onto the full-resolution photo (max 1600 px), only the main object(s) are kept, cropped with a small margin, then a mild auto-levels (0.5/99.5 percentile), +8% saturation and a light unsharp mask are applied to the product pixels only. Pixels are never generated, so label text, logos and faces stay exactly as photographed. If the AI fails or the cut looks wrong (object <4% or >97% of the picture) the original photo is uploaded and a warning is shown. Works for multi-file upload (file name = code) and the 📤 per card. No ChatGPT, no quota, no server.
 // (previous text of this slot, kept) const APP_VERSION = "9.53"; // v9.53 NEW (Tar 2026-12-10, "show several codes at once on the live, old ones next to the new one, they may overlap a little, fine-tune positions in OBS" + "put the price on the RIGHT of the product like Papon, bigger text"): 🎬 ຮູບໃນ Live: (1) 📌 ຊ່ອງ (slots 1-8): each card has a 📌 button that puts the product into the first empty slot (all full -> replaces the oldest); a slot bar shows what is in each slot with ✖ per slot and "ລ້າງທຸກຊ່ອງ". Each slot is its own OBS Browser Source (same link + &slot=N, e.g. 900x600), so staff drag/resize/overlap them freely in OBS and the layer order is the OBS Sources order. DB: live_sessions.overlay_slots jsonb {"N":{"lsp":uuid,"at":ms}}, RPC cf_overlay_slot_set(session, slot|null, lsp|null, max), cf_overlay_get(token, slot default null), helper cf_overlay_item. (2) overlay/index.html v4 + card thumbnails: code pill and price banner now sit on the right of the product, text bigger. The single "now talking about" picture (🎬 ສະແດງ, link without &slot) works as before.
@@ -1801,7 +1803,8 @@ const APP_VERSION = "9.56"; // v9.56 CHANGE (Tar 2026-12-10, screenshot: uploade
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.55"; // (v9.55 text kept in the history comment lines above)
+const APP_VERSION_PREV = "9.56"; // (v9.56 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.55"; // (v9.55 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.54"; // (v9.54 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.53"; // (v9.53 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.52"; // (v9.52 text kept in the history comment lines above)
@@ -1976,7 +1979,8 @@ const APP_VERSION_PREV = "9.55"; // (v9.55 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.54"; // (v9.54 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.55"; // (v9.55 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.54"; // (v9.54 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.53"; // (v9.53 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.52"; // (v9.52 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.51"; // (v9.51 text kept in the history comment lines above)
@@ -15063,7 +15067,7 @@ function renderLcfOverlay(s){
     const hidden = !lcfOvlCardOk({getAttribute:k=>({"data-ovl-img":img?"1":"0","data-ovl-q":(String(r.code||"")+" "+String(r.name||"")).toLowerCase()})[k]}, q, noImg);
     return `<div class="ovl-card${on?" on":""}" data-ovl-card="${esc(r.id)}" data-ovl-img="${img?1:0}" data-ovl-q="${esc((String(r.code||"")+" "+String(r.name||"")).toLowerCase())}" ${hidden?'style="display:none;"':""}>
       <div class="ovl-thumb${promo?" ovl-promo":""}${img&&tagOn?" ovl-side":""}" ${ended?"":`data-ovl-show="${esc(r.id)}"`} title="${ended?"":"ກົດເພື່ອສະແດງໃນ OBS"}">
-        ${img ? `<img loading="lazy" alt="" src="${esc(lcfOvlPublicUrl(img))}">${tagOn?lcfOvlDecHtml(r, promo):""}${shared?`<span class="ovl-shared" title="ຮູບຂອງສິນຄ້ານີ້ຈາກ Live ກ່ອນ — ອັບໂຫຼດໃໝ່ໄດ້ຖ້າຕ້ອງການປ່ຽນ">♻️ ຮູບຈາກ Live ກ່ອນ</span>`:""}` : `<div class="ovl-noimg"><b>${esc(r.code)}</b><span>ບໍ່ມີຮູບ — ຈະສະແດງເປັນບັດຂໍ້ຄວາມ</span></div>`}
+        ${img ? `${tagOn ? `<div class="ovl-sbs"><img loading="lazy" alt="" src="${esc(lcfOvlPublicUrl(img))}"><div class="ovl-col">${lcfOvlDecHtml(r, promo)}</div></div>` : `<img loading="lazy" alt="" src="${esc(lcfOvlPublicUrl(img))}">`}${shared?`<span class="ovl-shared" title="ຮູບຂອງສິນຄ້ານີ້ຈາກ Live ກ່ອນ — ອັບໂຫຼດໃໝ່ໄດ້ຖ້າຕ້ອງການປ່ຽນ">♻️ ຮູບຈາກ Live ກ່ອນ</span>`:""}` : `<div class="ovl-noimg"><b>${esc(r.code)}</b><span>ບໍ່ມີຮູບ — ຈະສະແດງເປັນບັດຂໍ້ຄວາມ</span></div>`}
         ${on?`<span class="ovl-live">🔴 ກຳລັງສະແດງ</span>`:""}${slotOf(r.id)?`<span class="ovl-slotno">📌 ຊ່ອງ ${slotOf(r.id)}</span>`:""}${lcfPkOpenFor(r.id)?`<span class="ovl-shared" style="bottom:auto; top:34px;">⏳ ChatGPT</span>`:""}
       </div>
       <div class="ovl-meta"><b>${esc(r.code)}</b>${promo?" 🔥":""}${closed?" 🔒":""}<span>${esc(r.name||"")}</span><span>💰 ${fmt(r.price)} ກີບ</span></div>
