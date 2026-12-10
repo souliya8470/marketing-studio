@@ -1096,7 +1096,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.61"; // v9.61 NEW (Tar 2026-12-10, "remove the 50/day limit, let it run until ChatGPT itself hits its limit, then report it"): the ✨ ChatGPT tab shows the server worker status from packshot_worker_status: ✅ working (pictures done today), ⛔ ChatGPT usage limit reached (time it was hit, pictures done before it, worker retries every 30 min), or ⚠️ worker not seen for over 10 minutes. Worker: no daily cap by default (max_per_day 0); on a usage-limit answer from Codex the job goes back to the queue without counting an attempt (pack_release_k) and the status is reported (pack_status_k).
+const APP_VERSION = "9.62"; // v9.62 CHANGE (Tar 2026-12-10, "no 7-day / 600 limit on the unsent bills page, show every bill that is still unsent, however old"): ⚠️ ບິນຄ້າງສົ່ງ asks courier_bills_unsent for all days (p_days 36500) and pages through the answer 1000 rows at a time until it is complete, so no unsent bill ever drops off the list; header text no longer says 7 days. Rows leave the list only when sent by the system or marked ✅ ສົ່ງແລ້ວ.
+// (previous text of this slot, kept) const APP_VERSION = "9.61"; // v9.61 NEW (Tar 2026-12-10, "remove the 50/day limit, let it run until ChatGPT itself hits its limit, then report it"): the ✨ ChatGPT tab shows the server worker status from packshot_worker_status: ✅ working (pictures done today), ⛔ ChatGPT usage limit reached (time it was hit, pictures done before it, worker retries every 30 min), or ⚠️ worker not seen for over 10 minutes. Worker: no daily cap by default (max_per_day 0); on a usage-limit answer from Codex the job goes back to the queue without counting an attempt (pack_release_k) and the status is reported (pack_status_k).
 // (previous text of this slot, kept) const APP_VERSION = "9.60"; // v9.60 CHANGE (Tar 2026-12-10, phone video: the 🎬 page is one long page with full-screen cards, hard to use on a phone): 🎬 ຮູບໃນ Live is split into 3 tabs — 🎬 ຄວບຄຸມ OBS (style, link, now-showing bar, slots, product list), 📷 ອັບໂຫຼດຮູບ (phone-friendly table: one row per code with a small picture, name, price, status and a 📷 button that takes/chooses a photo for that code; multi-upload box; ✨ ChatGPT switch) and ✨ ChatGPT (pack-shot job list). Product lists can be shown as a compact table (default on phones, 📋/🖼️ switch on the control tab). Tab and view are remembered per browser (ms_ovl_tab, ms_ovl_view).
 // (previous text of this slot, kept) const APP_VERSION = "9.59"; // v9.59 NEW (Tar 2026-12-10, "show a live sample right after I pick the label style or font, and add a font search box"): the 🎨/🔤 pickers now have a live preview (iframe of overlay/?demo=1 with the product on screen or the first product that has a picture; updates as soon as a style or font is picked, before saving is even needed) and a 🔍 font search box that filters the font list as you type (Lao or Latin names).
 // (previous text of this slot, kept) const APP_VERSION = "9.58"; // v9.58 NEW (Tar 2026-12-10, "let me pick the label border style and the font per Live, e.g. Noto Sans Lao today and a decorative font from the fonts I imported into the editor next time"): 🎬 ຮູບໃນ Live has two pickers next to the 🏷️ switch: ແບບປ້າຍ (ມົງກຸດ = crown pill + ribbon banner with bow, ໂບແພ = notched ribbon banners, ກອບທອງ = black + double gold frame, ສະຕິກເກີ = white tilted stickers, ນີອອນ = dark glass + neon glow) and ຟອນ (Noto Sans Lao Black default, or any of Sykhai Editor's Lao fonts: public ones load from editor.touktashop.online/fonts, the shop's own fonts from the shop server https://desktop-97p2edq.tail500e89.ts.net/fonts). Saved per Live in live_sessions.overlay_style {preset, font, file, srv}; cf_overlay_get returns it as style; overlay/index.html v7 applies it (&preset= forces a preset). Card thumbnails keep the default look; use 👁️ to see the chosen style.
@@ -1817,7 +1818,7 @@ const APP_VERSION = "9.61"; // v9.61 NEW (Tar 2026-12-10, "remove the 50/day lim
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.60"; // (v9.60 text kept in the history comment lines above)
+const APP_VERSION_PREV = "9.61"; // (v9.61 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.59"; // (v9.59 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.58"; // (v9.58 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.57"; // (v9.57 text kept in the history comment lines above)
@@ -1997,7 +1998,7 @@ const APP_VERSION_PREV = "9.60"; // (v9.60 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.59"; // (v9.59 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.60"; // (v9.60 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.58"; // (v9.58 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.57"; // (v9.57 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.56"; // (v9.56 text kept in the history comment lines above)
@@ -17836,7 +17837,7 @@ function courierBillFormatDepositAt(iso){
   return h==="00:00" ? `${d}-${mo}` : `${d}-${mo} ${h}`;
 }
 /* ====================== v9.45 — ບິນຄ້າງສົ່ງ (unsent courier bills) ======================
-   Page "courierBillUnsent": every courier bill of the last 7 days that was NOT sent to the customer, with the reason,
+   Page "courierBillUnsent": every courier bill (any age since v9.62) that was NOT sent to the customer, with the reason,
    so the admin can send it by hand. Data: RPC courier_bills_unsent (reason is computed in SQL). Button "ໝາຍວ່າສົ່ງແລ້ວ"
    = RPC courier_bill_mark_sent (send_status sent, send_channel manual) so the row leaves the list. */
 const CBU = { rows: [], loading: false, error: "", filter: "check", q: "", loadedAt: 0 };
@@ -17859,9 +17860,15 @@ async function loadCourierBillUnsent(){
   if(CBU.loading) return;
   CBU.loading = true; CBU.error = "";
   try{
-    const {data, error} = await sb.rpc("courier_bills_unsent", {p_days: 7, p_limit: 600});
-    if(error) throw error;
-    CBU.rows = data || []; CBU.loadedAt = Date.now();
+    // v9.62: no 7-day / 600-row limit - every unsent bill, however old; read in pages of 1000 until the answer is complete
+    let all = [];
+    for(let from = 0; from < 50000; from += 1000){
+      const {data, error} = await sb.rpc("courier_bills_unsent", {p_days: 36500, p_limit: 100000}).range(from, from + 999);
+      if(error) throw error;
+      all = all.concat(data || []);
+      if(!data || data.length < 1000) break;
+    }
+    CBU.rows = all; CBU.loadedAt = Date.now();
   }catch(e){ CBU.error = String((e && e.message) || e); }
   CBU.loading = false;
   if(STATE.page === "courierBillUnsent") render();
@@ -17907,7 +17914,7 @@ function renderCourierBillUnsent(){
   }).join("");
   return `
   <div class="page-header"><h1>⚠️ ບິນຄ້າງສົ່ງ</h1>
-    <div class="small-muted">ບິນຂົນສົ່ງ 7 ມື້ຜ່ານມາ ທີ່ລະບົບຍັງບໍ່ໄດ້ສົ່ງຫາລູກຄ້າ ບໍ່ວ່າດ້ວຍເຫດຜົນໃດ. ເປີດແຊັດ ແລ້ວສົ່ງຮູບບິນດ້ວຍມື ຈາກນັ້ນກົດ "✅ ສົ່ງແລ້ວ" ເພື່ອເອົາອອກຈາກລາຍການ.</div></div>
+    <div class="small-muted">ບິນຂົນສົ່ງທັງໝົດ ທີ່ລະບົບຍັງບໍ່ໄດ້ສົ່ງຫາລູກຄ້າ ບໍ່ວ່າດ້ວຍເຫດຜົນໃດ. ເປີດແຊັດ ແລ້ວສົ່ງຮູບບິນດ້ວຍມື ຈາກນັ້ນກົດ "✅ ສົ່ງແລ້ວ" ເພື່ອເອົາອອກຈາກລາຍການ.</div></div>
   <div class="card" style="padding:12px;">
     <div style="display:flex; flex-wrap:wrap; gap:4px; align-items:center;">
       ${chip("check","🔎 ຕ້ອງກວດ (POS ຍັງບໍ່ຈັດສົ່ງ)", needCheck)}
