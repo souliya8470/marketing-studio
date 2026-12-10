@@ -394,14 +394,29 @@
   .ovl-thumb{position:relative; aspect-ratio:4/5; cursor:pointer; background:repeating-conic-gradient(#e7e9f3 0% 25%, #f6f7fb 0% 50%) 50% / 18px 18px; display:flex; align-items:center; justify-content:center;}
   .ovl-thumb img{max-width:100%; max-height:100%; object-fit:contain; display:block;}
   .ovl-noimg{display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px; text-align:center; color:#fff; width:100%; height:100%; justify-content:center; background:linear-gradient(135deg,#7d8591,#5b6470);}
-  .ovl-tag-code{position:absolute; top:6px; left:6px; padding:2px 7px; border-radius:6px; font-weight:800; font-size:13px; color:#fff; background:linear-gradient(135deg,#3a4bc7,#8e44ad); border:2px solid #fff;}
-  .ovl-tag-price{position:absolute; bottom:6px; left:50%; transform:translateX(-50%); padding:1px 10px; border-radius:999px; font-weight:800; font-size:13px; white-space:nowrap; background:#fff; color:#d63a45; border:2px solid #d63a45;}
-  .ovl-tag-price s{color:#888; font-weight:600; font-size:11px; margin-right:4px;}
-  .ovl-promo .ovl-tag-code, .ovl-promo .ovl-tag-price{background:linear-gradient(135deg,#d63a45,#e08a00); color:#fff; border-color:#fff;}
-  .ovl-promo .ovl-tag-price s{color:#ffe7c2;}
-  .ovl-shared{position:absolute; top:6px; right:6px; padding:1px 6px; border-radius:6px; font-size:11px; background:rgba(0,0,0,.6); color:#fff;}
+  @font-face{font-family:"OvL"; src:url(poster/fonts/lao900.woff2) format("woff2"); font-weight:900;}
+  @font-face{font-family:"OvL"; src:url(poster/fonts/latin900.woff2) format("woff2"); font-weight:900; unicode-range:U+0000-00FF;}
+  /* v9.52: same live-selling decoration as overlay/index.html v3, scaled to the card */
+  .ovl-thumb{--a:#ff3d8b; --b:#c2187a; --deep:#6e0a45; container-type:inline-size;}
+  .ovl-thumb.ovl-promo{--a:#ff4b2b; --b:#d0102a; --deep:#5c0010;}
+  .ovl-thumb img{max-height:70% !important; margin-top:6%;}
+  .ovl-dec{position:absolute; left:50%; transform:translateX(-50%); font-family:"OvL","Noto Sans Lao",system-ui,sans-serif; font-weight:900; line-height:1; white-space:nowrap; z-index:2;}
+  .ovl-dec .crown{position:absolute; left:50%; top:0; width:2.4em; transform:translate(-50%,-64%) rotate(-4deg);}
+  .ovl-dec .pill{position:relative; padding:.28em .85em .34em; border-radius:999px; background:linear-gradient(180deg,var(--a),var(--b)); border:.11em solid #ffd75e; box-shadow:0 0 0 .05em var(--deep), 0 .12em .3em rgba(0,0,0,.4), inset 0 .1em 0 rgba(255,255,255,.45);}
+  .ovl-dec .lbl{font-size:.6em; margin-right:.15em;}
+  .ovl-dec .kip{font-size:.5em; margin-left:.12em;}
+  .ovl-ot{position:relative; display:inline-block;}
+  .ovl-ot .bk{position:absolute; left:0; top:0; -webkit-text-stroke:.16em var(--deep); color:var(--deep);}
+  .ovl-ot .fr{position:relative; color:#fff;}
+  .ovl-ot.gold .fr{background:linear-gradient(180deg,#fffbe0 0%,#ffe066 38%,#ffb300 62%,#fff1a6 100%); -webkit-background-clip:text; background-clip:text; color:transparent;}
+  .ovl-dec-code{top:15%; font-size:7.5cqw;}
+  .ovl-dec-price{bottom:4%; font-size:9.5cqw;}
+  .ovl-dec-price .pill{border-radius:.5em; padding:.2em .7em .28em;}
+  .ovl-dec-price .old{position:absolute; left:50%; bottom:100%; transform:translate(-50%,-.1em); font-size:.42em; padding:.1em .45em; border-radius:999px; background:#fff; color:#555; border:.08em solid var(--b);}
+  .ovl-dec-price .old s{text-decoration-color:#d0102a;} .ovl-dec-price .old b{color:#d0102a; margin-right:.25em;}
+  .ovl-shared{position:absolute; left:6px; bottom:22%; padding:1px 6px; border-radius:6px; font-size:11px; background:rgba(0,0,0,.6); color:#fff; z-index:3;}
   .ovl-noimg b{font-size:26px;} .ovl-noimg span{font-size:11.5px; opacity:.9;}
-  .ovl-live{position:absolute; left:6px; top:6px; background:#d63a45; color:#fff; border-radius:999px; padding:2px 9px; font-size:12px; font-weight:800;}
+  .ovl-live{position:absolute; right:6px; top:6px; z-index:3; background:#d63a45; color:#fff; border-radius:999px; padding:2px 9px; font-size:12px; font-weight:800;}
   .ovl-meta{padding:6px 10px 2px; font-size:13px; min-height:52px;} .ovl-meta b{font-size:15px;} .ovl-meta span{display:block; opacity:.85; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .ovl-btns{display:flex; gap:6px; padding:6px 10px 10px; margin-top:auto;}
   .ovl-btns .btn{flex:1; text-align:center; padding-left:4px; padding-right:4px;}
@@ -1069,7 +1084,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.51"; // v9.51 NEW (Tar 2026-12-09, "ChatGPT makes only the product picture, the system puts the CF code + price from the Live list on it"): 🎬 ຮູບໃນ Live: (1) overlay/index.html draws a code badge (top-left) and a price pill (bottom) over the picture, promo codes show the normal price struck through; switch "ໃສ່ລະຫັດ + ລາຄາເທິງຮູບ" per Live (live_sessions.overlay_tag, default on; URL &tag=0 forces off). (2) One picture per PRODUCT: a code without its own picture uses the newest picture of the same product from any Live (new SQL cf_product_image; cf_overlay_get / cf_session_products return it as shared_image_path), so pictures are uploaded once and reused on every Live, new codes and promo codes (Z1 uses A1's picture). Cards show "♻️ ຮູບຈາກ Live ກ່ອນ" for such pictures; uploading on the card gives this Live its own picture. Thumbnails preview the code + price tag.
+const APP_VERSION = "9.52"; // v9.52 CHANGE (Tar 2026-12-10, screenshot "the picture in the card is still the old style"): 🎬 ຮູບໃນ Live card thumbnails now use the same live-selling decoration as overlay/index.html v3 (crown + glossy "ລະຫັດ:" pill on top, ribbon "ລາຄາ: ... ກີບ" banner with gold outlined numbers below, pink; promo = red with "ໂປຣ ປົກກະຕິ <struck>" chip), font Noto Sans Lao Black from /poster/fonts. The "🔴 ກຳລັງສະແດງ" badge moved to the top-right corner and "♻️ ຮູບຈາກ Live ກ່ອນ" to the bottom-left so they no longer cover the code. (OBS itself also picks the colour from the product; the thumbnails stay pink/red.)
+// (previous text of this slot, kept) const APP_VERSION = "9.51"; // v9.51 NEW (Tar 2026-12-09, "ChatGPT makes only the product picture, the system puts the CF code + price from the Live list on it"): 🎬 ຮູບໃນ Live: (1) overlay/index.html draws a code badge (top-left) and a price pill (bottom) over the picture, promo codes show the normal price struck through; switch "ໃສ່ລະຫັດ + ລາຄາເທິງຮູບ" per Live (live_sessions.overlay_tag, default on; URL &tag=0 forces off). (2) One picture per PRODUCT: a code without its own picture uses the newest picture of the same product from any Live (new SQL cf_product_image; cf_overlay_get / cf_session_products return it as shared_image_path), so pictures are uploaded once and reused on every Live, new codes and promo codes (Z1 uses A1's picture). Cards show "♻️ ຮູບຈາກ Live ກ່ອນ" for such pictures; uploading on the card gives this Live its own picture. Thumbnails preview the code + price tag.
 // (previous text of this slot, kept) const APP_VERSION = "9.50"; // v9.50 CHANGE (Tar 2026-12-09, "on the send-bill page the filter said hand-made 51 and sent 43 but the table showed only 21, hard to check"): the numbers inside the status dropdown and the channel dropdown now follow each other (status counts respect the chosen channel, channel counts respect the chosen status). Example: choose ສ້າງເອງ and the status dropdown shows how many of THOSE are sent / waiting; choose ສົ່ງແລ້ວ and the channel dropdown shows how many sent bills are Pancake / hand-made. Before, each dropdown counted all bills of the day on its own, so sent 43 + hand-made 51 looked like they should show 43 or 51 rows while the table (both filters together) correctly showed 21. A one-line note under the filters now says which filters are active and how many rows match.
 // (previous text of this slot, kept) const APP_VERSION = "9.49"; // v9.49 CHANGE (Tar 2026-12-09, "say clearly why a bill could not be sent"): page ⚠️ ບິນຄ້າງສົ່ງ now shows the exact reason for Pancake bills too: new reasons pk_chat_old (customer has no chat in the last 8 days, send by hand) and pk_no_token, and for failed bills the short error text from Pancake under the reason. DB: RPC courier_bills_unsent returns the new column send_note and maps pk_chat_old / pk_no_token; edge function pancake-bill-sender v8 writes courier_bill_import_pages.send_note (pk_chat_old, pk_no_link, pk_no_token, or "err: ...").
 // (previous text of this slot, kept) const APP_VERSION = "9.48"; // v9.48 CHANGE (Tar 2026-12-09, "choose price 1/2/3 like POS, ONE price for the whole bill, not per product"): create-label POS picker has bill-level buttons ລາຄາ 1 / 2 / 3 (VIP); choosing one sets the price of every product line (a product with empty price 2/3 falls back to price 1); new lines use the bill price; line price can still be typed. Per-line tier buttons removed.
@@ -1780,7 +1796,8 @@ const APP_VERSION = "9.51"; // v9.51 NEW (Tar 2026-12-09, "ChatGPT makes only th
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.50"; // (v9.50 text kept in the history comment lines above)
+const APP_VERSION_PREV = "9.51"; // (v9.51 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.50"; // (v9.50 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.49"; // (v9.49 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.48"; // (v9.48 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.47"; // (v9.47 text kept in the history comment lines above)
@@ -1950,7 +1967,8 @@ const APP_VERSION_PREV = "9.50"; // (v9.50 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.49"; // (v9.49 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.50"; // (v9.50 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.49"; // (v9.49 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.48"; // (v9.48 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.47"; // (v9.47 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.46"; // (v9.46 text kept in the history comment lines above)
@@ -14992,6 +15010,14 @@ async function lcfLspSetCode(id, raw){
 const LCF_OVL_BASE = "https://marketing.touktashop.online/overlay/?t=";
 function lcfOvlUrl(s){ return LCF_OVL_BASE + (s.overlay_token||""); }
 function lcfOvlPublicUrl(path){ return SUPABASE_URL + "/storage/v1/object/public/live-overlay/" + String(path).split("/").map(encodeURIComponent).join("/"); }
+// v9.52: crown code pill + ribbon price banner, same look as overlay/index.html v3
+const LCF_OVL_CROWN = '<svg class="crown" viewBox="0 0 100 70"><defs><linearGradient id="ovlGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6b0"/><stop offset=".45" stop-color="#ffcf2e"/><stop offset="1" stop-color="#d98a00"/></linearGradient></defs><path d="M8 60 L4 18 L28 38 L50 6 L72 38 L96 18 L92 60 Z" fill="url(#ovlGold)" stroke="#8a5200" stroke-width="3" stroke-linejoin="round"/><rect x="8" y="56" width="84" height="11" rx="4" fill="url(#ovlGold)" stroke="#8a5200" stroke-width="3"/><circle cx="50" cy="8" r="6" fill="#ff3d8b" stroke="#8a5200" stroke-width="2"/><circle cx="50" cy="44" r="5" fill="#5fd3ff" stroke="#8a5200" stroke-width="2"/></svg>';
+function lcfOvlDecHtml(r, promo){
+  const ot = (h, gold)=>`<span class="ovl-ot${gold?" gold":""}"><span class="bk">${h}</span><span class="fr">${h}</span></span>`;
+  const old = promo && Number(r.base_price) > Number(r.price) ? `<span class="old"><b>ໂປຣ</b>ປົກກະຕິ <s>${fmt(r.base_price)}</s></span>` : "";
+  return `<div class="ovl-dec ovl-dec-code">${LCF_OVL_CROWN}<div class="pill">${ot('<span class="lbl">ລະຫັດ:</span>'+esc(r.code))}</div></div>`
+       + `<div class="ovl-dec ovl-dec-price"><div class="pill">${old}${ot('<span class="lbl">ລາຄາ:</span>'+fmt(r.price)+'<span class="kip">ກີບ</span>', true)}</div></div>`;
+}
 function lcfOvlCardOk(el, q, noImg){
   if(noImg && el.getAttribute("data-ovl-img")==="1") return false;
   return !q || (el.getAttribute("data-ovl-q")||"").includes(q);
@@ -15010,7 +15036,7 @@ function renderLcfOverlay(s){
     const hidden = !lcfOvlCardOk({getAttribute:k=>({"data-ovl-img":img?"1":"0","data-ovl-q":(String(r.code||"")+" "+String(r.name||"")).toLowerCase()})[k]}, q, noImg);
     return `<div class="ovl-card${on?" on":""}" data-ovl-card="${esc(r.id)}" data-ovl-img="${img?1:0}" data-ovl-q="${esc((String(r.code||"")+" "+String(r.name||"")).toLowerCase())}" ${hidden?'style="display:none;"':""}>
       <div class="ovl-thumb${promo?" ovl-promo":""}" ${ended?"":`data-ovl-show="${esc(r.id)}"`} title="${ended?"":"ກົດເພື່ອສະແດງໃນ OBS"}">
-        ${img ? `<img loading="lazy" alt="" src="${esc(lcfOvlPublicUrl(img))}">${tagOn?`<span class="ovl-tag-code">${esc(r.code)}</span><span class="ovl-tag-price">${promo && Number(r.base_price)>Number(r.price)?`<s>${fmt(r.base_price)}</s>`:""}${fmt(r.price)} ₭</span>`:""}${shared?`<span class="ovl-shared" title="ຮູບຂອງສິນຄ້ານີ້ຈາກ Live ກ່ອນ — ອັບໂຫຼດໃໝ່ໄດ້ຖ້າຕ້ອງການປ່ຽນ">♻️ ຮູບຈາກ Live ກ່ອນ</span>`:""}` : `<div class="ovl-noimg"><b>${esc(r.code)}</b><span>ບໍ່ມີຮູບ — ຈະສະແດງເປັນບັດຂໍ້ຄວາມ</span></div>`}
+        ${img ? `<img loading="lazy" alt="" src="${esc(lcfOvlPublicUrl(img))}">${tagOn?lcfOvlDecHtml(r, promo):""}${shared?`<span class="ovl-shared" title="ຮູບຂອງສິນຄ້ານີ້ຈາກ Live ກ່ອນ — ອັບໂຫຼດໃໝ່ໄດ້ຖ້າຕ້ອງການປ່ຽນ">♻️ ຮູບຈາກ Live ກ່ອນ</span>`:""}` : `<div class="ovl-noimg"><b>${esc(r.code)}</b><span>ບໍ່ມີຮູບ — ຈະສະແດງເປັນບັດຂໍ້ຄວາມ</span></div>`}
         ${on?`<span class="ovl-live">🔴 ກຳລັງສະແດງ</span>`:""}
       </div>
       <div class="ovl-meta"><b>${esc(r.code)}</b>${promo?" 🔥":""}${closed?" 🔒":""}<span>${esc(r.name||"")}</span><span>💰 ${fmt(r.price)} ກີບ</span></div>
