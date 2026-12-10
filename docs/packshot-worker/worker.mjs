@@ -1,4 +1,4 @@
-// Packshot worker (Windows server) — Marketing Studio v9.55
+// Packshot worker (Windows server) — Marketing Studio v9.55 (+ thumbnails v9.63)
 // Takes jobs from live_packshot_jobs, has ChatGPT (Codex CLI, signed in with Tar's ChatGPT plan) turn the
 // staff photo into a pack shot with Tar's locked rules, uploads the PNG and makes it the OBS picture of the code.
 // Run: node worker.mjs   (Node 18+). Settings in config.json next to this file (see config.example.json).
@@ -21,6 +21,9 @@ const IDLE_SEC = CFG.idle_seconds ?? 30;
 const TIMEOUT_MIN = CFG.codex_timeout_minutes ?? 8;
 const WORK = join(HERE, "work"); mkdirSync(WORK, { recursive: true });
 const COUNT_FILE = join(HERE, "count.json");
+const THUMB_MAX = CFG.thumb_max ?? 360;      // small preview pictures for the app lists (t/<path>), made with thumb.ps1
+const TDIR = join(WORK, "_thumbs"); mkdirSync(TDIR, { recursive: true });
+const thumbSkip = new Set();                 // paths that could not be made into a thumbnail (tried once per run)
 
 const RULES = readFileSync(join(HERE, "prompt.txt"), "utf8");
 
@@ -65,6 +68,44 @@ function findOutput(dir) {
   return null;
 }
 
+// ---- thumbnails: the phone lists load these (about 100 KB) instead of the 1-3 MB originals ----
+function runThumb(inFile, outFile) {
+  return new Promise((resolve) => {
+    const p = spawn("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(HERE, "thumb.ps1"), "-In", inFile, "-Out", outFile, "-Max", String(THUMB_MAX)], { windowsHide: true });
+    let out = ""; p.stdout.on("data", (d) => (out += d)); p.stderr.on("data", (d) => (out += d));
+    const t = setTimeout(() => { try { p.kill(); } catch {} }, 60000);
+    p.on("close", (code) => { clearTimeout(t); resolve({ ok: code === 0 && existsSync(outFile) && statSync(outFile).size > 100, out }); });
+  });
+}
+const pubUrl = (path) => `${URL0}/storage/v1/object/public/live-overlay/${path.split("/").map(encodeURIComponent).join("/")}`;
+async function makeThumb(path, localFile) {
+  const ext = (extname(path).toLowerCase() || ".png").replace(".jpeg", ".jpg");
+  if (![".png", ".jpg"].includes(ext)) { thumbSkip.add(path); return false; }   // webp cannot be read by Windows PowerShell
+  if (!localFile) {
+    const r = await fetch(pubUrl(path));
+    if (!r.ok) throw new Error("download http " + r.status);
+    localFile = join(TDIR, "in" + ext); writeFileSync(localFile, Buffer.from(await r.arrayBuffer()));
+  }
+  const outFile = join(TDIR, "out" + ext); rmSync(outFile, { force: true });
+  const t = await runThumb(localFile, outFile);
+  if (!t.ok) throw new Error("thumb.ps1 failed: " + t.out.slice(-200).replace(/\s+/g, " "));
+  const up = await fetch(`${URL0}/storage/v1/object/live-overlay/t/${path}`, { method: "POST", headers: { ...H, "Content-Type": ext === ".jpg" ? "image/jpeg" : "image/png", "x-upsert": "false" }, body: readFileSync(outFile) });
+  if (!up.ok && up.status !== 409 && !/exists|duplicate/i.test(await up.text())) throw new Error("thumb upload http " + up.status);
+  return true;
+}
+async function safeThumb(path, localFile) {
+  try { return await makeThumb(path, localFile); } catch (e) { thumbSkip.add(path); log(`thumb ${path}: ${e.message}`); return false; }
+}
+async function thumbBacklog() {
+  // when there is no ChatGPT job: make thumbnails for pictures that do not have one yet (old ones, photos uploaded without ChatGPT)
+  let todo = [];
+  try { todo = (await rpc("pack_thumb_todo_k", { p_key: WKEY, p_limit: 100 })).map((x) => (typeof x === "string" ? x : Object.values(x)[0])); } catch (e) { log("thumb list failed: " + e.message); return 0; }
+  todo = todo.filter((p) => p && !thumbSkip.has(p)).slice(0, 10);
+  let n = 0; for (const p of todo) if (await safeThumb(p)) n++;
+  if (n) log(`thumbnails made: ${n}`);
+  return todo.length;
+}
+
 async function status(state, message) {
   try { await rpc("pack_status_k", { p_key: WKEY, p_worker: WORKER, p_state: state, p_message: message || null, p_done_today: todayCount().n }); } catch (e) { log("status update failed: " + e.message); }
 }
@@ -94,6 +135,8 @@ async function doJob(j) {
   if (!up.ok) throw new Error("upload http " + up.status + ": " + (await up.text()).slice(0, 200));
   await rpc("pack_finish_k", { p_key: WKEY, p_id: j.id, p_result_path: path, p_error: null });
   bump();
+  await safeThumb(path, outFile);                 // small preview of the pack shot
+  if (/\.(png|jpe?g)$/i.test(j.raw_path)) await safeThumb(j.raw_path, rawFile);   // and of the staff photo
   log(`job ${j.code} done -> ${path}`);
   await status("ok", null);
 }
@@ -104,7 +147,7 @@ for (;;) {
   try {
     if (MAX_PER_DAY > 0 && todayCount().n >= MAX_PER_DAY) { await status("cap", "daily cap " + MAX_PER_DAY + " reached"); await sleep(10 * 60000); continue; }
     const jobs = await rpc("pack_claim_k", { p_key: WKEY, p_worker: WORKER });
-    if (!jobs.length) { await sleep(IDLE_SEC * 1000); continue; }
+    if (!jobs.length) { const busy = await thumbBacklog(); await sleep(busy ? 1000 : IDLE_SEC * 1000); continue; }
     const j = jobs[0];
     try { await doJob(j); }
     catch (e) {

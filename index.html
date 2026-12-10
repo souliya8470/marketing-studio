@@ -1096,7 +1096,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.62"; // v9.62 CHANGE (Tar 2026-12-10, "no 7-day / 600 limit on the unsent bills page, show every bill that is still unsent, however old"): ⚠️ ບິນຄ້າງສົ່ງ asks courier_bills_unsent for all days (p_days 36500) and pages through the answer 1000 rows at a time until it is complete, so no unsent bill ever drops off the list; header text no longer says 7 days. Rows leave the list only when sent by the system or marked ✅ ສົ່ງແລ້ວ.
+const APP_VERSION = "9.63"; // v9.63 FIX (Tar 2026-12-10, phone screenshot: the picture of every product in the Live CF lists showed a broken "?" icon): the lists loaded the full 1-3 MB ChatGPT PNGs (about 150 of them) into 56 px boxes, which the phone gave up on. The lists (📷 table rows, 🖼️ cards, ✨ ChatGPT jobs) now load small previews from t/<path> in the live-overlay bucket (360 px, about 100 KB), made by the server packshot worker (thumb.ps1, right after each pack shot and, when idle, for older pictures via pack_thumb_todo_k). If a preview does not exist yet the full picture is loaded instead (data-full fallback). OBS still uses the full picture.
+// (previous text of this slot, kept) const APP_VERSION = "9.62"; // v9.62 CHANGE (Tar 2026-12-10, "no 7-day / 600 limit on the unsent bills page, show every bill that is still unsent, however old"): ⚠️ ບິນຄ້າງສົ່ງ asks courier_bills_unsent for all days (p_days 36500) and pages through the answer 1000 rows at a time until it is complete, so no unsent bill ever drops off the list; header text no longer says 7 days. Rows leave the list only when sent by the system or marked ✅ ສົ່ງແລ້ວ.
 // (previous text of this slot, kept) const APP_VERSION = "9.61"; // v9.61 NEW (Tar 2026-12-10, "remove the 50/day limit, let it run until ChatGPT itself hits its limit, then report it"): the ✨ ChatGPT tab shows the server worker status from packshot_worker_status: ✅ working (pictures done today), ⛔ ChatGPT usage limit reached (time it was hit, pictures done before it, worker retries every 30 min), or ⚠️ worker not seen for over 10 minutes. Worker: no daily cap by default (max_per_day 0); on a usage-limit answer from Codex the job goes back to the queue without counting an attempt (pack_release_k) and the status is reported (pack_status_k).
 // (previous text of this slot, kept) const APP_VERSION = "9.60"; // v9.60 CHANGE (Tar 2026-12-10, phone video: the 🎬 page is one long page with full-screen cards, hard to use on a phone): 🎬 ຮູບໃນ Live is split into 3 tabs — 🎬 ຄວບຄຸມ OBS (style, link, now-showing bar, slots, product list), 📷 ອັບໂຫຼດຮູບ (phone-friendly table: one row per code with a small picture, name, price, status and a 📷 button that takes/chooses a photo for that code; multi-upload box; ✨ ChatGPT switch) and ✨ ChatGPT (pack-shot job list). Product lists can be shown as a compact table (default on phones, 📋/🖼️ switch on the control tab). Tab and view are remembered per browser (ms_ovl_tab, ms_ovl_view).
 // (previous text of this slot, kept) const APP_VERSION = "9.59"; // v9.59 NEW (Tar 2026-12-10, "show a live sample right after I pick the label style or font, and add a font search box"): the 🎨/🔤 pickers now have a live preview (iframe of overlay/?demo=1 with the product on screen or the first product that has a picture; updates as soon as a style or font is picked, before saving is even needed) and a 🔍 font search box that filters the font list as you type (Lao or Latin names).
@@ -1818,7 +1819,7 @@ const APP_VERSION = "9.62"; // v9.62 CHANGE (Tar 2026-12-10, "no 7-day / 600 lim
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.61"; // (v9.61 text kept in the history comment lines above)
+const APP_VERSION_PREV = "9.62"; // (v9.62 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.59"; // (v9.59 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.58"; // (v9.58 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.57"; // (v9.57 text kept in the history comment lines above)
@@ -1998,7 +1999,7 @@ const APP_VERSION_PREV = "9.61"; // (v9.61 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.60"; // (v9.60 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.61"; // (v9.61 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.58"; // (v9.58 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.57"; // (v9.57 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.56"; // (v9.56 text kept in the history comment lines above)
@@ -15065,6 +15066,10 @@ async function lcfLspSetCode(id, raw){
 /* ---------- v9.42: 🎬 pictures on the live through OBS ---------- */
 const LCF_OVL_BASE = "https://marketing.touktashop.online/overlay/?t=";
 function lcfOvlUrl(s){ return LCF_OVL_BASE + (s.overlay_token||""); }
+function lcfOvlThumbImg(path, extra){ // v9.63 small preview (t/<path>, made by the server worker); falls back to the full picture
+  const full = lcfOvlPublicUrl(path);
+  return `<img loading="lazy" decoding="async" alt="" src="${esc(lcfOvlPublicUrl("t/"+path))}" data-full="${esc(full)}" onerror="if(this.dataset.full){this.src=this.dataset.full;this.dataset.full='';}"${extra?" "+extra:""}>`;
+}
 function lcfOvlPublicUrl(path){ return SUPABASE_URL + "/storage/v1/object/public/live-overlay/" + String(path).split("/").map(encodeURIComponent).join("/"); }
 // v9.52: crown code pill + ribbon price banner, same look as overlay/index.html v3
 const LCF_OVL_CROWN = '<svg class="crown" viewBox="0 0 100 70"><defs><linearGradient id="ovlGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6b0"/><stop offset=".45" stop-color="#ffcf2e"/><stop offset="1" stop-color="#d98a00"/></linearGradient></defs><path d="M8 60 L4 18 L28 38 L50 6 L72 38 L96 18 L92 60 Z" fill="url(#ovlGold)" stroke="#8a5200" stroke-width="3" stroke-linejoin="round"/><rect x="8" y="56" width="84" height="11" rx="4" fill="url(#ovlGold)" stroke="#8a5200" stroke-width="3"/><circle cx="50" cy="8" r="6" fill="#ff3d8b" stroke="#8a5200" stroke-width="2"/><circle cx="50" cy="44" r="5" fill="#5fd3ff" stroke="#8a5200" stroke-width="2"/></svg>';
@@ -15097,7 +15102,7 @@ function renderLcfOverlay(s){
     const hidden = !lcfOvlCardOk({getAttribute:k=>({"data-ovl-img":img?"1":"0","data-ovl-q":(String(r.code||"")+" "+String(r.name||"")).toLowerCase()})[k]}, q, noImg);
     return `<div class="ovl-card${on?" on":""}" data-ovl-card="${esc(r.id)}" data-ovl-img="${img?1:0}" data-ovl-q="${esc((String(r.code||"")+" "+String(r.name||"")).toLowerCase())}" ${hidden?'style="display:none;"':""}>
       <div class="ovl-thumb${promo?" ovl-promo":""}${img&&tagOn?" ovl-side":""}" ${ended?"":`data-ovl-show="${esc(r.id)}"`} title="${ended?"":"ກົດເພື່ອສະແດງໃນ OBS"}">
-        ${img ? `${tagOn ? `<div class="ovl-sbs"><img loading="lazy" alt="" src="${esc(lcfOvlPublicUrl(img))}"><div class="ovl-col">${lcfOvlDecHtml(r, promo)}</div></div>` : `<img loading="lazy" alt="" src="${esc(lcfOvlPublicUrl(img))}">`}${shared?`<span class="ovl-shared" title="ຮູບຂອງສິນຄ້ານີ້ຈາກ Live ກ່ອນ — ອັບໂຫຼດໃໝ່ໄດ້ຖ້າຕ້ອງການປ່ຽນ">♻️ ຮູບຈາກ Live ກ່ອນ</span>`:""}` : `<div class="ovl-noimg"><b>${esc(r.code)}</b><span>ບໍ່ມີຮູບ — ຈະສະແດງເປັນບັດຂໍ້ຄວາມ</span></div>`}
+        ${img ? `${tagOn ? `<div class="ovl-sbs">${lcfOvlThumbImg(img)}<div class="ovl-col">${lcfOvlDecHtml(r, promo)}</div></div>` : lcfOvlThumbImg(img)}${shared?`<span class="ovl-shared" title="ຮູບຂອງສິນຄ້ານີ້ຈາກ Live ກ່ອນ — ອັບໂຫຼດໃໝ່ໄດ້ຖ້າຕ້ອງການປ່ຽນ">♻️ ຮູບຈາກ Live ກ່ອນ</span>`:""}` : `<div class="ovl-noimg"><b>${esc(r.code)}</b><span>ບໍ່ມີຮູບ — ຈະສະແດງເປັນບັດຂໍ້ຄວາມ</span></div>`}
         ${on?`<span class="ovl-live">🔴 ກຳລັງສະແດງ</span>`:""}${slotOf(r.id)?`<span class="ovl-slotno">📌 ຊ່ອງ ${slotOf(r.id)}</span>`:""}${lcfPkOpenFor(r.id)?`<span class="ovl-shared" style="bottom:auto; top:34px;">⏳ ChatGPT</span>`:""}
       </div>
       <div class="ovl-meta"><b>${esc(r.code)}</b>${promo?" 🔥":""}${closed?" 🔒":""}<span>${esc(r.name||"")}</span><span>💰 ${fmt(r.price)} ກີບ</span></div>
@@ -15115,7 +15120,7 @@ function renderLcfOverlay(s){
     const img = imgOf(r), shared = !r.image_path && !!img, pk = lcfPkOpenFor(r.id), sl = slotOf(r.id);
     const hidden = !lcfOvlCardOk({getAttribute:k=>({"data-ovl-img":img?"1":"0","data-ovl-q":(String(r.code||"")+" "+String(r.name||"")).toLowerCase()})[k]}, q, noImg);
     return `<div class="ovl-card ovl-row${on?" on":""}" data-ovl-card="${esc(r.id)}" data-ovl-img="${img?1:0}" data-ovl-q="${esc((String(r.code||"")+" "+String(r.name||"")).toLowerCase())}" ${hidden?'style="display:none;"':""}>
-      <div class="ovl-rthumb" ${ended||tab==="up"?"":`data-ovl-show="${esc(r.id)}"`}>${img?`<img loading="lazy" alt="" src="${esc(lcfOvlPublicUrl(img))}">`:`<span class="nc">${esc(r.code)}</span>`}</div>
+      <div class="ovl-rthumb" ${ended||tab==="up"?"":`data-ovl-show="${esc(r.id)}"`}>${img?lcfOvlThumbImg(img):`<span class="nc">${esc(r.code)}</span>`}</div>
       <div class="ovl-rmeta"><div><b>${esc(r.code)}</b>${promo?" 🔥":""}${closed?" 🔒":""} · 💰 ${fmt(r.price)} ກີບ</div><div class="nm">${esc(r.name||"")}</div>
         <div class="chips">${on?`<span style="background:#ffe3e6;color:#d63a45;">🔴 ກຳລັງສະແດງ</span>`:""}${sl?`<span>📌 ຊ່ອງ ${sl}</span>`:""}${pk?`<span style="background:#fff4cc;color:#8a6d00;">⏳ ChatGPT</span>`:""}${!img?`<span style="background:#eee;color:#666;">ບໍ່ມີຮູບ</span>`:""}${shared?`<span style="background:#eee;color:#555;">♻️ Live ກ່ອນ</span>`:""}</div></div>
       ${ended?"":`<div class="ovl-rbtns">${tab==="up" ? `
@@ -15229,9 +15234,9 @@ function lcfPkPanelHtml(){
   const rows = jobs.slice(0, 60).map(j=>{ const st = LCF_PK_ST[j.status] || [j.status,"#555","#eee"];
     return `<div style="display:flex; gap:10px; align-items:center; padding:8px; border-radius:10px; background:#fff; border:1px solid #e1e3f0;">
       <b style="min-width:52px;">${esc(j.code)}</b>
-      <img alt="" loading="lazy" src="${esc(lcfOvlPublicUrl(j.raw_path))}" style="width:54px; height:54px; object-fit:cover; border-radius:8px;" title="ຮູບຖ່າຍ">
+      ${lcfOvlThumbImg(j.raw_path, 'style="width:54px; height:54px; object-fit:cover; border-radius:8px;" title="ຮູບຖ່າຍ"')}
       <span style="font-size:20px;">➜</span>
-      ${j.result_path ? `<img alt="" loading="lazy" src="${esc(lcfOvlPublicUrl(j.result_path))}" style="width:54px; height:54px; object-fit:contain; border-radius:8px; background:repeating-conic-gradient(#e7e9f3 0% 25%, #f6f7fb 0% 50%) 50% / 12px 12px;" title="ແພັກຊັອດ">` : `<span style="width:54px; height:54px; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; background:#f1f2f7;">…</span>`}
+      ${j.result_path ? lcfOvlThumbImg(j.result_path, 'style="width:54px; height:54px; object-fit:contain; border-radius:8px; background:repeating-conic-gradient(#e7e9f3 0% 25%, #f6f7fb 0% 50%) 50% / 12px 12px;" title="ແພັກຊັອດ"') : `<span style="width:54px; height:54px; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; background:#f1f2f7;">…</span>`}
       <span style="padding:2px 10px; border-radius:999px; font-weight:800; font-size:12px; color:${st[1]}; background:${st[2]};">${st[0]}</span>
       <span class="small-muted" style="flex:1; min-width:80px;">${j.error ? "⚠️ "+esc(String(j.error).slice(0,120)) : (j.note ? "📝 "+esc(j.note) : "")}</span>
       ${(j.status==="done"||j.status==="failed") ? `<button type="button" class="btn btn-sm btn-outline" data-pk-redo="${esc(j.id)}" title="ໃຫ້ ChatGPT ເຮັດໃໝ່ຈາກຮູບຖ່າຍເດີມ">🔁</button>` : ""}
