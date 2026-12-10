@@ -1,10 +1,11 @@
 {
   "supabase_url": "https://swrijpkkufarddsyqhrh.supabase.co",
-  "service_role_key": "PASTE THE SERVICE ROLE KEY HERE (Supabase > Project Settings > API). Never share it.",
+  "anon_key": "PUBLIC ANON KEY (same as in index.html)",
+  "worker_key": "WORKER KEY (ask Claude to create one; only its sha256 is stored in packshot_worker_keys)",
   "worker_name": "server-packshot",
   "max_per_day": 50,
   "idle_seconds": 30,
   "codex_timeout_minutes": 8,
   "codex_cmd": "codex",
-  "codex_args": ["exec", "--skip-git-repo-check", "--full-auto", "-i", "{RAW}", "{PROMPT}"]
+  "codex_args": ["exec", "--skip-git-repo-check", "-i", "{RAW}", "-o", "last.txt", "-"]
 }

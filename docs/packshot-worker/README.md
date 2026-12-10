@@ -5,9 +5,9 @@ Turns staff photos uploaded in Marketing Studio (🎬 ຮູບໃນ Live → �
 ## Setup (once)
 1. Node.js 18+ and Codex CLI installed, `codex login` done with Tar's ChatGPT account.
 2. Copy this folder to the server, e.g. `C:\packshot-worker`.
-3. Copy `config.example.json` to `config.json` and paste the Supabase service role key (keep it only on the server).
+3. `config.json` holds the public anon key and a worker key (only its sha256 is in table packshot_worker_keys; RPCs pack_claim_k / pack_finish_k check it). Results are uploaded with the anon key (bucket live-overlay allows image inserts).
 4. Test one job by hand: upload one photo in Marketing Studio, then run `node worker.mjs` and watch the log. Each job keeps its files and `codex.log` in `work\<job id>\`.
-5. If Codex needs other flags for image generation, change `codex_args` in `config.json` ({RAW} = photo file, {PROMPT} = text). The worker accepts `out.png`, or else the newest image Codex leaves in the job folder.
+5. Codex saves the generated image in ~/.codex/generated_images and answers with its path (last.txt, `-o`); the worker uploads that file. Sandbox stays read-only. Tested 2026-12-10 on the server: ~90 s per picture.
 6. Start `run.bat` (or put it in Task Scheduler "At log on") so it keeps running.
 
 ## Rules
