@@ -968,3 +968,9 @@ Tar: some customers cannot pay by transfer first; staff need a clear note so nob
 - 2026-12-10 v9.60: 🎬 view split into tabs (🎬 ຄວບຄຸມ OBS / 📷 ອັບໂຫຼດຮູບ / ✨ ChatGPT) + compact table rows (ovl-row) for phones (📷 per row = accept image/* so phones offer camera or gallery; goes through ChatGPT when the ✨ switch is on). Tab/view remembered in localStorage ms_ovl_tab / ms_ovl_view; default on screens < 760px: 📷 tab + table.
 - 2026-12-10 v9.61: no daily cap (Tar). Worker: max_per_day 0 = unlimited; Codex usage-limit text (LIMIT_RE) -> pack_release_k (job back to pending, attempt not counted) + pack_status_k state 'limit' + 30 min pause. Table packshot_worker_status (RLS read for sessions) shown in ✨ tab (ok / limit with time + pictures done today / stale >10 min). Migration packshot_worker_status.
 - 2026-12-10: new worker running on the server (restarted with restart-worker.bat = kills node worker.mjs, run.bat restarts it); status row 'server-packshot' reports ok.
+
+## Sykhai Editor login (2026-12-10, edge function + DB only, index.html NOT touched)
+- Edge function `editor-api` v2 (snapshot `supabase/functions/editor-api/index.ts`, Supabase is authoritative). Auth = Marketing Studio session (`ms_sessions`, sha256(token)), user must be approved. Owner role = always allowed; others only if `editor_access.allowed`.
+- Tables `editor_access`, `editor_config` (RLS on, no policies, anon/authenticated revoked): hold who may use the editor + shop-server URL/password + AI keys. Only the edge function reads them.
+- Editor repo `souliya8470/sykhai-editor` v2.07 (`src/js/75-login.js`) calls it. Real login not tested by Claude (no forged sessions allowed).
+
