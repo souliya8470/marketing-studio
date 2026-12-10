@@ -19,6 +19,7 @@
      v3 (2026-12-10): "live-selling" style decoration (crown + glossy code pill, ribbon price banner with bow, gold outlined
      numbers, sparkles), colour theme picked from the product picture, pop-in animation.
      v4 (2026-12-10): code + price sit on the RIGHT of the product (like Papon's live), bigger text; slot mode.
+     v7.1: &demo=1 preview mode for the app's style picker (no database call): &img=<storage path>&code=&price=&preset=&font=&file=&srv=1.
      v7 (2026-12-10): label style presets (crown, ribbon, goldframe, sticker, neon) and any Lao font from Sykhai Editor,
      chosen per Live in the app (live_sessions.overlay_style {preset, font, file, srv}); &preset= forces a preset.
      v6 (2026-12-10): label size follows the product's shown size (between 55% and 100% of the &size base).
@@ -298,6 +299,11 @@
       if(k !== lastKey){ lastKey = k; if(d.visible){ await applyStyle(d.style); show(d); } else hide(); }
     }catch(e){ fails++; /* keep the current picture on a short network error; hide after ~30 s of failures */ if(fails>30){ hide(); lastKey = null; } }
     busy = false;
+  }
+  if(q.get("demo") === "1"){ // v7.1: live preview inside the app's style picker
+    var dd = {visible:true, v:1, code:q.get("code")||"A1", name:q.get("name")||"", image_path:q.get("img")||null, promo:false, price:Number(q.get("price"))||99000, base_price:Number(q.get("price"))||99000, tag:true};
+    applyStyle({preset:q.get("preset")||"crown", font:q.get("font")||null, file:q.get("file")||null, srv:q.get("srv")==="1"}).then(function(){ show(dd); });
+    return;
   }
   if(!token){ pic.style.display="none"; card.style.display="block"; card.className=""; document.getElementById("c-code").textContent="?"; document.getElementById("c-name").textContent="Missing ?t=token"; document.getElementById("c-price").style.display="none"; box.classList.add("on"); return; }
   tick(); setInterval(tick, 1000);
