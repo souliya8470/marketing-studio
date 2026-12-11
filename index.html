@@ -409,6 +409,7 @@
   .ovl-row .ovl-rmeta .chips{display:flex; gap:4px; flex-wrap:wrap;} .ovl-row .ovl-rmeta .chips span{font-size:11px; font-weight:800; padding:1px 7px; border-radius:999px; background:#eef0ff; color:#3a4bc7;}
   .ovl-row .ovl-rbtns{display:flex; gap:6px; flex:0 0 auto;} .ovl-row .ovl-rbtns .btn{min-width:42px; padding:8px 10px;}
   .ovl-row.on{border-color:#d63a45; background:#fff4f4;}
+  select.ovl-unit{font-size:12px; font-weight:700; padding:1px 4px; border:1px solid #c9a227; border-radius:6px; background:#fffaf0; color:#7a4a00; max-width:96px; display:inline-block;}
   .ovl-sbs{display:flex; align-items:center; justify-content:center; width:100%; height:100%; padding:0 3%; box-sizing:border-box;}
   .ovl-sbs img{max-height:80% !important; max-width:48% !important; flex:0 0 auto;}
   .ovl-col{position:relative; z-index:2; display:flex; flex-direction:column; align-items:flex-start; gap:3cqw; margin-left:-6cqw; padding-top:4cqw;}
@@ -1096,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.66"; // v9.66 FIX (Tar 2026-12-11, "the label page still lets staff make bills for products whose stock is 0 - 11 bills had no stock - add a check"): on the create/edit label page (1) a product whose POS stock is 0 can no longer be added to the lines (error toast), (2) pressing save first asks the DB (RPC ms_label_stock_check) whether every line is covered by the stock - for an edit only the EXTRA quantity compared with the existing POS bill counts - and if not, nothing is saved and the toast names the product, the stock and the quantity needed. The approval page (v9.64) already refuses to approve when the stock is short. Old behaviour was only a warning after saving.
+const APP_VERSION = "9.67"; // v9.67 NEW (Tar 2026-12-11, "pictures show 2-3 items, so customers may think the price is for all of them; write clearly that the CF price is for 1 box / 1 bag / 1 piece, like Papon"): the OBS price tag (and the app thumbnails) now say "1 <unit>: 149,000 ກີບ" instead of "ລາຄາ:". Unit per code in live_session_products.overlay_unit (ອັນ ກ່ອງ ຂວດ ຫຼອດ ກະປຸກ ຖົງ ຊອງ ແທ່ງ ຕະຫຼັບ ຊຸດ ຄູ່ ແຜ່ນ, or "-" = no unit, shows "ລາຄາ:"); resolved by SQL cf_unit_resolve = this code's unit, else the product's unit from any Live (set once, used on every Live), else "ຊຸດ" if the name has ຊຸດ/set, else "ອັນ". ChatGPT (server worker) reports the unit with each pack shot and fills older pictures when idle (pack_unit_todo_k / pack_set_unit_k); staff can change it with the 📦 unit picker on every product row/card (saves at once, OBS updates).
+// (previous text of this slot, kept) const APP_VERSION = "9.66"; // v9.66 FIX (Tar 2026-12-11, "the label page still lets staff make bills for products whose stock is 0 - 11 bills had no stock - add a check"): on the create/edit label page (1) a product whose POS stock is 0 can no longer be added to the lines (error toast), (2) pressing save first asks the DB (RPC ms_label_stock_check) whether every line is covered by the stock - for an edit only the EXTRA quantity compared with the existing POS bill counts - and if not, nothing is saved and the toast names the product, the stock and the quantity needed. The approval page (v9.64) already refuses to approve when the stock is short. Old behaviour was only a warning after saving.
 // (previous text of this slot, kept) const APP_VERSION = "9.65"; // v9.65 NEW (Tar 2026-12-11, "edits of a bill must be checked too: staff may add/remove/change items, or use out-of-stock items; tell the checker WHY the bill is waiting, and mark it when it is a newly created bill"): editing the product lines of a label that already has a POS bill no longer changes the POS bill / stock straight away. The edit is kept as WAITING FOR APPROVAL (shipping_labels.pos_change = edit, new lines in pos_pending_items; the old POS bill stays as it is) and the sticker cannot be printed until approved. The ✅ approval page now shows a badge 🆕 ບິນສ້າງໃໝ່ or ✏️ ແກ້ໄຂບິນ POS #no and, for edits, exactly what changed (➕ added / ➖ removed / 🔁 qty or price from -> to) and who edited; stock is checked only for the extra quantity. Approve = ms_label_pos_save edit (new POS bill version, stock adjusted); reject = old bill stays, reason shown to the admin. Changing only address/phone/COD (lines unchanged) needs no approval. Old labels made before v9.64 are covered too. DB: ms_label_pos_submit/get/approve/approvals_list v2, _ms_label_bill, column pos_change.
 // (previous text of this slot, kept) const APP_VERSION = "9.64"; // v9.64 NEW (Tar 2026-12-11, "admin chat staff accept orders before checking the stock; make a confirm step like the online orders: the label page must NOT create the POS bill / cut stock until the stock checker approves"): labels made on the create-label page with POS products are now saved as WAITING FOR APPROVAL (shipping_labels.pos_approval = pending, lines kept in pos_pending_items; RPC ms_label_pos_submit) - no POS bill, no stock cut, and the sticker CANNOT be printed (print button refuses pending/rejected labels). New page "✅ ອະນຸມັດບິນ POS": the stock checker (owners + names in table label_approvers: Larnoy, Touk) sees each waiting label with the lines and the live POS stock, presses ✅ approve (RPC ms_label_pos_approve: refuses if stock is not enough, otherwise creates the POS bill MS-LABEL and cuts stock exactly like before) or ❌ reject with a reason (RPC ms_label_pos_reject; the label shows the reason in the history list, staff fix and save again = back to waiting). Labels whose POS bill already exists (made before v9.64, or already approved) keep the old behaviour: edits go straight to the POS bill. Labels with no POS lines (typed items, quick labels, Pancake, online, Live CF) are not affected. Nav badge shows the number waiting.
 // (previous text of this slot, kept) const APP_VERSION = "9.63"; // v9.63 FIX (Tar 2026-12-10, phone screenshot: the picture of every product in the Live CF lists showed a broken "?" icon): the lists loaded the full 1-3 MB ChatGPT PNGs (about 150 of them) into 56 px boxes, which the phone gave up on. The lists (📷 table rows, 🖼️ cards, ✨ ChatGPT jobs) now load small previews from t/<path> in the live-overlay bucket (360 px, about 100 KB), made by the server packshot worker (thumb.ps1, right after each pack shot and, when idle, for older pictures via pack_thumb_todo_k). If a preview does not exist yet the full picture is loaded instead (data-full fallback). OBS still uses the full picture.
@@ -1822,7 +1824,7 @@ const APP_VERSION = "9.66"; // v9.66 FIX (Tar 2026-12-11, "the label page still 
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.65"; // (v9.65 text kept in the history comment lines above)
+const APP_VERSION_PREV = "9.66"; // (v9.66 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.64"; // (v9.64 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.63"; // (v9.63 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.62"; // (v9.62 text kept in the history comment lines above)
@@ -2005,7 +2007,7 @@ const APP_VERSION_PREV = "9.65"; // (v9.65 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.64"; // (v9.64 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.65"; // (v9.65 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.63"; // (v9.63 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.62"; // (v9.62 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.61"; // (v9.61 text kept in the history comment lines above)
@@ -15082,11 +15084,28 @@ function lcfOvlThumbImg(path, extra){ // v9.63 small preview (t/<path>, made by 
 function lcfOvlPublicUrl(path){ return SUPABASE_URL + "/storage/v1/object/public/live-overlay/" + String(path).split("/").map(encodeURIComponent).join("/"); }
 // v9.52: crown code pill + ribbon price banner, same look as overlay/index.html v3
 const LCF_OVL_CROWN = '<svg class="crown" viewBox="0 0 100 70"><defs><linearGradient id="ovlGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6b0"/><stop offset=".45" stop-color="#ffcf2e"/><stop offset="1" stop-color="#d98a00"/></linearGradient></defs><path d="M8 60 L4 18 L28 38 L50 6 L72 38 L96 18 L92 60 Z" fill="url(#ovlGold)" stroke="#8a5200" stroke-width="3" stroke-linejoin="round"/><rect x="8" y="56" width="84" height="11" rx="4" fill="url(#ovlGold)" stroke="#8a5200" stroke-width="3"/><circle cx="50" cy="8" r="6" fill="#ff3d8b" stroke="#8a5200" stroke-width="2"/><circle cx="50" cy="44" r="5" fill="#5fd3ff" stroke="#8a5200" stroke-width="2"/></svg>';
+const LCF_OVL_UNITS = ["ອັນ","ກ່ອງ","ຂວດ","ຫຼອດ","ກະປຸກ","ຖົງ","ຊອງ","ແທ່ງ","ຕະຫຼັບ","ຊຸດ","ຄູ່","ແຜ່ນ"]; // v9.67
+function lcfOvlUnitLbl(u){ return (u && u !== "-") ? "1 "+esc(u)+":" : "ລາຄາ:"; }
+function lcfOvlUnitSel(r){ // v9.67: unit picker shown on every product row/card ("1 ກ່ອງ:" on the OBS price tag)
+  const u = r.unit || "ອັນ";
+  return `<select class="ovl-unit" data-ovl-unit="${esc(r.id)}" title="ລາຄານີ້ແມ່ນສຳລັບ 1 ... (ສະແດງເທິງປ້າຍລາຄາ OBS)${r.overlay_unit?"":" — ຍັງບໍ່ໄດ້ຕັ້ງ, ເດົາອັດຕະໂນມັດ"}"${r.overlay_unit?"":` style="border-style:dashed;"`}>`
+    + LCF_OVL_UNITS.map(x=>`<option value="${esc(x)}" ${u===x?"selected":""}>1 ${esc(x)}</option>`).join("")
+    + `<option value="-" ${u==="-"?"selected":""}>(ບໍ່ສະແດງ)</option></select>`;
+}
+async function lcfOvlSetUnit(id, unit){ // v9.67
+  const L = lcf(); const row = (L.lsp||[]).find(x=>x.id===id); if(!row) return;
+  const { error } = await sb.from("live_session_products").update({overlay_unit: unit}).eq("id", id);
+  if(error){ showToast("⚠️ "+error.message); return; }
+  // the same product on other codes of this Live without their own unit follow it
+  (L.lsp||[]).forEach(x=>{ if(x.id===id){ x.overlay_unit = unit; x.unit = unit; } else if(x.product_id===row.product_id && !x.overlay_unit){ x.unit = unit; } });
+  showToast("✅ "+row.code+": "+(unit==="-" ? "ບໍ່ສະແດງຫົວໜ່ວຍ" : "ລາຄາສຳລັບ 1 "+unit));
+  render();
+}
 function lcfOvlDecHtml(r, promo){
   const ot = (h, gold)=>`<span class="ovl-ot${gold?" gold":""}"><span class="bk">${h}</span><span class="fr">${h}</span></span>`;
   const old = promo && Number(r.base_price) > Number(r.price) ? `<span class="old"><b>ໂປຣ</b>ປົກກະຕິ <s>${fmt(r.base_price)}</s></span>` : "";
   return `<div class="ovl-dec ovl-dec-code">${LCF_OVL_CROWN}<div class="pill">${ot('<span class="lbl">ລະຫັດ:</span>'+esc(r.code))}</div></div>`
-       + `<div class="ovl-dec ovl-dec-price"><div class="pill">${old}${ot('<span class="lbl">ລາຄາ:</span>'+fmt(r.price)+'<span class="kip">ກີບ</span>', true)}</div></div>`;
+       + `<div class="ovl-dec ovl-dec-price"><div class="pill">${old}${ot('<span class="lbl">'+lcfOvlUnitLbl(r.unit)+'</span>'+fmt(r.price)+'<span class="kip">ກີບ</span>', true)}</div></div>`;
 }
 function lcfOvlCardOk(el, q, noImg){
   if(noImg && el.getAttribute("data-ovl-img")==="1") return false;
@@ -15114,7 +15133,7 @@ function renderLcfOverlay(s){
         ${img ? `${tagOn ? `<div class="ovl-sbs">${lcfOvlThumbImg(img)}<div class="ovl-col">${lcfOvlDecHtml(r, promo)}</div></div>` : lcfOvlThumbImg(img)}${shared?`<span class="ovl-shared" title="ຮູບຂອງສິນຄ້ານີ້ຈາກ Live ກ່ອນ — ອັບໂຫຼດໃໝ່ໄດ້ຖ້າຕ້ອງການປ່ຽນ">♻️ ຮູບຈາກ Live ກ່ອນ</span>`:""}` : `<div class="ovl-noimg"><b>${esc(r.code)}</b><span>ບໍ່ມີຮູບ — ຈະສະແດງເປັນບັດຂໍ້ຄວາມ</span></div>`}
         ${on?`<span class="ovl-live">🔴 ກຳລັງສະແດງ</span>`:""}${slotOf(r.id)?`<span class="ovl-slotno">📌 ຊ່ອງ ${slotOf(r.id)}</span>`:""}${lcfPkOpenFor(r.id)?`<span class="ovl-shared" style="bottom:auto; top:34px;">⏳ ChatGPT</span>`:""}
       </div>
-      <div class="ovl-meta"><b>${esc(r.code)}</b>${promo?" 🔥":""}${closed?" 🔒":""}<span>${esc(r.name||"")}</span><span>💰 ${fmt(r.price)} ກີບ</span></div>
+      <div class="ovl-meta"><b>${esc(r.code)}</b>${promo?" 🔥":""}${closed?" 🔒":""}<span>${esc(r.name||"")}</span><span>💰 ${fmt(r.price)} ກີບ ${ended?"":lcfOvlUnitSel(r)}</span></div>
       ${ended?"":`<div class="ovl-btns">
         <button type="button" class="btn btn-sm" data-ovl-show="${esc(r.id)}">🎬 ສະແດງ</button>
         <button type="button" class="btn btn-sm btn-outline" ${slotOf(r.id)?`data-ovl-unpin="${esc(slotOf(r.id))}" title="ເອົາອອກຈາກຊ່ອງ ${esc(slotOf(r.id))}" style="background:#3a4bc7; color:#fff; border-color:#3a4bc7;"`:`data-ovl-pin="${esc(r.id)}" title="ປັກໄວ້ໃນຊ່ອງ OBS (ສະແດງຫຼາຍລະຫັດພ້ອມກັນ)"`}>📌</button>
@@ -15130,7 +15149,7 @@ function renderLcfOverlay(s){
     const hidden = !lcfOvlCardOk({getAttribute:k=>({"data-ovl-img":img?"1":"0","data-ovl-q":(String(r.code||"")+" "+String(r.name||"")).toLowerCase()})[k]}, q, noImg);
     return `<div class="ovl-card ovl-row${on?" on":""}" data-ovl-card="${esc(r.id)}" data-ovl-img="${img?1:0}" data-ovl-q="${esc((String(r.code||"")+" "+String(r.name||"")).toLowerCase())}" ${hidden?'style="display:none;"':""}>
       <div class="ovl-rthumb" ${ended||tab==="up"?"":`data-ovl-show="${esc(r.id)}"`}>${img?lcfOvlThumbImg(img):`<span class="nc">${esc(r.code)}</span>`}</div>
-      <div class="ovl-rmeta"><div><b>${esc(r.code)}</b>${promo?" 🔥":""}${closed?" 🔒":""} · 💰 ${fmt(r.price)} ກີບ</div><div class="nm">${esc(r.name||"")}</div>
+      <div class="ovl-rmeta"><div><b>${esc(r.code)}</b>${promo?" 🔥":""}${closed?" 🔒":""} · 💰 ${fmt(r.price)} ກີບ ${ended?"":lcfOvlUnitSel(r)}</div><div class="nm">${esc(r.name||"")}</div>
         <div class="chips">${on?`<span style="background:#ffe3e6;color:#d63a45;">🔴 ກຳລັງສະແດງ</span>`:""}${sl?`<span>📌 ຊ່ອງ ${sl}</span>`:""}${pk?`<span style="background:#fff4cc;color:#8a6d00;">⏳ ChatGPT</span>`:""}${!img?`<span style="background:#eee;color:#666;">ບໍ່ມີຮູບ</span>`:""}${shared?`<span style="background:#eee;color:#555;">♻️ Live ກ່ອນ</span>`:""}</div></div>
       ${ended?"":`<div class="ovl-rbtns">${tab==="up" ? `
         <label class="btn btn-sm" title="ຖ່າຍ / ເລືອກຮູບຂອງລະຫັດນີ້" style="cursor:pointer;">📷<input type="file" accept="image/*" data-ovl-file="${esc(r.id)}" hidden></label>
@@ -15337,7 +15356,7 @@ function lcfOvlDemoUrl(st){ // v9.59: overlay page in demo mode for the live pre
   let r = s && s.overlay_visible ? rows.find(x=>x.id===s.overlay_lsp_id) : null;
   if(!imgOf(r)) r = rows.find(x=>imgOf(x)) || rows[0];
   st = st || (s && s.overlay_style) || {};
-  const q = new URLSearchParams({demo:"1", code:(r&&r.code)||"A1", price:String((r&&r.price)||99000), preset:st.preset||"crown", size:"80"});
+  const q = new URLSearchParams({demo:"1", code:(r&&r.code)||"A1", price:String((r&&r.price)||99000), unit:(r&&r.unit)||"ອັນ", preset:st.preset||"crown", size:"80"});
   if(imgOf(r)) q.set("img", imgOf(r));
   if(st.font && st.file){ q.set("font", st.font); q.set("file", st.file); if(st.srv) q.set("srv","1"); }
   return "overlay/?" + q.toString();
@@ -16421,6 +16440,7 @@ function attachLiveCfEvents(){
   const ovfn = $("ovl-font"); if(ovfn) ovfn.addEventListener("change", e=>{ const f = LCF_OVL_FONTS.find(x=>x[0]===e.target.value); lcfOvlSetStyle(f ? {font:f[0], file:f[2], srv:!!f[3]} : {font:null, file:null, srv:false}); });
   const pkm = $("pk-multi"); if(pkm) pkm.addEventListener("change", async e=>{ const f = Array.from(e.target.files||[]); e.target.value = ""; await lcfPkUploadMany(f); }); // v9.55
   const ovm = $("ovl-multi"); if(ovm) ovm.addEventListener("change", async e=>{ const f = Array.from(e.target.files||[]); e.target.value = ""; await lcfOvlUploadMany(f); });
+  document.querySelectorAll("[data-ovl-unit]").forEach(el=>{ el.addEventListener("click", e=>e.stopPropagation()); el.addEventListener("change", e=>lcfOvlSetUnit(el.getAttribute("data-ovl-unit"), e.target.value)); }); // v9.67
   document.querySelectorAll("[data-ovl-file]").forEach(el=>el.addEventListener("change", async e=>{
     const f = e.target.files && e.target.files[0]; const id = el.getAttribute("data-ovl-file"); e.target.value = "";
     const row = (L.lsp||[]).find(x=>x.id===id); if(!f || !row) return;

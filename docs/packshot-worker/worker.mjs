@@ -1,4 +1,4 @@
-// Packshot worker (Windows server) — Marketing Studio v9.55 (+ thumbnails v9.63)
+// Packshot worker (Windows server) — Marketing Studio v9.55 (+ thumbnails v9.63, + sale unit v9.67)
 // Takes jobs from live_packshot_jobs, has ChatGPT (Codex CLI, signed in with Tar's ChatGPT plan) turn the
 // staff photo into a pack shot with Tar's locked rules, uploads the PNG and makes it the OBS picture of the code.
 // Run: node worker.mjs   (Node 18+). Settings in config.json next to this file (see config.example.json).
@@ -23,6 +23,15 @@ const WORK = join(HERE, "work"); mkdirSync(WORK, { recursive: true });
 const COUNT_FILE = join(HERE, "count.json");
 const THUMB_MAX = CFG.thumb_max ?? 360;      // small preview pictures for the app lists (t/<path>), made with thumb.ps1
 const TDIR = join(WORK, "_thumbs"); mkdirSync(TDIR, { recursive: true });
+const UNIT_MAP = { box: "ກ່ອງ", carton: "ກ່ອງ", case: "ກ່ອງ", bottle: "ຂວດ", tube: "ຫຼອດ", jar: "ກະປຸກ", tub: "ກະປຸກ", pot: "ກະປຸກ",
+  bag: "ຖົງ", pouch: "ຖົງ", sachet: "ຊອງ", packet: "ຊອງ", stick: "ແທ່ງ", pencil: "ແທ່ງ", compact: "ຕະຫຼັບ", palette: "ຕະຫຼັບ",
+  set: "ຊຸດ", pair: "ຄູ່", sheet: "ແຜ່ນ", mask: "ແຜ່ນ", piece: "ອັນ", item: "ອັນ" };
+const UNIT_ASK = "how ONE item that a customer buys is packaged (look at the outer packaging of a single item; if the photo shows several of the same item, describe just one): box, bottle, tube, jar, bag, sachet, stick, compact, set, pair, sheet or piece";
+function parseUnit(text) {
+  const m = String(text || "").match(/UNIT\s*[:=]\s*([A-Za-z]+)/i);
+  return m ? UNIT_MAP[m[1].toLowerCase()] || null : null;
+}
+const unitSkip = new Set();                  // live_session_products ids ChatGPT could not classify (once per run)
 const thumbSkip = new Set();                 // paths that could not be made into a thumbnail (tried once per run)
 
 const RULES = readFileSync(join(HERE, "prompt.txt"), "utf8");
@@ -106,6 +115,29 @@ async function thumbBacklog() {
   return todo.length;
 }
 
+// ---- sale unit for older pictures ("1 ກ່ອງ:" on the OBS price tag): ask ChatGPT to look at the picture, no image generation ----
+async function unitBacklog() {
+  let todo = [];
+  try { todo = await rpc("pack_unit_todo_k", { p_key: WKEY, p_limit: 20 }); } catch (e) { log("unit list failed: " + e.message); return 0; }
+  const it = (todo || []).find((x) => x && x.id && !unitSkip.has(x.id));
+  if (!it) return 0;
+  unitSkip.add(it.id);
+  const dir = join(WORK, "_unit"); rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
+  try {
+    const ext = extname(it.image_path).toLowerCase() || ".png";
+    const r = await fetch(pubUrl(it.image_path)); if (!r.ok) throw new Error("download http " + r.status);
+    const f = join(dir, "item" + ext); writeFileSync(f, Buffer.from(await r.arrayBuffer()));
+    const prompt = `Look at the attached product picture (product name in the shop: ${it.name || "unknown"}). Do NOT generate or edit any image and do not run shell commands. Answer with exactly one line: UNIT: <one word> telling ${UNIT_ASK}.`;
+    const res = await runCodex(dir, f, prompt);
+    let txt = ""; try { txt = readFileSync(join(dir, "last.txt"), "utf8"); } catch {}
+    const unit = parseUnit(txt) || parseUnit(res.out.slice(-400));
+    if (!unit) { if (LIMIT_RE.test(res.out)) throw new LimitError("ChatGPT usage limit (unit check)"); log(`unit ${it.id.slice(0, 8)}: no answer`); return 1; }
+    await rpc("pack_set_unit_k", { p_key: WKEY, p_lsp_id: it.id, p_unit: unit });
+    log(`unit ${it.name || it.id.slice(0, 8)} -> 1 ${unit}`);
+  } catch (e) { if (e instanceof LimitError) throw e; log("unit check failed: " + e.message); }
+  return 1;
+}
+
 async function status(state, message) {
   try { await rpc("pack_status_k", { p_key: WKEY, p_worker: WORKER, p_state: state, p_message: message || null, p_done_today: todayCount().n }); } catch (e) { log("status update failed: " + e.message); }
 }
@@ -118,7 +150,7 @@ async function doJob(j) {
   const rawFile = join(dir, "input" + (extname(j.raw_path) || ".jpg"));
   writeFileSync(rawFile, Buffer.from(await r.arrayBuffer()));
   const prompt = RULES + (j.note ? `\n\nExtra request from the shop for this picture: ${j.note}` : "") +
-    "\n\nThe photo is the attached image. Use your image generation tool to create ONE pack shot image from it. Do not run shell commands and do not try to save or copy files yourself. Even if some small detail is not perfect, keep the generated image: the shop staff will review it. When the image is generated, your final answer must be ONLY the full file path of the generated image file on one line, nothing else.";
+    "\n\nThe photo is the attached image. Use your image generation tool to create ONE pack shot image from it. Do not run shell commands and do not try to save or copy files yourself. Even if some small detail is not perfect, keep the generated image: the shop staff will review it. When the image is generated, your final answer must be exactly two lines: line 1 = ONLY the full file path of the generated image file; line 2 = UNIT: <one word> telling " + UNIT_ASK + ".";
   log(`job ${j.code} (${j.id.slice(0, 8)}) attempt ${j.attempts}: running Codex...`);
   const res = await runCodex(dir, rawFile, prompt);
   writeFileSync(join(dir, "codex.log"), res.out);
@@ -133,11 +165,12 @@ async function doJob(j) {
   const path = `${j.session_id}/${j.code.replace(/[^A-Za-z0-9_-]/g, "_")}-pk-${Date.now()}.${ext === "jpeg" ? "jpg" : ext}`;
   const up = await fetch(`${URL0}/storage/v1/object/live-overlay/${path}`, { method: "POST", headers: { ...H, "Content-Type": type, "x-upsert": "false" }, body: readFileSync(outFile) });
   if (!up.ok) throw new Error("upload http " + up.status + ": " + (await up.text()).slice(0, 200));
-  await rpc("pack_finish_k", { p_key: WKEY, p_id: j.id, p_result_path: path, p_error: null });
+  let unit = null; try { unit = parseUnit(readFileSync(join(dir, "last.txt"), "utf8")); } catch {}
+  await rpc("pack_finish_k", { p_key: WKEY, p_id: j.id, p_result_path: path, p_error: null, p_unit: unit });
   bump();
   await safeThumb(path, outFile);                 // small preview of the pack shot
   if (/\.(png|jpe?g)$/i.test(j.raw_path)) await safeThumb(j.raw_path, rawFile);   // and of the staff photo
-  log(`job ${j.code} done -> ${path}`);
+  log(`job ${j.code} done -> ${path}${unit ? " (1 " + unit + ")" : ""}`);
   await status("ok", null);
 }
 
@@ -147,7 +180,14 @@ for (;;) {
   try {
     if (MAX_PER_DAY > 0 && todayCount().n >= MAX_PER_DAY) { await status("cap", "daily cap " + MAX_PER_DAY + " reached"); await sleep(10 * 60000); continue; }
     const jobs = await rpc("pack_claim_k", { p_key: WKEY, p_worker: WORKER });
-    if (!jobs.length) { const busy = await thumbBacklog(); await sleep(busy ? 1000 : IDLE_SEC * 1000); continue; }
+    if (!jobs.length) {
+      let busy = await thumbBacklog();
+      if (!busy) {
+        try { busy = await unitBacklog(); }
+        catch (e) { if (e instanceof LimitError) { await status("limit", e.message); await sleep(LIMIT_PAUSE_MIN * 60000); continue; } throw e; }
+      }
+      await sleep(busy ? 1000 : IDLE_SEC * 1000); continue;
+    }
     const j = jobs[0];
     try { await doJob(j); }
     catch (e) {
