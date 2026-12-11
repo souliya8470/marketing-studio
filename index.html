@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.77"; // v9.77 NEW (Tar 2026-12-11, "the shop logo is a PNG but I am not sure its background is transparent — cut it with AI so it is transparent on the live"): 🖼️ logo upload in ✨ ລູກຫຼິ້ນໃນໄລຟ໌ has "✂️ ຕັດພື້ນຫຼັງອັດຕະໂນມັດ" (default on, remembered per browser ms_fx_logocut). lcfFxLogoPrep: (1) picture already transparent at its border -> kept as it is; (2) plain one-colour background (>= 85% of the border within distance 38 of the median border colour) -> that colour is removed by a flood fill from the border with soft edges and colour clean-up, so white letters INSIDE the logo stay; (3) photo-like background -> in-browser AI cut (same imgly module as before, poster/bgremove.bundle.js). Then transparent margins are trimmed (3% kept), max 1024 px, saved as PNG. The toast says which way was used; the preview in the box is on a checkerboard so the transparency is visible. Untick to upload the file unchanged.
+const APP_VERSION = "9.78"; // v9.78 NEW (Tar 2026-12-11, phone screenshot: the left/right edges and the top/bottom of his portrait live are cut on Facebook although the OBS layout looked fine): ✨ ລູກຫຼິ້ນໃນໄລຟ໌ has a 📐 ເສັ້ນຂອບປອດໄພ switch. overlay/fx.html draws the phone safe area on the canvas: red = cut on phones (10% each side, the FB app fills a taller phone screen with the 9:16 picture) or covered by Facebook buttons (top 12%) and the comment box (bottom 16%), green dashed box = safe. Meant for arranging the layout; it shows on the live too, so switch it off before going live (the button says so).
+// (previous text of this slot, kept) const APP_VERSION = "9.77"; // v9.77 NEW (Tar 2026-12-11, "the shop logo is a PNG but I am not sure its background is transparent — cut it with AI so it is transparent on the live"): 🖼️ logo upload in ✨ ລູກຫຼິ້ນໃນໄລຟ໌ has "✂️ ຕັດພື້ນຫຼັງອັດຕະໂນມັດ" (default on, remembered per browser ms_fx_logocut). lcfFxLogoPrep: (1) picture already transparent at its border -> kept as it is; (2) plain one-colour background (>= 85% of the border within distance 38 of the median border colour) -> that colour is removed by a flood fill from the border with soft edges and colour clean-up, so white letters INSIDE the logo stay; (3) photo-like background -> in-browser AI cut (same imgly module as before, poster/bgremove.bundle.js). Then transparent margins are trimmed (3% kept), max 1024 px, saved as PNG. The toast says which way was used; the preview in the box is on a checkerboard so the transparency is visible. Untick to upload the file unchanged.
 // (previous text of this slot, kept) const APP_VERSION = "9.76"; // v9.76 CHANGE (Tar 2026-12-11, "our system does not need customers to type CF, the code alone is captured — do not make it harder for them"): OBS texts no longer ask to type CF. 📢 ticker default 2nd message "ສັ່ງງ່າຍໆ ພິມແຕ່ລະຫັດສິນຄ້າ ເຊັ່ນ A11 (ຢາກໄດ້ 2 ອັນ ພິມ A11 2)", 📋 code list default title "ລະຫັດສິນຄ້າ" and footer "ພິມແຕ່ລະຫັດສິນຄ້າ ເຊັ່ນ A11 ເພື່ອສັ່ງຊື້ 💖" (overlay/list.html, overlay/ticker.html demo texts too).
 // (previous text of this slot, kept) const APP_VERSION = "9.75"; // v9.75 FIX (Tar 2026-12-11, "the reply-to-the-shop message does not show in OBS"): he saved the 📢 ticker text with 💾 but the bar was still ⚪ off. 💾 now saves AND switches the bar on (button reads "💾 ບັນທຶກ ແລະ ເປີດ" while it is off); same for the 📋 code list box. Turning off stays on the 🟢/⚪ button.
 // (previous text of this slot, kept) const APP_VERSION = "9.74"; // v9.74 NEW (Tar 2026-12-11, picked from the list of what cosmetics live sellers put on OBS: flash-sale countdown, "CF done" pop-ups with the buyer name, stock-left badge, shop logo + frame, starting / break / thank-you screens, "build them all in Marketing Studio, we switch on what we use"): 🎬 ຄວບຄຸມ OBS has a ✨ ລູກຫຼິ້ນໃນໄລຟ໌ box. ONE OBS Browser (OBS link + &fx=1 = overlay/fx.html, canvas size, on top) shows: ⏱️ countdown (1-30 min buttons, title, top/middle/bottom, red shake in the last 10 s, "ໝົດເວລາ!"), 🎉 pop-ups for every new CF in this Live (name shortened to 3 letters + ••• by default), 🖼️ shop logo (upload, corner, size), 🌸 frame (colour also used by the pop-ups/countdown), 📺 full screens ກຳລັງຈະເລີ່ມ / ພັກ / ຂອບໃຈ with editable text. 🔥 stock badge ("ເຫຼືອ N ກ່ອງ" / "ໝົດແລ້ວ") is drawn on the product pictures (main + slots) when stock left <= the chosen number. Settings in live_sessions.overlay_fx (falls back to the newest of the same OBS link); data from cf_overlay_fx (+ CF items of the last 3 min, server clock) and cf_overlay_get (stock_left, stock).
@@ -1834,7 +1835,7 @@ const APP_VERSION = "9.77"; // v9.77 NEW (Tar 2026-12-11, "the shop logo is a PN
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.76"; // (v9.76 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.77"; // (v9.77 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.68"; // (v9.68 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.67"; // (v9.67 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.66"; // (v9.66 text kept in the history comment lines above)
@@ -2020,7 +2021,7 @@ const APP_VERSION_PREV = "9.76"; // (v9.76 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.75"; // (v9.75 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.76"; // (v9.76 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.67"; // (v9.67 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.66"; // (v9.66 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.65"; // (v9.65 text kept in the history comment lines above)
@@ -15875,7 +15876,7 @@ function lcfOvlInherit(s, key){ // v9.74: a new Live uses the newest settings of
 function lcfFx(s){ const own = !!(s && s.overlay_fx); let f = lcfOvlInherit(s, "overlay_fx") || {};
   if(!own && (f.cd || f.screen)){ f = Object.assign({}, f, {cd:Object.assign({}, f.cd, {on:false}), screen:Object.assign({}, f.screen, {mode:"none"})}); } return {frame:Object.assign({on:false, theme:"pink"}, f.frame), logo:Object.assign({on:false, path:null, pos:"tr", size:2}, f.logo),
   cd:Object.assign({on:false, end:0, title:"⚡ FLASH SALE", pos:"top"}, f.cd), pop:Object.assign({on:true, pos:"bl", mask:true}, f.pop),
-  screen:Object.assign({mode:"none"}, f.screen), stock:Object.assign({on:false, max:5}, f.stock)}; }
+  screen:Object.assign({mode:"none"}, f.screen), stock:Object.assign({on:false, max:5}, f.stock), guide:Object.assign({on:false}, f.guide)}; }
 async function lcfFxSave(mut, msg){
   const s = lcfSession(); if(!s) return;
   const f = lcfFx(s); mut(f);
@@ -15894,6 +15895,9 @@ function lcfFxHtml(s){
       <b>✨ ລູກຫຼິ້ນໃນໄລຟ໌</b>
       <button type="button" class="btn btn-sm btn-outline" data-fx-act="copy">📋 ກ໊ອບລິ້ງລູກຫຼິ້ນ (OBS)</button>
       <span class="small-muted">ໃນ OBS: Browser ໃໝ່ 1 ອັນ, ຂະໜາດເທົ່າຈໍ (1080 × 1920 ແນວຕັ້ງ), ໄວ້ເທິງສຸດ. ທຸກຢ່າງລຸ່ມນີ້ຂຶ້ນຜ່ານ Browser ດຽວນີ້.</span>
+    </div>
+    <div style="${row}"><b>📐 ເສັ້ນຂອບປອດໄພ</b> ${onb("guide", f.guide.on, f.guide.on ? "ເປີດຢູ່ — ⚠️ ລູກຄ້າເຫັນນຳ, ປິດກ່ອນໄລຟ໌" : "ປິດ")}
+      <span class="small-muted">ເປີດຕອນຈັດວາງໃນ OBS: ສີແດງ = ໂທລະສັບຕັດອອກ ຫຼື ປຸ່ມ Facebook ບັງ, ກອບສີຂຽວ = ບ່ອນປອດໄພ.</span>
     </div>
     <div style="${row}"><b>⏱️ ນັບຖອຍຫຼັງ</b>
       ${[1,3,5,10,15,30].map(m=>`<button type="button" class="btn btn-sm btn-outline" data-fx-cd="${m}">▶ ${m} ນາທີ</button>`).join("")}
@@ -15951,7 +15955,7 @@ async function lcfFxAct(kind, arg){
   if(kind==="cd") return lcfFxSave(f=>{ lcfFxReadForm(f); f.cd.on = true; f.cd.end = Date.now() + Number(arg)*60000; }, "⏱️ ເລີ່ມນັບຖອຍຫຼັງ "+arg+" ນາທີ");
   if(kind==="cdstop") return lcfFxSave(f=>{ f.cd.on = false; }, "⏹ ຢຸດນັບຖອຍຫຼັງແລ້ວ");
   if(kind==="scr") return lcfFxSave(f=>{ lcfFxReadForm(f); f.screen.mode = arg; }, arg==="none" ? "❌ ປິດໜ້າຈໍເຕັມແລ້ວ" : "📺 ສະແດງໜ້າຈໍເຕັມແລ້ວ");
-  if(["pop","stock","logo","frame"].includes(kind)) return lcfFxSave(f=>{ lcfFxReadForm(f);
+  if(["pop","stock","logo","frame","guide"].includes(kind)) return lcfFxSave(f=>{ lcfFxReadForm(f);
     if(kind==="logo" && !f.logo.path && !f.logo.on){ showToast("⚠️ ອັບໂຫຼດໂລໂກ້ກ່ອນ", "error"); throw new Error("nologo"); }
     f[kind].on = !f[kind].on; }, "✅ ບັນທຶກແລ້ວ").catch(()=>{});
 }

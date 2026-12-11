@@ -13,6 +13,7 @@
   overlay_fx = {frame:{on,theme}, logo:{on,path,pos tl|tr|bl|br,size 1-3}, cd:{on,end(ms),title,pos top|mid|bot},
                 pop:{on,pos bl|br|tl|tr,mask}, screen:{mode none|start|brb|end, start:[title,sub], brb:[..], end:[..]}, stock:{on,max}}
   URL options: &test=1 checkerboard; &demo=1 shows everything with sample data.
+  v1.1 (2026-12-11): fx.guide.on draws the phone safe area (red = cut / covered on phones, green box = safe) for arranging the OBS layout; logo, countdown and CF pop-ups now sit inside that safe area.
 -->
 <style>
   @font-face{font-family:"OvL"; src:url(../poster/fonts/lao900.woff2) format("woff2"); font-weight:900;}
@@ -39,13 +40,13 @@
   /* logo */
   #logo{position:absolute; z-index:5; width:16vmin; filter:drop-shadow(0 .6vmin 1.2vmin rgba(0,0,0,.45)); animation:float 4s ease-in-out infinite;}
   #logo.s1{width:11vmin;} #logo.s3{width:24vmin;}
-  #logo.tl{left:4vmin; top:4vmin;} #logo.tr{right:4vmin; top:4vmin;} #logo.bl{left:4vmin; bottom:4vmin;} #logo.br{right:4vmin; bottom:4vmin;}
+  #logo.tl{left:11%; top:13%;} #logo.tr{right:11%; top:13%;} #logo.bl{left:11%; bottom:17%;} #logo.br{right:11%; bottom:17%;} /* v1.1: inside the phone safe area */
   @keyframes float{0%,100%{transform:translateY(0)} 50%{transform:translateY(-.8vmin)}}
 
   /* countdown */
   #cd{position:absolute; left:50%; z-index:6; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:.4vmin; padding:1.6vmin 4vmin 2vmin;
     border-radius:4vmin; background:linear-gradient(180deg,var(--a),var(--b)); box-shadow:0 0 0 .8vmin var(--edge), 0 0 0 1.3vmin var(--deep), 0 1.6vmin 3vmin rgba(0,0,0,.45); color:#fff;}
-  #cd.top{top:6vmin;} #cd.mid{top:50%; transform:translate(-50%,-50%);} #cd.bot{bottom:8vmin;}
+  #cd.top{top:13%;} #cd.mid{top:50%; transform:translate(-50%,-50%);} #cd.bot{bottom:17%;}
   #cd .t{font-size:4.4vmin; letter-spacing:.02em; white-space:nowrap;}
   #cd .n{font-size:11vmin; line-height:1; font-variant-numeric:tabular-nums; background:linear-gradient(180deg,#fffbe0 0%,#ffe066 40%,#ffb300 70%,#fff1a6 100%);
     -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 .5vmin 0 var(--deep)) drop-shadow(0 0 .2vmin var(--deep));}
@@ -54,8 +55,8 @@
   @keyframes shake{0%,100%{margin-left:0} 25%{margin-left:-.5vmin} 75%{margin-left:.5vmin}}
 
   /* CF pop-ups */
-  #pops{position:absolute; z-index:7; display:flex; flex-direction:column; gap:1.4vmin; width:min(80vw, 70vmin);}
-  #pops.bl{left:4vmin; bottom:16vmin;} #pops.br{right:4vmin; bottom:16vmin; align-items:flex-end;} #pops.tl{left:4vmin; top:24vmin;} #pops.tr{right:4vmin; top:24vmin; align-items:flex-end;}
+  #pops{position:absolute; z-index:7; display:flex; flex-direction:column; gap:1.4vmin; width:min(78vw, 70vmin);}
+  #pops.bl{left:11%; bottom:18%;} #pops.br{right:11%; bottom:18%; align-items:flex-end;} #pops.tl{left:11%; top:20%;} #pops.tr{right:11%; top:20%; align-items:flex-end;}
   .pop{display:inline-flex; align-items:center; gap:1.4vmin; padding:1.3vmin 3vmin 1.3vmin 1.6vmin; border-radius:999px; color:#fff; font-size:4vmin; white-space:nowrap;
     background:linear-gradient(90deg,var(--b),var(--a)); box-shadow:0 0 0 .6vmin var(--edge), 0 1vmin 2vmin rgba(0,0,0,.4);
     animation:popin .55s cubic-bezier(.2,1.4,.4,1) both;}
@@ -66,6 +67,13 @@
   @keyframes popout{to{transform:translateY(40%) scale(.8); opacity:0}}
   @keyframes spin{0%,100%{transform:rotate(-12deg) scale(1)} 50%{transform:rotate(12deg) scale(1.15)}}
 
+  /* v1.1 safe-area guide (phones crop ~9% each side of a 9:16 live, FB buttons cover the top and the bottom) */
+  #guide{position:absolute; inset:0; z-index:30; pointer-events:none;}
+  #guide .cut{position:absolute; background:repeating-linear-gradient(45deg, rgba(255,0,60,.38) 0 2vmin, rgba(255,0,60,.18) 2vmin 4vmin);}
+  #guide .l{left:0; top:0; bottom:0; width:10%;} #guide .r{right:0; top:0; bottom:0; width:10%;}
+  #guide .t{left:10%; right:10%; top:0; height:12%;} #guide .b{left:10%; right:10%; bottom:0; height:16%;}
+  #guide .box{position:absolute; left:10%; right:10%; top:12%; bottom:16%; border:.5vmin dashed #00e676; box-sizing:border-box;}
+  #guide .lb{position:absolute; left:50%; transform:translateX(-50%); padding:.5vmin 2vmin; border-radius:1.5vmin; background:rgba(0,0,0,.7); color:#fff; font-size:3vmin; white-space:nowrap;}
   /* full screens */
   #scr{position:absolute; inset:0; z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3vmin; text-align:center; color:#fff;
     background:radial-gradient(120% 90% at 50% 30%, var(--a) 0%, var(--b) 55%, var(--deep) 100%); opacity:0; transition:opacity .6s; overflow:hidden; padding:6vmin; box-sizing:border-box;}
@@ -88,6 +96,8 @@
 <img id="logo" class="hide" alt="">
 <div id="cd" class="hide top"><div class="t out" id="cdt">⚡ FLASH SALE</div><div class="n" id="cdn">05:00</div></div>
 <div id="pops" class="bl"></div>
+<div id="guide" class="hide"><div class="cut l"></div><div class="cut r"></div><div class="cut t"></div><div class="cut b"></div><div class="box"></div>
+  <div class="lb" style="top:13%;">✅ ວາງຂອງສຳຄັນໃນກອບສີຂຽວ</div><div class="lb" style="top:4%;">🚫 ປຸ່ມ Facebook ບັງ</div><div class="lb" style="bottom:6%;">🚫 ປ່ອງຄອມເມັ້ນບັງ</div></div>
 <div id="scr"><img id="scrlogo" class="hide" alt=""><div class="h out" id="scrh"></div><div class="sub out" id="scrs"></div><div class="dots"><span></span><span></span><span></span></div></div>
 <script>
 (function(){
@@ -142,6 +152,7 @@
     // CF items: first load only marks what is already there
     (d.cf || []).forEach(function(it){ if(!seen[it.id]){ seen[it.id] = 1; if(!firstLoad && pp.on !== false && !ended) queue.push(it); } });
     firstLoad = false;
+    $("guide").classList.toggle("hide", !(fx.guide && fx.guide.on));
     // full screen
     var sc = fx.screen || {}, mode = ["start","brb","end"].indexOf(sc.mode) >= 0 ? sc.mode : null, scr = $("scr");
     if(mode && !ended){
@@ -174,7 +185,7 @@
   if(q.get("demo") === "1"){
     clockOff = 0;
     apply({fx: {frame: {on: true, theme: q.get("theme") || "pink"}, cd: {on: true, end: Date.now() + 5 * 60000, title: "⚡ FLASH SALE ລົດ 50%", pos: "top"}, pop: {on: true, pos: "bl"},
-      screen: {mode: q.get("screen") || "none"}}, cf: []});
+      screen: {mode: q.get("screen") || "none"}, guide: {on: q.get("guide") === "1"}}, cf: []});
     var names = ["ສົມໃຈ ພົມມະວົງ","ນ້ອຍ ແກ້ວມະນີ","Bee Bee","ພອນສະຫວັນ"], codes = ["A11","A13","A21","A7"], k = 0;
     setInterval(function(){ queue.push({id: "d" + k, who: names[k % 4], code: codes[k % 4], qty: k % 3 === 2 ? 2 : 1}); k++; }, 1600);
     return;
