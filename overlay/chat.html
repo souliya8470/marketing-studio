@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="lo">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live comments</title>
+<!--
+  Marketing Studio — Facebook comments for the HOST monitor (v1, 2026-12-11, Tar: "show the real-time comments on the big screen
+  the host watches, like on the phone").
+  Not meant for the stream: in OBS put it in a separate scene "ຈໍຄົນໄລຟ໌" = (main scene as a Scene source) + this Browser source,
+  then right-click that scene -> Fullscreen Projector -> the host monitor. The live keeps using the main scene, so viewers never see it,
+  and the host sees the OBS picture without Facebook's ~10 s delay.
+  URL = the OBS link + &chat=1 (overlay/index.html forwards here). Comments come from live_comments (captured by Live CF) via
+  cf_overlay_chat every 1.5 s. CF comments get a green badge, out-of-stock ones red. &n=8 rows, &size=1.3 text scale, &test=1, &demo=1.
+-->
+<style>
+  @font-face{font-family:"OvL"; src:url(../poster/fonts/lao900.woff2) format("woff2"); font-weight:900;}
+  @font-face{font-family:"OvL"; src:url(../poster/fonts/latin900.woff2) format("woff2"); font-weight:900; unicode-range:U+0000-00FF,U+20AD;}
+  @font-face{font-family:"OvL8"; src:url(../poster/fonts/lao800.woff2) format("woff2");}
+  html,body{margin:0; padding:0; width:100%; height:100%; background:transparent; overflow:hidden;}
+  body.test{background:repeating-conic-gradient(#555 0% 25%, #777 0% 50%) 50% / 40px 40px;}
+  #list{position:absolute; left:2.5vw; right:2.5vw; bottom:2.5vh; display:flex; flex-direction:column; align-items:flex-start; gap:1.1vmin;
+    font-family:"OvL8","OvL","Noto Sans Lao","Phetsarath OT",system-ui,sans-serif; --s:1;}
+  .c{max-width:100%; box-sizing:border-box; padding:1.1vmin 2.2vmin 1.3vmin; border-radius:2.4vmin; background:rgba(0,0,0,.62); color:#fff;
+    font-size:calc(3.6vmin * var(--s)); line-height:1.3; box-shadow:0 .4vmin 1.2vmin rgba(0,0,0,.35); animation:in .35s ease-out both; word-break:break-word;}
+  .c .n{font-family:"OvL",sans-serif; font-weight:900; color:#ffd75e; margin-right:.4em;}
+  .c.cf{background:linear-gradient(90deg,rgba(0,120,60,.85),rgba(0,90,45,.75)); box-shadow:0 0 0 .4vmin #4cff9a, 0 .4vmin 1.2vmin rgba(0,0,0,.35);}
+  .c.oos{background:linear-gradient(90deg,rgba(160,0,30,.85),rgba(110,0,20,.75));}
+  .c .b{display:inline-block; margin-left:.4em; padding:0 .45em; border-radius:999px; font-family:"OvL",sans-serif; font-weight:900; font-size:.82em; background:#fff; color:#00753c;}
+  .c.oos .b{color:#b0001b;}
+  .c .t{opacity:.55; font-size:.7em; margin-left:.5em;}
+  .old{opacity:.55;}
+  @keyframes in{from{transform:translateY(40%); opacity:0} to{transform:none; opacity:1}}
+  #empty{position:absolute; left:2.5vw; bottom:2.5vh; padding:1vmin 2vmin; border-radius:2vmin; background:rgba(0,0,0,.5); color:#fff; font:700 3vmin "OvL8",sans-serif;}
+</style>
+</head>
+<body>
+<div id="list"></div><div id="empty" style="display:none;">💬 ຍັງບໍ່ມີຄອມເມັ້ນ</div>
+<script>
+(function(){
+  var SUPABASE_URL = "https://swrijpkkufarddsyqhrh.supabase.co";
+  var KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3cmlqcGtrdWZhcmRkc3lxaHJoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI5MDQ4ODYsImV4cCI6MjA5ODQ4MDg4Nn0.GoGsR4Z4u4UiCJ03-jZkJAgjJtjD8J4MosiBh4cpths";
+  var q = new URLSearchParams(location.search), token = q.get("t") || "";
+  if(q.get("test") === "1") document.body.classList.add("test");
+  var N = Math.max(3, Math.min(20, parseInt(q.get("n"), 10) || 8));
+  var list = document.getElementById("list"); list.style.setProperty("--s", String(Math.max(.6, Math.min(2.5, Number(q.get("size")) || 1))));
+  var shown = {}, lastKey = "";
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
+  function ago(ms, now){ var s = Math.max(0, Math.round((now - ms) / 1000)); return s < 60 ? s + " ວິ" : Math.floor(s / 60) + " ນາທີ"; }
+  function render(items, now){
+    items = items.slice(-N);
+    var html = items.map(function(c, i){
+      var cls = c.st === "cf_ok" ? " cf" : c.st === "cf_oos" ? " oos" : "";
+      var badge = c.st === "cf_ok" ? '<span class="b">✅ CF ' + esc(c.code || "") + (Number(c.qty) > 1 ? " ×" + Number(c.qty) : "") + '</span>'
+                : c.st === "cf_oos" ? '<span class="b">❌ ໝົດ ' + esc(c.code || "") + '</span>' : "";
+      var fresh = !shown[c.id]; shown[c.id] = 1;
+      return '<div class="c' + cls + (i < items.length - 5 ? " old" : "") + '" style="' + (fresh ? "" : "animation:none;") + '"><span class="n">' + esc(c.name || "ລູກຄ້າ") + '</span>' + esc(c.msg || "") + badge + '<span class="t">' + ago(c.at, now) + '</span></div>';
+    }).join("");
+    list.innerHTML = html;
+    document.getElementById("empty").style.display = items.length ? "none" : "block";
+  }
+  if(q.get("demo") === "1"){
+    var now = Date.now();
+    render([{id:1, name:"Mekkhala Sjh", msg:"💗💗💗", st:"chat", at:now-50000}, {id:2, name:"Touk Ctmk", msg:"ລາຄາເທົ່າໃດຄະ", st:"chat", at:now-40000},
+      {id:3, name:"Niknapha S.", msg:"A834", st:"cf_ok", code:"A834", qty:1, at:now-30000}, {id:4, name:"Bee Bee", msg:"A11 2", st:"cf_ok", code:"A11", qty:2, at:now-20000},
+      {id:5, name:"ສົມໃຈ", msg:"A7", st:"cf_oos", code:"A7", at:now-10000}, {id:6, name:"Noy", msg:"ສົ່ງຕ່າງແຂວງໄດ້ບໍ່", st:"chat", at:now-3000}], now);
+    return;
+  }
+  if(!token) return;
+  var busy = false;
+  async function tick(){
+    if(busy) return; busy = true;
+    try{
+      var r = await fetch(SUPABASE_URL + "/rest/v1/rpc/cf_overlay_chat", {method:"POST", headers:{"apikey":KEY, "Authorization":"Bearer " + KEY, "Content-Type":"application/json"}, body: JSON.stringify({p_token: token, p_limit: N + 5})});
+      if(r.ok){ var d = await r.json(); if(d && Array.isArray(d.items)){ var k = JSON.stringify(d.items.map(function(c){ return c.id; })) + "|" + Math.floor(Date.now() / 10000);
+        if(k !== lastKey){ lastKey = k; render(d.items, Number(d.now) || Date.now()); } } }
+    }catch(e){}
+    busy = false;
+  }
+  tick(); setInterval(tick, 1500);
+})();
+</script>
+</body>
+</html>

@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.78"; // v9.78 NEW (Tar 2026-12-11, phone screenshot: the left/right edges and the top/bottom of his portrait live are cut on Facebook although the OBS layout looked fine): ✨ ລູກຫຼິ້ນໃນໄລຟ໌ has a 📐 ເສັ້ນຂອບປອດໄພ switch. overlay/fx.html draws the phone safe area on the canvas: red = cut on phones (10% each side, the FB app fills a taller phone screen with the 9:16 picture) or covered by Facebook buttons (top 12%) and the comment box (bottom 16%), green dashed box = safe. Meant for arranging the layout; it shows on the live too, so switch it off before going live (the button says so).
+const APP_VERSION = "9.79"; // v9.79 NEW (Tar 2026-12-11, "how do I get the real-time comments on the big portrait screen the host watches, like on the phone?"): 🔗 OBS link box has "💬 ກ໊ອບລິ້ງຄອມເມັ້ນ (ຈໍຄົນໄລຟ໌)" = OBS link + &chat=1 (overlay/chat.html: newest Facebook comments of the Live from live_comments via cf_overlay_chat, CF comments green with the code, out-of-stock red, &n= rows, &size= text). It is meant for a separate OBS scene shown with Fullscreen Projector on the host monitor, so it never goes on the live.
+// (previous text of this slot, kept) const APP_VERSION = "9.78"; // v9.78 NEW (Tar 2026-12-11, phone screenshot: the left/right edges and the top/bottom of his portrait live are cut on Facebook although the OBS layout looked fine): ✨ ລູກຫຼິ້ນໃນໄລຟ໌ has a 📐 ເສັ້ນຂອບປອດໄພ switch. overlay/fx.html draws the phone safe area on the canvas: red = cut on phones (10% each side, the FB app fills a taller phone screen with the 9:16 picture) or covered by Facebook buttons (top 12%) and the comment box (bottom 16%), green dashed box = safe. Meant for arranging the layout; it shows on the live too, so switch it off before going live (the button says so).
 // (previous text of this slot, kept) const APP_VERSION = "9.77"; // v9.77 NEW (Tar 2026-12-11, "the shop logo is a PNG but I am not sure its background is transparent — cut it with AI so it is transparent on the live"): 🖼️ logo upload in ✨ ລູກຫຼິ້ນໃນໄລຟ໌ has "✂️ ຕັດພື້ນຫຼັງອັດຕະໂນມັດ" (default on, remembered per browser ms_fx_logocut). lcfFxLogoPrep: (1) picture already transparent at its border -> kept as it is; (2) plain one-colour background (>= 85% of the border within distance 38 of the median border colour) -> that colour is removed by a flood fill from the border with soft edges and colour clean-up, so white letters INSIDE the logo stay; (3) photo-like background -> in-browser AI cut (same imgly module as before, poster/bgremove.bundle.js). Then transparent margins are trimmed (3% kept), max 1024 px, saved as PNG. The toast says which way was used; the preview in the box is on a checkerboard so the transparency is visible. Untick to upload the file unchanged.
 // (previous text of this slot, kept) const APP_VERSION = "9.76"; // v9.76 CHANGE (Tar 2026-12-11, "our system does not need customers to type CF, the code alone is captured — do not make it harder for them"): OBS texts no longer ask to type CF. 📢 ticker default 2nd message "ສັ່ງງ່າຍໆ ພິມແຕ່ລະຫັດສິນຄ້າ ເຊັ່ນ A11 (ຢາກໄດ້ 2 ອັນ ພິມ A11 2)", 📋 code list default title "ລະຫັດສິນຄ້າ" and footer "ພິມແຕ່ລະຫັດສິນຄ້າ ເຊັ່ນ A11 ເພື່ອສັ່ງຊື້ 💖" (overlay/list.html, overlay/ticker.html demo texts too).
 // (previous text of this slot, kept) const APP_VERSION = "9.75"; // v9.75 FIX (Tar 2026-12-11, "the reply-to-the-shop message does not show in OBS"): he saved the 📢 ticker text with 💾 but the bar was still ⚪ off. 💾 now saves AND switches the bar on (button reads "💾 ບັນທຶກ ແລະ ເປີດ" while it is off); same for the 📋 code list box. Turning off stays on the 🟢/⚪ button.
@@ -1835,7 +1836,7 @@ const APP_VERSION = "9.78"; // v9.78 NEW (Tar 2026-12-11, phone screenshot: the 
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.77"; // (v9.77 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.78"; // (v9.78 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.68"; // (v9.68 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.67"; // (v9.67 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.66"; // (v9.66 text kept in the history comment lines above)
@@ -2021,7 +2022,7 @@ const APP_VERSION_PREV = "9.77"; // (v9.77 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.76"; // (v9.76 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.77"; // (v9.77 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.67"; // (v9.67 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.66"; // (v9.66 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.65"; // (v9.65 text kept in the history comment lines above)
@@ -15218,6 +15219,7 @@ function renderLcfOverlay(s){
       <b>🔗 ລິ້ງສຳລັບ OBS</b>
       <code id="ovl-url">${esc(lcfOvlUrl(s))}</code>
       <button type="button" class="btn btn-sm" data-ovl-act="copy">📋 ກ໊ອບລິ້ງ</button>
+      <button type="button" class="btn btn-sm btn-outline" data-ovl-act="copychat" title="ສຳລັບຈໍທີ່ຄົນໄລຟ໌ເບິ່ງ (OBS Fullscreen Projector), ບໍ່ຂຶ້ນໄລຟ໌">💬 ກ໊ອບລິ້ງຄອມເມັ້ນ (ຈໍຄົນໄລຟ໌)</button>
       <button type="button" class="btn btn-sm btn-outline" data-ovl-act="preview">👁️ ເບິ່ງຕົວຢ່າງ</button>
       <button type="button" class="btn btn-sm btn-outline" data-ovl-act="help">❓ ວິທີຕັ້ງ OBS</button>
       <button type="button" class="btn btn-sm btn-outline" data-ovl-act="newtoken" style="color:#d63a45; border-color:#d63a45;">🔄 ສ້າງລິ້ງໃໝ່</button>
@@ -16047,6 +16049,7 @@ function lcfTickerAct(kind){
 async function lcfOvlAct(kind){
   const L = lcf(); const s = lcfSession(); if(!s) return;
   if(kind==="copy"){ copyText(lcfOvlUrl(s)); showToast("📋 ກ໊ອບລິ້ງ OBS ແລ້ວ"); }
+  else if(kind==="copychat"){ copyText(lcfOvlUrl(s) + "&chat=1"); showToast("💬 ກ໊ອບລິ້ງຄອມເມັ້ນແລ້ວ — ໃຊ້ໃນ Scene ຈໍຄົນໄລຟ໌"); } // v9.79
   else if(kind==="preview"){ window.open(lcfOvlUrl(s)+"&test=1", "_blank"); }
   else if(kind==="help"){ L.ovlHelp = !L.ovlHelp; render(); }
   else if(kind==="hide") lcfOvlHide();
