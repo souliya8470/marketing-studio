@@ -1047,3 +1047,10 @@ Tar: some customers cannot pay by transfer first; staff need a clear note so nob
 
 ### 2026-12-11 — v9.69 "🚫 ບໍ່ເອົາເຂົ້າ Live" (hide) for unlinked labels
 - Tar: the unlinked-label list only had link buttons; wanted a way to leave out / delete a code. Done as HIDE (reversible, nothing deleted, POS sticker list untouched). Migration `live_cf_label_hide`: `pos_live_labels.live_hidden_at/live_hidden_by`, RPC `cf_label_hide(label, hidden, by)` (DEFINER + any_session_ok, unlinked labels only), `cf_label_search(..., p_show_hidden)` (old 4-arg overload dropped). UI: per-row button, toggle "👁️ ເບິ່ງທີ່ເຊື່ອງໄວ້" with "↩️ ເອົາກັບຄືນ". Rolled-back SQL sim + mock UI test passed; not tried in a real browser.
+
+## Live CF — 🔍 picture pop-up + Copy buttons (index.html v9.70, 2026-12-11, no DB change)
+- Tar: pictures on the 🎬 OBS page must open as an in-page pop-up (no new tab) and have Copy buttons: picture only / + CF code / + price / + code + price, on computer and phone.
+- New `🔍` button on every card/row (also the "now showing" bar and the ChatGPT job thumbnails) → `lcfPopOpen(lspId)`; DOM node `#lpop` is appended to `body` (survives the 5 s re-render), Esc / outside click / ✖ closes, ◀ ▶ next code with a picture.
+- Source switch 🤖 ChatGPT (`image_path` with `-pk-` or latest done job `result_path`) / 📷 product photo (job `raw_path` or non-pk `image_path`).
+- 4 one-tap copy buttons (mode p/c/m/cp, last mode remembered in localStorage `ms_pop_mode`): canvas PNG (white background, max 1600 px) with code + price drawn in a strip UNDER the picture; `navigator.clipboard.write` with a promise blob (Safari needs this). Extras: 📝 copy text "A100 · 1 ຫົວໜ່ວຍ: 99,000 ກີບ", 💾 save PNG, 📤 share (only if `navigator.share` + `canShare`). If image copy is blocked, a message points to save/share.
+- Tested: popup code in Playwright with stubs (desktop + phone width, clipboard-write gives image/png, 800x600 picture-only, 800x752 with strip, text copy, Esc). NOT tested on a real phone / with real storage images: Tar please try on Android Chrome and iPhone Safari.

@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.69"; // v9.69 NEW (Tar 2026-12-11, "in the list of labels that have no POS product there is only a button to link; what if we do not want a code in the Live (or want to delete it)?"): each unlinked label row now has a button "🚫 ບໍ່ເອົາເຂົ້າ Live" = HIDE (not delete; the label stays in the POS sticker list, nothing is lost) and the list has a toggle "👁️ ເບິ່ງທີ່ເຊື່ອງໄວ້" where each hidden row has "↩️ ເອົາກັບຄືນ". DB (migration live_cf_label_hide): pos_live_labels.live_hidden_at / live_hidden_by (POS ignores them), RPC cf_label_hide(label, hidden, by) (SECURITY DEFINER + any_session_ok, unlinked labels only), cf_label_search got p_show_hidden (hidden rows are left out of the normal list and are not counted).
+const APP_VERSION = "9.70"; // v9.70 NEW (Tar 2026-12-11, Live CF OBS pictures: "click a picture to look at it as a pop-up in front, no new tab; add Copy buttons: product photo, ChatGPT picture, picture + CF code + price, as I choose; easy UI, computer and phone"): every card/row of the 🎬 OBS page has a 🔍 button (also the ChatGPT job thumbnails and the now-showing bar) that opens an in-page pop-up (lcfPopOpen, appended to body so the 5 s refresh does not close it; Esc / click outside / ✖ closes; ◀ ▶ walks through the codes). Pop-up: picture switch 🤖 ChatGPT / 📷 product photo (raw photo of the packshot job), 4 one-tap copy buttons (picture only / + code / + price / + code + price) that copy a PNG to the clipboard (picture on white, code + price drawn in a strip UNDER the picture so the product is never covered), 📝 copy text only ("A100 · 1 ກ່ອງ: 99,000 ກີບ"), 💾 save, 📤 share (phone share sheet, shown only when the browser supports it); fallback when the browser blocks image copy: save/share and long-press the preview. No DB change.
+// (previous text of this slot, kept) const APP_VERSION = "9.69"; // v9.69 NEW (Tar 2026-12-11, "in the list of labels that have no POS product there is only a button to link; what if we do not want a code in the Live (or want to delete it)?"): each unlinked label row now has a button "🚫 ບໍ່ເອົາເຂົ້າ Live" = HIDE (not delete; the label stays in the POS sticker list, nothing is lost) and the list has a toggle "👁️ ເບິ່ງທີ່ເຊື່ອງໄວ້" where each hidden row has "↩️ ເອົາກັບຄືນ". DB (migration live_cf_label_hide): pos_live_labels.live_hidden_at / live_hidden_by (POS ignores them), RPC cf_label_hide(label, hidden, by) (SECURITY DEFINER + any_session_ok, unlinked labels only), cf_label_search got p_show_hidden (hidden rows are left out of the normal list and are not counted).
 // (previous text of this slot, kept) const APP_VERSION = "9.68"; // v9.68 NEW (Tar 2026-12-11, "code A885 / A196 / A344 are in the POS label list but not found on the Live CF page - find the cause and fix it, easy for staff on a phone"): CAUSES found: (1) 56 rows of pos_live_labels have product_id NULL (label printed but no POS product behind it) so they can never be put in a Live; (2) products that had stock 0 when the Live list was built were left out and were not added back after restock (22 codes, added by SQL for the Touk Shop Live); (3) the product search box searches pos_products by name/barcode only, never the CF code. FIX in the "add product to Live" box of the Live CF settings view: new button "🏷️ ປ້າຍທີ່ຍັງບໍ່ມີສິນຄ້າ" lists the unlinked labels, each with up to 3 similar POS products (pg_trgm) = one tap "🔗 ເຊື່ອມ", a small POS search for another product, or "➕ ສ້າງສິນຄ້າໃໝ່" (name/price from the label + stock; temporary POS row, vendor LIVE-ດ່ວນ, linked to the label); linking/creating also puts the code in the Live at once. New button "🔄 ດຶງສິນຄ້າທີ່ມີສະຕັອກກັບຄືນ" adds every label whose product is active with stock>0 and is not in the Live yet. The search box now also finds CF codes/label names (typing 885 shows A885 first) with the same actions. DB (migration live_cf_label_link_tools, all SECURITY DEFINER + any_session_ok() because pos_live_labels RLS is POS-token only): cf_label_search(session, q, only_unlinked, limit), cf_label_link(session, label, product), cf_label_create_product(session, label, name, price, stock), cf_session_restock(session). One label per product (unique shop_id+product_id): linking a product that already has a label is refused with its code. A product with stock 0 is linked but not added to the Live.
 // (previous text of this slot, kept) const APP_VERSION = "9.67"; // v9.67 NEW (Tar 2026-12-11, "pictures show 2-3 items, so customers may think the price is for all of them; write clearly that the CF price is for 1 box / 1 bag / 1 piece, like Papon"): the OBS price tag (and the app thumbnails) now say "1 <unit>: 149,000 ກີບ" instead of "ລາຄາ:". Unit per code in live_session_products.overlay_unit (ອັນ ກ່ອງ ຂວດ ຫຼອດ ກະປຸກ ຖົງ ຊອງ ແທ່ງ ຕະຫຼັບ ຊຸດ ຄູ່ ແຜ່ນ, or "-" = no unit, shows "ລາຄາ:"); resolved by SQL cf_unit_resolve = this code's unit, else the product's unit from any Live (set once, used on every Live), else "ຊຸດ" if the name has ຊຸດ/set, else "ອັນ". ChatGPT (server worker) reports the unit with each pack shot and fills older pictures when idle (pack_unit_todo_k / pack_set_unit_k); staff can change it with the 📦 unit picker on every product row/card (saves at once, OBS updates).
 // (previous text of this slot, kept) const APP_VERSION = "9.66"; // v9.66 FIX (Tar 2026-12-11, "the label page still lets staff make bills for products whose stock is 0 - 11 bills had no stock - add a check"): on the create/edit label page (1) a product whose POS stock is 0 can no longer be added to the lines (error toast), (2) pressing save first asks the DB (RPC ms_label_stock_check) whether every line is covered by the stock - for an edit only the EXTRA quantity compared with the existing POS bill counts - and if not, nothing is saved and the toast names the product, the stock and the quantity needed. The approval page (v9.64) already refuses to approve when the stock is short. Old behaviour was only a warning after saving.
@@ -1826,7 +1827,8 @@ const APP_VERSION = "9.69"; // v9.69 NEW (Tar 2026-12-11, "in the list of labels
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.68"; // (v9.68 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.69"; // (v9.69 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.68"; // (v9.68 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.67"; // (v9.67 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.66"; // (v9.66 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.64"; // (v9.64 text kept in the history comment lines above)
@@ -2011,7 +2013,8 @@ const APP_VERSION_PREV = "9.68"; // (v9.68 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.67"; // (v9.67 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.68"; // (v9.68 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.67"; // (v9.67 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.66"; // (v9.66 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.65"; // (v9.65 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.63"; // (v9.63 text kept in the history comment lines above)
@@ -14821,6 +14824,8 @@ function lcfPromoHook(){
   document.addEventListener("click", e=>{
     const qb = e.target && e.target.closest ? e.target.closest("[data-lcf-qty]") : null;
     if(qb && STATE.page==="liveCf"){ lcfQtyModal(qb.getAttribute("data-lcf-qty")); return; }
+    const ovpop = e.target && e.target.closest ? e.target.closest("[data-ovl-pop]") : null; // v9.70
+    if(ovpop && STATE.page==="liveCf"){ const sid = ovpop.getAttribute("data-ovl-pop"); if(sid) lcfPopOpen(sid, ovpop.getAttribute("data-pop-src")||""); return; }
     const ovs = e.target && e.target.closest ? e.target.closest("[data-ovl-show]") : null;
     if(ovs && STATE.page==="liveCf"){ lcfOvlShow(ovs.getAttribute("data-ovl-show")); return; }
     const ovd = e.target && e.target.closest ? e.target.closest("[data-ovl-del]") : null;
@@ -15140,8 +15145,9 @@ function renderLcfOverlay(s){
         ${on?`<span class="ovl-live">🔴 ກຳລັງສະແດງ</span>`:""}${slotOf(r.id)?`<span class="ovl-slotno">📌 ຊ່ອງ ${slotOf(r.id)}</span>`:""}${lcfPkOpenFor(r.id)?`<span class="ovl-shared" style="bottom:auto; top:34px;">⏳ ChatGPT</span>`:""}
       </div>
       <div class="ovl-meta"><b>${esc(r.code)}</b>${promo?" 🔥":""}${closed?" 🔒":""}<span>${esc(r.name||"")}</span><span>💰 ${fmt(r.price)} ກີບ ${ended?"":lcfOvlUnitSel(r)}</span></div>
-      ${ended?"":`<div class="ovl-btns">
+      ${ended?(img?`<div class="ovl-btns"><button type="button" class="btn btn-sm btn-outline" data-ovl-pop="${esc(r.id)}" title="ເບິ່ງຮູບໃຫຍ່ + Copy">🔍 ເບິ່ງ / Copy</button></div>`:""):`<div class="ovl-btns">
         <button type="button" class="btn btn-sm" data-ovl-show="${esc(r.id)}">🎬 ສະແດງ</button>
+        ${img?`<button type="button" class="btn btn-sm btn-outline" data-ovl-pop="${esc(r.id)}" title="ເບິ່ງຮູບໃຫຍ່ + Copy" style="border-color:#3a4bc7; color:#3a4bc7;">🔍</button>`:""}
         <button type="button" class="btn btn-sm btn-outline" ${slotOf(r.id)?`data-ovl-unpin="${esc(slotOf(r.id))}" title="ເອົາອອກຈາກຊ່ອງ ${esc(slotOf(r.id))}" style="background:#3a4bc7; color:#fff; border-color:#3a4bc7;"`:`data-ovl-pin="${esc(r.id)}" title="ປັກໄວ້ໃນຊ່ອງ OBS (ສະແດງຫຼາຍລະຫັດພ້ອມກັນ)"`}>📌</button>
         <label class="btn btn-sm btn-outline ovl-up" title="ອັບໂຫຼດ / ປ່ຽນຮູບຂອງລະຫັດນີ້">📤<input type="file" accept="image/png,image/jpeg,image/webp" data-ovl-file="${esc(r.id)}" hidden></label>
         ${r.image_path && !/-pk-/.test(r.image_path) && !lcfPkOpenFor(r.id) ? `<button type="button" class="btn btn-sm btn-outline" data-pk-from="${esc(r.id)}" title="ສົ່ງຮູບນີ້ໃຫ້ ChatGPT ເຮັດແພັກຊັອດ" style="color:#10a37f; border-color:#10a37f;">✨</button>` : ""}
@@ -15157,7 +15163,7 @@ function renderLcfOverlay(s){
       <div class="ovl-rthumb" ${ended||tab==="up"?"":`data-ovl-show="${esc(r.id)}"`}>${img?lcfOvlThumbImg(img):`<span class="nc">${esc(r.code)}</span>`}</div>
       <div class="ovl-rmeta"><div><b>${esc(r.code)}</b>${promo?" 🔥":""}${closed?" 🔒":""} · 💰 ${fmt(r.price)} ກີບ ${ended?"":lcfOvlUnitSel(r)}</div><div class="nm">${esc(r.name||"")}</div>
         <div class="chips">${on?`<span style="background:#ffe3e6;color:#d63a45;">🔴 ກຳລັງສະແດງ</span>`:""}${sl?`<span>📌 ຊ່ອງ ${sl}</span>`:""}${pk?`<span style="background:#fff4cc;color:#8a6d00;">⏳ ChatGPT</span>`:""}${!img?`<span style="background:#eee;color:#666;">ບໍ່ມີຮູບ</span>`:""}${shared?`<span style="background:#eee;color:#555;">♻️ Live ກ່ອນ</span>`:""}</div></div>
-      ${ended?"":`<div class="ovl-rbtns">${tab==="up" ? `
+      ${ended?(img?`<div class="ovl-rbtns"><button type="button" class="btn btn-sm btn-outline" data-ovl-pop="${esc(r.id)}" title="ເບິ່ງຮູບໃຫຍ່ + Copy">🔍</button></div>`:""):`<div class="ovl-rbtns">${img?`<button type="button" class="btn btn-sm btn-outline" data-ovl-pop="${esc(r.id)}" title="ເບິ່ງຮູບໃຫຍ່ + Copy" style="border-color:#3a4bc7; color:#3a4bc7;">🔍</button>`:""}${tab==="up" ? `
         <label class="btn btn-sm" title="ຖ່າຍ / ເລືອກຮູບຂອງລະຫັດນີ້" style="cursor:pointer;">📷<input type="file" accept="image/*" data-ovl-file="${esc(r.id)}" hidden></label>
         ${r.image_path && !/-pk-/.test(r.image_path) && !pk ? `<button type="button" class="btn btn-sm btn-outline" data-pk-from="${esc(r.id)}" title="ສົ່ງຮູບນີ້ໃຫ້ ChatGPT" style="color:#10a37f; border-color:#10a37f;">✨</button>` : ""}
         ${r.image_path?`<button type="button" class="btn btn-sm btn-outline" data-ovl-del="${esc(r.id)}" title="ລຶບຮູບ" style="color:#d63a45; border-color:#d63a45;">🗑</button>`:""}` : `
@@ -15207,6 +15213,7 @@ function renderLcfOverlay(s){
     </div>
     <div class="ovl-bar ${cur?"":"off"}">
       <b style="flex:1; min-width:200px;">${cur ? "🔴 ກຳລັງສະແດງໃນ OBS: "+esc(cur.code)+" · "+esc(cur.name||"") : "⚪ ຕອນນີ້ບໍ່ມີຮູບຂຶ້ນໃນ OBS"}</b>
+      ${cur?`<button type="button" class="btn btn-sm btn-outline" data-ovl-pop="${esc(cur.id)}" title="ເບິ່ງຮູບໃຫຍ່ + Copy">🔍 ເບິ່ງ / Copy</button>`:""}
       ${ended?"":`<button type="button" class="btn btn-sm btn-outline" data-ovl-act="prev">◀ ກ່ອນໜ້າ</button>
       <button type="button" class="btn btn-sm btn-outline" data-ovl-act="next">ຖັດໄປ ▶</button>
       <button type="button" class="btn btn-sm" data-ovl-act="hide" style="background:#5b6470; border-color:#5b6470; color:#fff;" ${cur?"":"disabled"}>🚫 ເຊື່ອງຮູບ</button>`}
@@ -15247,6 +15254,186 @@ async function lcfOvlShow(id){
   }catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
   render();
 }
+/* ---------- v9.70: 🔍 picture pop-up + 📋 copy buttons (computer + phone) ---------- */
+const LCF_POP = {id:null, src:"gpt", mode:"cp", photos:{}, blob:null, url:"", busy:0};
+function lcfPopCss(){
+  if(document.getElementById("lpop-css")) return;
+  const st = document.createElement("style"); st.id = "lpop-css";
+  st.textContent = `#lpop{position:fixed; inset:0; z-index:10050; background:rgba(10,12,24,.82); display:flex; align-items:center; justify-content:center; padding:10px;}
+  #lpop .lp-box{background:#fff; border-radius:16px; width:min(960px,100%); max-height:100%; overflow:auto; display:flex; flex-direction:column; gap:10px; padding:12px 14px; position:relative;}
+  #lpop .lp-head{display:flex; align-items:center; gap:8px; flex-wrap:wrap; position:sticky; top:-12px; background:#fff; z-index:3; padding:4px 0;} #lpop .lp-head b{font-size:18px;} #lpop .lp-head .sp{flex:1;}
+  #lpop .lp-x{width:42px; height:42px; border-radius:50%; border:0; background:#eceef7; font-size:20px; cursor:pointer;}
+  #lpop .lp-body{display:flex; gap:14px; flex-wrap:wrap; align-items:flex-start;}
+  #lpop .lp-prev{flex:1 1 380px; min-width:0; background:repeating-conic-gradient(#e7e9f3 0% 25%, #f6f7fb 0% 50%) 50% / 18px 18px; border-radius:12px; display:flex; align-items:center; justify-content:center; min-height:200px; position:relative;}
+  #lpop .lp-prev img{max-width:100%; max-height:62vh; display:block; border-radius:8px;}
+  #lpop .lp-nav{position:absolute; top:50%; transform:translateY(-50%); width:44px; height:64px; border:0; border-radius:10px; background:rgba(0,0,0,.45); color:#fff; font-size:24px; cursor:pointer;}
+  #lpop .lp-side{flex:1 1 260px; display:flex; flex-direction:column; gap:8px; min-width:240px;}
+  #lpop .lp-seg{display:flex; gap:6px;} #lpop .lp-seg button{flex:1; padding:10px 6px; border-radius:10px; border:2px solid #d5d8ea; background:#fff; font-weight:700; cursor:pointer;} #lpop .lp-seg button.on{border-color:#3a4bc7; background:#e8ecff; color:#1d2f9c;} #lpop .lp-seg button[disabled]{opacity:.4; cursor:default;}
+  #lpop .lp-copy{padding:14px 10px; border-radius:12px; border:0; background:#3a4bc7; color:#fff; font-weight:800; font-size:16px; cursor:pointer; text-align:left;} #lpop .lp-copy.on{outline:3px solid #ffb800;} #lpop .lp-copy small{display:block; font-weight:500; opacity:.85; font-size:12px; margin-top:2px;}
+  #lpop .lp-copy.g{background:#0a7d55;} #lpop .lp-sec{display:flex; gap:6px; flex-wrap:wrap;} #lpop .lp-sec button{flex:1; padding:10px 8px; border-radius:10px; border:2px solid #d5d8ea; background:#fff; font-weight:700; cursor:pointer;}
+  #lpop .lp-hint{font-size:12px; color:#666; line-height:1.5;} #lpop .lp-msg{min-height:20px; font-weight:700; color:#0a7d55;}
+  @media(max-width:640px){ #lpop{padding:0;} #lpop .lp-box{border-radius:0; min-height:100%;} #lpop .lp-prev img{max-height:44vh;} }`;
+  document.head.appendChild(st);
+}
+function lcfPopPrice(r){ const u = r.unit; return (u && u!=="-" ? "1 "+u+": " : "")+fmt(r.price)+" ກີບ"; }
+async function lcfPopSources(r){ // {gpt, raw} = storage paths (live-overlay bucket)
+  const imgOf = r.image_path || r.shared_image_path || null;
+  let gpt = null, raw = null;
+  if(imgOf && /-pk-/.test(imgOf)) gpt = imgOf; else if(imgOf) raw = imgOf;
+  try{
+    const {data} = await sb.from("live_packshot_jobs").select("raw_path,result_path,status,created_at").eq("lsp_id", r.id).order("created_at",{ascending:false}).limit(10);
+    (data||[]).forEach(j=>{ if(!raw && j.raw_path) raw = j.raw_path; if(!gpt && j.status==="done" && j.result_path) gpt = j.result_path; });
+  }catch(e){}
+  if(gpt && raw && gpt===raw) raw = null;
+  return {gpt, raw};
+}
+async function lcfPopFetchBitmap(path){
+  const res = await fetch(lcfOvlPublicUrl(path), {cache:"force-cache"});
+  if(!res.ok) throw new Error("ໂຫຼດຮູບບໍ່ໄດ້ ("+res.status+")");
+  const blob = await res.blob();
+  return await new Promise((ok, bad)=>{ const u = URL.createObjectURL(blob), im = new Image(); im.onload = ()=>{ URL.revokeObjectURL(u); ok(im); }; im.onerror = ()=>{ URL.revokeObjectURL(u); bad(new Error("ອ່ານຮູບບໍ່ໄດ້")); }; im.src = u; });
+}
+function lcfPopRR(c, x, y, w, h, rad){ c.beginPath(); c.moveTo(x+rad,y); c.arcTo(x+w,y,x+w,y+h,rad); c.arcTo(x+w,y+h,x,y+h,rad); c.arcTo(x,y+h,x,y,rad); c.arcTo(x,y,x+w,y,rad); c.closePath(); }
+// mode: p = picture only, c = + code, m = + price, cp = + code + price
+async function lcfPopCompose(r, path, mode){
+  const im = await lcfPopFetchBitmap(path);
+  const MAX = 1600; const k = Math.min(1, MAX/Math.max(im.naturalWidth, im.naturalHeight));
+  const w = Math.max(200, Math.round(im.naturalWidth*k)), h = Math.round(im.naturalHeight*k);
+  const wantCode = mode==="c" || mode==="cp", wantPrice = mode==="m" || mode==="cp";
+  const strip = (wantCode||wantPrice) ? Math.round(w*0.19) : 0;
+  const cv = document.createElement("canvas"); cv.width = w; cv.height = h + strip;
+  const c = cv.getContext("2d");
+  c.fillStyle = "#fff"; c.fillRect(0, 0, cv.width, cv.height);
+  c.drawImage(im, 0, 0, w, h);
+  if(strip){
+    try{ await document.fonts.load("800 40px 'Noto Sans Lao'"); }catch(e){}
+    const fam = "'Noto Sans Lao','Phetsarath OT','Leelawadee UI',sans-serif";
+    const pad = Math.round(strip*0.14), bh = strip - pad*2, y0 = h + pad;
+    const draw = (txt, x, wmax, g1, g2, fg)=>{ // pill with text fitted into wmax
+      let fs = Math.round(bh*0.58); c.font = "800 "+fs+"px "+fam;
+      while(c.measureText(txt).width > wmax - bh*0.7 && fs > 12){ fs -= 2; c.font = "800 "+fs+"px "+fam; }
+      const tw = c.measureText(txt).width, bw = Math.min(wmax, tw + bh*0.7);
+      const gr = c.createLinearGradient(0, y0, 0, y0+bh); gr.addColorStop(0, g1); gr.addColorStop(1, g2);
+      c.fillStyle = gr; lcfPopRR(c, x, y0, bw, bh, bh*0.3); c.fill(); c.lineWidth = Math.max(2, bh*0.04); c.strokeStyle = "rgba(0,0,0,.35)"; c.stroke();
+      c.fillStyle = fg; c.textBaseline = "middle"; c.textAlign = "left"; c.fillText(txt, x + (bw-tw)/2, y0 + bh/2 + fs*0.04);
+      return bw;
+    };
+    const codeTxt = "ລະຫັດ: "+r.code, priceTxt = lcfPopPrice(r);
+    if(wantCode && wantPrice){
+      const gap = pad, half = (w - pad*2 - gap) * 0.42;
+      const bw1 = draw(codeTxt, pad, half, "#fff6b0", "#ffcf2e", "#6a1b00");
+      draw(priceTxt, pad + bw1 + gap, w - pad*2 - bw1 - gap, "#ff6b4a", "#d6173a", "#fff");
+    } else if(wantCode){ draw(codeTxt, pad, w - pad*2, "#fff6b0", "#ffcf2e", "#6a1b00"); }
+    else { draw(priceTxt, pad, w - pad*2, "#ff6b4a", "#d6173a", "#fff"); }
+  }
+  return await new Promise((ok, bad)=>cv.toBlob(b=>b?ok(b):bad(new Error("ສ້າງຮູບບໍ່ໄດ້")), "image/png"));
+}
+function lcfPopRow(){ return ((lcf().lsp)||[]).find(x=>x.id===LCF_POP.id); }
+function lcfPopMsg(t, bad){ const el = document.getElementById("lp-msg"); if(el){ el.textContent = t||""; el.style.color = bad ? "#d0102a" : "#0a7d55"; } }
+async function lcfPopRender(){
+  const r = lcfPopRow(); const root = document.getElementById("lpop"); if(!r || !root) return;
+  const my = ++LCF_POP.busy; const S = LCF_POP.photos[r.id] || {};
+  const path = S[LCF_POP.src] || S.gpt || S.raw || null;
+  if(path && S[LCF_POP.src]!==path){ LCF_POP.src = S.gpt ? "gpt" : "raw"; }
+  const q = id=>root.querySelector(id);
+  q("#lp-title").innerHTML = "🔍 <b>"+esc(r.code)+"</b> · "+esc(r.name||"")+" · 💰 "+esc(lcfPopPrice(r));
+  q("#lp-src-gpt").classList.toggle("on", LCF_POP.src==="gpt"); q("#lp-src-gpt").disabled = !S.gpt;
+  q("#lp-src-raw").classList.toggle("on", LCF_POP.src==="raw"); q("#lp-src-raw").disabled = !S.raw;
+  root.querySelectorAll(".lp-copy[data-mode]").forEach(b=>b.classList.toggle("on", b.getAttribute("data-mode")===LCF_POP.mode));
+  const share = q("#lp-share"); if(share) share.style.display = (navigator.canShare && navigator.share) ? "" : "none";
+  const holder = q("#lp-img"); LCF_POP.blob = null;
+  if(!path){ holder.innerHTML = '<div style="padding:30px; text-align:center; color:#666;">ລະຫັດນີ້ຍັງບໍ່ມີຮູບ — ອັບໂຫຼດຮູບກ່ອນ (ແຖບ 📷 ອັບໂຫຼດຮູບ)</div>'; return; }
+  holder.innerHTML = '<div style="padding:30px; color:#666;">⏳ ກຳລັງສ້າງຮູບ...</div>';
+  try{
+    const blob = await lcfPopCompose(r, path, LCF_POP.mode);
+    if(my !== LCF_POP.busy || !document.getElementById("lpop")) return;
+    LCF_POP.blob = blob; if(LCF_POP.url) URL.revokeObjectURL(LCF_POP.url); LCF_POP.url = URL.createObjectURL(blob);
+    holder.innerHTML = '<img alt="" src="'+LCF_POP.url+'">';
+  }catch(e){ if(my===LCF_POP.busy) holder.innerHTML = '<div style="padding:30px; color:#d0102a;">⚠️ '+esc(e.message||String(e))+'</div>'; }
+}
+function lcfPopText(r, mode){ return mode==="p" ? "" : [ (mode==="c"||mode==="cp") ? r.code : "", (mode==="m"||mode==="cp") ? lcfPopPrice(r) : "" ].filter(Boolean).join(" · "); }
+async function lcfPopCopy(mode){
+  const r = lcfPopRow(); if(!r) return;
+  if(mode !== LCF_POP.mode){ LCF_POP.mode = mode; try{ localStorage.setItem("ms_pop_mode", mode); }catch(e){} }
+  // Safari/Chrome need the clipboard call inside the click: hand over a promise of the blob
+  const S = LCF_POP.photos[r.id] || {}; const path = S[LCF_POP.src] || S.gpt || S.raw;
+  if(!path){ lcfPopMsg("⚠️ ລະຫັດນີ້ຍັງບໍ່ມີຮູບ", true); return; }
+  lcfPopMsg("⏳ ກຳລັງ copy...");
+  const pr = lcfPopCompose(r, path, mode);
+  let copied = false;
+  try{
+    if(navigator.clipboard && window.ClipboardItem){ await navigator.clipboard.write([new ClipboardItem({"image/png": pr})]); copied = true; }
+  }catch(e){ copied = false; }
+  const names = {p:"ຮູບຢ່າງດຽວ", c:"ຮູບ + ລະຫັດ", m:"ຮູບ + ລາຄາ", cp:"ຮູບ + ລະຫັດ + ລາຄາ"};
+  if(copied){ lcfPopMsg("✅ Copy "+names[mode]+" ແລ້ວ — ໄປກົດ Paste (Ctrl+V / ກົດຄ້າງ → ວາງ) ໃນແຊັດ"); showToast("📋 Copy ແລ້ວ: "+r.code+" · "+names[mode]); }
+  else { lcfPopMsg("⚠️ ບຣາວເຊີນີ້ບໍ່ໃຫ້ copy ຮູບ — ກົດ 💾 ບັນທຶກ ຫຼື 📤 ແບ່ງປັນ ແທນ (ຫຼືກົດຄ້າງຮູບຕົວຢ່າງ)", true); }
+  lcfPopRender();
+}
+async function lcfPopFile(kind){
+  const r = lcfPopRow(); if(!r || !LCF_POP.blob){ lcfPopMsg("⚠️ ຍັງບໍ່ມີຮູບ", true); return; }
+  const name = String(r.code).replace(/[^A-Za-z0-9_-]/g,"_")+".png";
+  if(kind==="share"){
+    try{ const f = new File([LCF_POP.blob], name, {type:"image/png"}); if(navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f], text: lcfPopText(r, LCF_POP.mode) || r.code}); return; } }catch(e){ if(e && e.name==="AbortError") return; }
+    lcfPopMsg("⚠️ ແບ່ງປັນບໍ່ໄດ້ — ໃຊ້ 💾 ບັນທຶກ", true); return;
+  }
+  const a = document.createElement("a"); a.href = LCF_POP.url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  lcfPopMsg("💾 ບັນທຶກຮູບ "+name+" ແລ້ວ");
+}
+function lcfPopClose(){
+  const el = document.getElementById("lpop"); if(el) el.remove();
+  if(LCF_POP.url){ URL.revokeObjectURL(LCF_POP.url); LCF_POP.url = ""; }
+  LCF_POP.id = null; LCF_POP.blob = null; document.removeEventListener("keydown", lcfPopKey, true);
+}
+function lcfPopKey(e){ if(e.key==="Escape"){ e.stopPropagation(); lcfPopClose(); } else if(e.key==="ArrowLeft") lcfPopStep(-1); else if(e.key==="ArrowRight") lcfPopStep(1); }
+async function lcfPopLoad(id, prefer){
+  LCF_POP.id = id; const r = lcfPopRow(); if(!r) return;
+  if(!LCF_POP.photos[id]) LCF_POP.photos[id] = await lcfPopSources(r);
+  const S = LCF_POP.photos[id];
+  LCF_POP.src = (prefer && S[prefer]) ? prefer : (S.gpt ? "gpt" : "raw");
+  await lcfPopRender();
+}
+function lcfPopStep(dir){
+  const rows = (lcf().lsp||[]); const i = rows.findIndex(x=>x.id===LCF_POP.id); if(i<0 || !document.getElementById("lpop")) return;
+  let j = i + dir; while(j>=0 && j<rows.length && !(rows[j].image_path||rows[j].shared_image_path)) j += dir;
+  if(j<0 || j>=rows.length){ lcfPopMsg("ບໍ່ມີລະຫັດທີ່ມີຮູບຖັດໄປ"); return; }
+  lcfPopMsg(""); lcfPopLoad(rows[j].id, "");
+}
+async function lcfPopOpen(id, prefer){
+  lcfPopCss(); lcfPopClose();
+  try{ LCF_POP.mode = localStorage.getItem("ms_pop_mode") || "cp"; }catch(e){ LCF_POP.mode = "cp"; }
+  if(!["p","c","m","cp"].includes(LCF_POP.mode)) LCF_POP.mode = "cp";
+  LCF_POP.photos = {};
+  const el = document.createElement("div"); el.id = "lpop";
+  el.innerHTML = `<div class="lp-box" role="dialog">
+    <div class="lp-head"><span id="lp-title"></span><span class="sp"></span><button type="button" class="lp-x" id="lp-x" title="ປິດ (Esc)">✖</button></div>
+    <div class="lp-body">
+      <div class="lp-prev"><button type="button" class="lp-nav" id="lp-prev" style="left:6px;" title="ລະຫັດກ່ອນໜ້າ">◀</button><div id="lp-img" style="width:100%; text-align:center; padding:6px;"></div><button type="button" class="lp-nav" id="lp-next" style="right:6px;" title="ລະຫັດຖັດໄປ">▶</button></div>
+      <div class="lp-side">
+        <div class="lp-seg"><button type="button" id="lp-src-gpt">🤖 ຮູບ ChatGPT</button><button type="button" id="lp-src-raw">📷 ຮູບສິນຄ້າ</button></div>
+        <b>📋 ກົດປຸ່ມດຽວ = Copy ທັນທີ</b>
+        <button type="button" class="lp-copy" data-mode="p">🖼️ ຮູບຢ່າງດຽວ<small>ບໍ່ມີລະຫັດ ບໍ່ມີລາຄາ</small></button>
+        <button type="button" class="lp-copy" data-mode="c">🖼️ + 🏷️ ຮູບ + ລະຫັດ CF<small>ບໍ່ມີລາຄາ</small></button>
+        <button type="button" class="lp-copy" data-mode="m">🖼️ + 💰 ຮູບ + ລາຄາ<small>ບໍ່ມີລະຫັດ</small></button>
+        <button type="button" class="lp-copy g" data-mode="cp">🖼️ + 🏷️ + 💰 ຮູບ + ລະຫັດ + ລາຄາ<small>ແບບເຕັມ</small></button>
+        <div class="lp-sec"><button type="button" id="lp-txt">📝 Copy ຂໍ້ຄວາມ</button><button type="button" id="lp-save">💾 ບັນທຶກ</button><button type="button" id="lp-share">📤 ແບ່ງປັນ</button></div>
+        <div class="lp-msg" id="lp-msg"></div>
+        <div class="lp-hint">ລະຫັດ + ລາຄາ ຢູ່ແຖບລຸ່ມຮູບ (ບໍ່ບັງສິນຄ້າ), ພື້ນຫຼັງຂາວ. ປຸ່ມຂໍ້ຄວາມ Copy ສະເພາະ "ລະຫັດ · ລາຄາ" ຕາມແບບທີ່ເລືອກລ່າສຸດ. ◀ ▶ ປ່ຽນລະຫັດ, Esc ປິດ.</div>
+      </div>
+    </div></div>`;
+  document.body.appendChild(el);
+  el.addEventListener("click", ev=>{ if(ev.target===el) lcfPopClose(); });
+  el.querySelector("#lp-x").onclick = lcfPopClose;
+  el.querySelector("#lp-prev").onclick = ()=>lcfPopStep(-1);
+  el.querySelector("#lp-next").onclick = ()=>lcfPopStep(1);
+  el.querySelector("#lp-src-gpt").onclick = ()=>{ LCF_POP.src = "gpt"; lcfPopRender(); };
+  el.querySelector("#lp-src-raw").onclick = ()=>{ LCF_POP.src = "raw"; lcfPopRender(); };
+  el.querySelectorAll(".lp-copy[data-mode]").forEach(b=>{ b.onclick = ()=>lcfPopCopy(b.getAttribute("data-mode")); });
+  el.querySelector("#lp-txt").onclick = ()=>{ const r = lcfPopRow(); if(!r) return; const t = lcfPopText(r, LCF_POP.mode === "p" ? "cp" : LCF_POP.mode); copyText(t); lcfPopMsg("✅ Copy ຂໍ້ຄວາມແລ້ວ: "+t); };
+  el.querySelector("#lp-save").onclick = ()=>lcfPopFile("save");
+  el.querySelector("#lp-share").onclick = ()=>lcfPopFile("share");
+  document.addEventListener("keydown", lcfPopKey, true);
+  await lcfPopLoad(id, prefer);
+}
 /* ---------- v9.55: 📷 staff photo -> ✨ ChatGPT pack shot (jobs done by the Windows server worker) ---------- */
 const LCF_PK_ST = {pending:["⏳ ລໍຖ້າ","#8a6d00","#fff4cc"], working:["⚙️ ກຳລັງເຮັດ","#1d3fc4","#e3ebff"], done:["✅ ແລ້ວ","#0a7d55","#dff7ec"], failed:["❌ ບໍ່ສຳເລັດ","#d0102a","#ffe3e6"]};
 function lcfPkOpenFor(lspId){ const L = lcf(); return (L.pk||[]).some(j=>j.lsp_id===lspId && (j.status==="pending"||j.status==="working")); }
@@ -15268,9 +15455,9 @@ function lcfPkPanelHtml(){
   const rows = jobs.slice(0, 60).map(j=>{ const st = LCF_PK_ST[j.status] || [j.status,"#555","#eee"];
     return `<div style="display:flex; gap:10px; align-items:center; padding:8px; border-radius:10px; background:#fff; border:1px solid #e1e3f0;">
       <b style="min-width:52px;">${esc(j.code)}</b>
-      ${lcfOvlThumbImg(j.raw_path, 'style="width:54px; height:54px; object-fit:cover; border-radius:8px;" title="ຮູບຖ່າຍ"')}
+      ${lcfOvlThumbImg(j.raw_path, 'style="width:54px; height:54px; object-fit:cover; border-radius:8px; cursor:zoom-in;" title="ຮູບຖ່າຍ — ກົດເພື່ອເບິ່ງ / Copy" data-ovl-pop="'+esc(j.lsp_id||"")+'" data-pop-src="raw"')}
       <span style="font-size:20px;">➜</span>
-      ${j.result_path ? lcfOvlThumbImg(j.result_path, 'style="width:54px; height:54px; object-fit:contain; border-radius:8px; background:repeating-conic-gradient(#e7e9f3 0% 25%, #f6f7fb 0% 50%) 50% / 12px 12px;" title="ແພັກຊັອດ"') : `<span style="width:54px; height:54px; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; background:#f1f2f7;">…</span>`}
+      ${j.result_path ? lcfOvlThumbImg(j.result_path, 'style="width:54px; height:54px; object-fit:contain; border-radius:8px; cursor:zoom-in; background:repeating-conic-gradient(#e7e9f3 0% 25%, #f6f7fb 0% 50%) 50% / 12px 12px;" title="ແພັກຊັອດ — ກົດເພື່ອເບິ່ງ / Copy" data-ovl-pop="'+esc(j.lsp_id||"")+'" data-pop-src="gpt"') : `<span style="width:54px; height:54px; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; background:#f1f2f7;">…</span>`}
       <span style="padding:2px 10px; border-radius:999px; font-weight:800; font-size:12px; color:${st[1]}; background:${st[2]};">${st[0]}</span>
       <span class="small-muted" style="flex:1; min-width:80px;">${j.error ? "⚠️ "+esc(String(j.error).slice(0,120)) : (j.note ? "📝 "+esc(j.note) : "")}</span>
       ${(j.status==="done"||j.status==="failed") ? `<button type="button" class="btn btn-sm btn-outline" data-pk-redo="${esc(j.id)}" title="ໃຫ້ ChatGPT ເຮັດໃໝ່ຈາກຮູບຖ່າຍເດີມ">🔁</button>` : ""}
