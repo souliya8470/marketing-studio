@@ -1096,7 +1096,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.63"; // v9.63 FIX (Tar 2026-12-10, phone screenshot: the picture of every product in the Live CF lists showed a broken "?" icon): the lists loaded the full 1-3 MB ChatGPT PNGs (about 150 of them) into 56 px boxes, which the phone gave up on. The lists (📷 table rows, 🖼️ cards, ✨ ChatGPT jobs) now load small previews from t/<path> in the live-overlay bucket (360 px, about 100 KB), made by the server packshot worker (thumb.ps1, right after each pack shot and, when idle, for older pictures via pack_thumb_todo_k). If a preview does not exist yet the full picture is loaded instead (data-full fallback). OBS still uses the full picture.
+const APP_VERSION = "9.64"; // v9.64 NEW (Tar 2026-12-11, "admin chat staff accept orders before checking the stock; make a confirm step like the online orders: the label page must NOT create the POS bill / cut stock until the stock checker approves"): labels made on the create-label page with POS products are now saved as WAITING FOR APPROVAL (shipping_labels.pos_approval = pending, lines kept in pos_pending_items; RPC ms_label_pos_submit) - no POS bill, no stock cut, and the sticker CANNOT be printed (print button refuses pending/rejected labels). New page "✅ ອະນຸມັດບິນ POS": the stock checker (owners + names in table label_approvers: Larnoy, Touk) sees each waiting label with the lines and the live POS stock, presses ✅ approve (RPC ms_label_pos_approve: refuses if stock is not enough, otherwise creates the POS bill MS-LABEL and cuts stock exactly like before) or ❌ reject with a reason (RPC ms_label_pos_reject; the label shows the reason in the history list, staff fix and save again = back to waiting). Labels whose POS bill already exists (made before v9.64, or already approved) keep the old behaviour: edits go straight to the POS bill. Labels with no POS lines (typed items, quick labels, Pancake, online, Live CF) are not affected. Nav badge shows the number waiting.
+// (previous text of this slot, kept) const APP_VERSION = "9.63"; // v9.63 FIX (Tar 2026-12-10, phone screenshot: the picture of every product in the Live CF lists showed a broken "?" icon): the lists loaded the full 1-3 MB ChatGPT PNGs (about 150 of them) into 56 px boxes, which the phone gave up on. The lists (📷 table rows, 🖼️ cards, ✨ ChatGPT jobs) now load small previews from t/<path> in the live-overlay bucket (360 px, about 100 KB), made by the server packshot worker (thumb.ps1, right after each pack shot and, when idle, for older pictures via pack_thumb_todo_k). If a preview does not exist yet the full picture is loaded instead (data-full fallback). OBS still uses the full picture.
 // (previous text of this slot, kept) const APP_VERSION = "9.62"; // v9.62 CHANGE (Tar 2026-12-10, "no 7-day / 600 limit on the unsent bills page, show every bill that is still unsent, however old"): ⚠️ ບິນຄ້າງສົ່ງ asks courier_bills_unsent for all days (p_days 36500) and pages through the answer 1000 rows at a time until it is complete, so no unsent bill ever drops off the list; header text no longer says 7 days. Rows leave the list only when sent by the system or marked ✅ ສົ່ງແລ້ວ.
 // (previous text of this slot, kept) const APP_VERSION = "9.61"; // v9.61 NEW (Tar 2026-12-10, "remove the 50/day limit, let it run until ChatGPT itself hits its limit, then report it"): the ✨ ChatGPT tab shows the server worker status from packshot_worker_status: ✅ working (pictures done today), ⛔ ChatGPT usage limit reached (time it was hit, pictures done before it, worker retries every 30 min), or ⚠️ worker not seen for over 10 minutes. Worker: no daily cap by default (max_per_day 0); on a usage-limit answer from Codex the job goes back to the queue without counting an attempt (pack_release_k) and the status is reported (pack_status_k).
 // (previous text of this slot, kept) const APP_VERSION = "9.60"; // v9.60 CHANGE (Tar 2026-12-10, phone video: the 🎬 page is one long page with full-screen cards, hard to use on a phone): 🎬 ຮູບໃນ Live is split into 3 tabs — 🎬 ຄວບຄຸມ OBS (style, link, now-showing bar, slots, product list), 📷 ອັບໂຫຼດຮູບ (phone-friendly table: one row per code with a small picture, name, price, status and a 📷 button that takes/chooses a photo for that code; multi-upload box; ✨ ChatGPT switch) and ✨ ChatGPT (pack-shot job list). Product lists can be shown as a compact table (default on phones, 📋/🖼️ switch on the control tab). Tab and view are remembered per browser (ms_ovl_tab, ms_ovl_view).
@@ -1819,7 +1820,8 @@ const APP_VERSION = "9.63"; // v9.63 FIX (Tar 2026-12-10, phone screenshot: the 
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.62"; // (v9.62 text kept in the history comment lines above)
+const APP_VERSION_PREV = "9.63"; // (v9.63 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.62"; // (v9.62 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.59"; // (v9.59 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.58"; // (v9.58 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.57"; // (v9.57 text kept in the history comment lines above)
@@ -1999,7 +2001,8 @@ const APP_VERSION_PREV = "9.62"; // (v9.62 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.61"; // (v9.61 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.62"; // (v9.62 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.61"; // (v9.61 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.58"; // (v9.58 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.57"; // (v9.57 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.56"; // (v9.56 text kept in the history comment lines above)
@@ -17861,6 +17864,88 @@ const CBU_REASONS = {
   fb_too_old:          { t: "⌛ ແຊັດ Facebook ເກົ່າເກີນ 7 ວັນ (ສົ່ງດ້ວຍມື)", c: "#b9770e" },
   bad_phone:           { t: "📵 ເບີໂທບໍ່ຖືກ/ບໍ່ມີ (ສົ່ງດ້ວຍມື)", c: "#c0392b" }
 };
+
+/* ===== v9.64: ✅ ອະນຸມັດບິນ POS - the stock checker approves a label before the POS bill is made and stock is cut ===== */
+const LAP = {rows:[], canApprove:false, loading:false, error:"", filter:"pending", busy:{}};
+async function loadLabelApprovals(){
+  if(LAP.loading) return;
+  LAP.loading = true; LAP.error = "";
+  try{
+    const {data, error} = await sb.rpc("ms_label_approvals_list", {p_days:3});
+    if(error) throw error;
+    LAP.rows = (data && data.rows) || []; LAP.canApprove = !!(data && data.can_approve);
+  }catch(e){ LAP.error = String((e && e.message) || e); }
+  LAP.loading = false;
+  if(STATE.page === "labelApprovals") render();
+}
+function renderLabelApprovals(){
+  const cnt = k=>LAP.rows.filter(r=>r.approval===k).length;
+  const chip = (id,label,n)=>`<button type="button" class="btn btn-sm ${LAP.filter===id?"":"btn-outline"}" data-lap-filter="${id}" style="margin:2px;">${label} (${n})</button>`;
+  const shown = LAP.rows.filter(r=>r.approval===LAP.filter);
+  const fmtT = t=>t ? new Date(t).toLocaleString("en-GB",{timeZone:LAOS_TZ}) : "";
+  const card = r=>{
+    const items = r.items||[];
+    const total = items.reduce((a,i)=>a+(Number(i.qty)||0)*(Number(i.price)||0),0);
+    const short = items.some(i=>Number(i.stock)<Number(i.qty));
+    return `<div class="card" style="margin:10px 0; padding:12px; ${r.approval==="pending"&&short?"border:2px solid var(--danger);":""}">
+      <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+        <div><b>#${esc(r.label_number)}</b> · ${esc(r.recipient_name||"")} <span class="small-muted">${esc(r.recipient_phone||"")}</span></div>
+        <div class="small-muted">ຜູ້ສ້າງ: ${esc(r.requested_by||r.created_by||"-")} · ${esc(fmtT(r.requested_at))}</div>
+      </div>
+      <table class="table" style="margin-top:8px;"><thead><tr><th>ສິນຄ້າ</th><th style="text-align:right;">ຈຳນວນ</th><th style="text-align:right;">ລາຄາ</th><th style="text-align:right;">ສະຕັອກ</th></tr></thead><tbody>
+      ${items.map(i=>{ const bad = Number(i.stock)<Number(i.qty); return `<tr><td>${esc(i.name||"")}</td><td style="text-align:right;">${fmt(i.qty)}</td><td style="text-align:right;">${fmt(i.price)}</td><td style="text-align:right; ${bad?"color:var(--danger); font-weight:700;":""}">${fmt(i.stock)}${bad?" ⚠️ ບໍ່ພໍ":""}</td></tr>`; }).join("")}
+      </tbody></table>
+      <div style="margin-top:6px;">ລວມສິນຄ້າ: <b>${fmt(total)}</b> ກີບ · COD: <b>${fmt(r.cod_amount)}</b> ກີບ</div>
+      ${r.approval==="pending" ? (LAP.canApprove ? `<div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn" data-lap-approve="${esc(r.id)}" ${LAP.busy[r.id]?"disabled":""}>✅ ອະນຸມັດ (ສ້າງບິນ POS + ຕັດສະຕັອກ)</button>
+          <button class="btn btn-outline" data-lap-reject="${esc(r.id)}" ${LAP.busy[r.id]?"disabled":""} style="color:var(--danger);">❌ ບໍ່ອະນຸມັດ</button></div>`
+        : `<div class="small-muted" style="margin-top:8px;">ບັນຊີນີ້ບໍ່ມີສິດອະນຸມັດ (ເບິ່ງໄດ້ຢ່າງດຽວ)</div>`) : ""}
+      ${r.approval==="rejected" ? `<div style="margin-top:8px; color:var(--danger);">❌ ບໍ່ອະນຸມັດ ໂດຍ ${esc(r.decided_by||"")} · ${esc(fmtT(r.decided_at))}<br>ເຫດຜົນ: <b>${esc(r.reject_reason||"")}</b><div class="small-muted">ແອດມິນຕ້ອງແກ້ໄຂໃບປ້າຍແລ້ວບັນທຶກໃໝ່ ຈຶ່ງຈະກັບມາລໍອະນຸມັດ</div></div>` : ""}
+      ${r.approval==="approved" ? `<div class="small-muted" style="margin-top:8px;">✅ ອະນຸມັດໂດຍ ${esc(r.decided_by||"")} · ${esc(fmtT(r.decided_at))}</div>` : ""}
+    </div>`;
+  };
+  return `<div class="page-head"><h1>✅ ອະນຸມັດບິນ POS (ເຊັກເຄື່ອງ)</h1>
+    <p>ໃບປ້າຍທີ່ແອດມິນສ້າງແລ້ວ ຍັງບໍ່ໄດ້ສ້າງບິນ POS ແລະ ບໍ່ໄດ້ຕັດສະຕັອກ. ເຊັກເຄື່ອງແລ້ວກົດ ອະນຸມັດ ລະບົບຈຶ່ງສ້າງບິນ POS ແລະ ຕັດສະຕັອກ, ແລະ ພິມສະຕິກເກີໄດ້.</p></div>
+    <div style="margin-bottom:6px;">${chip("pending","⏳ ລໍອະນຸມັດ",cnt("pending"))}${chip("rejected","❌ ບໍ່ອະນຸມັດ",cnt("rejected"))}${chip("approved","✅ ອະນຸມັດແລ້ວ (3 ວັນ)",cnt("approved"))}
+      <button class="btn btn-sm btn-outline" id="btn-lap-reload">🔄 ໂຫຼດໃໝ່</button></div>
+    ${LAP.error?`<div class="card" style="color:var(--danger); padding:10px;">ໂຫຼດບໍ່ສຳເລັດ: ${esc(LAP.error)}</div>`:""}
+    ${LAP.loading && !LAP.rows.length ? `<div class="small-muted">ກຳລັງໂຫຼດ...</div>` : ""}
+    ${shown.length ? shown.map(card).join("") : (LAP.loading ? "" : `<div class="small-muted" style="padding:16px;">ບໍ່ມີລາຍການ</div>`)}`;
+}
+function attachLabelApprovalsEvents(){
+  document.querySelectorAll("[data-lap-filter]").forEach(el=>el.addEventListener("click", ()=>{ LAP.filter = el.getAttribute("data-lap-filter"); render(); }));
+  const rl = document.getElementById("btn-lap-reload"); if(rl) rl.addEventListener("click", ()=>loadLabelApprovals());
+  document.querySelectorAll("[data-lap-approve]").forEach(el=>el.addEventListener("click", async ()=>{
+    const id = el.getAttribute("data-lap-approve");
+    if(LAP.busy[id]) return; LAP.busy[id] = true; render();
+    try{
+      const {data, error} = await sb.rpc("ms_label_pos_approve", {p_label_id:id});
+      if(error) throw error;
+      if(data && data.ok){ showToast("✅ ອະນຸມັດແລ້ວ"+(data.transaction_no?" — ສ້າງບິນ POS #"+data.transaction_no+" ແລະ ຕັດສະຕັອກແລ້ວ":"")); }
+      else if(data && data.error==="short"){ showErrorToast("⚠️ ສະຕັອກບໍ່ພໍ: "+(data.shortages||[]).map(x=>x.name+" (ມີ "+x.stock+", ຕ້ອງການ "+x.qty+")").join(", ")+" — ກົດ ❌ ບໍ່ອະນຸມັດ ພ້ອມຂຽນເຫດຜົນ"); }
+      else if(data && data.error==="not_approver"){ showErrorToast("ບັນຊີນີ້ບໍ່ມີສິດອະນຸມັດ"); }
+      else { showErrorToast("ອະນຸມັດບໍ່ສຳເລັດ: "+((data&&data.error)||"")); }
+    }catch(e){ console.error(e); showErrorToast("ອະນຸມັດບໍ່ສຳເລັດ: "+((e&&e.message)||e)); }
+    delete LAP.busy[id];
+    await loadLabelApprovals(); slPollTick(true);
+  }));
+  document.querySelectorAll("[data-lap-reject]").forEach(el=>el.addEventListener("click", async ()=>{
+    const id = el.getAttribute("data-lap-reject");
+    if(LAP.busy[id]) return;
+    const reason = await customPrompt("ເຫດຜົນທີ່ບໍ່ອະນຸມັດ (ເຊັ່ນ ເຄື່ອງໝົດ, ເຄື່ອງບໍ່ພໍ):", "", {okLabel:"❌ ບໍ່ອະນຸມັດ"});
+    if(reason===null || reason===undefined) return;
+    if(!String(reason).trim()){ showErrorToast("ຕ້ອງຂຽນເຫດຜົນ"); return; }
+    LAP.busy[id] = true; render();
+    try{
+      const {data, error} = await sb.rpc("ms_label_pos_reject", {p_label_id:id, p_reason:String(reason).trim()});
+      if(error) throw error;
+      if(data && data.ok) showToast("❌ ບໍ່ອະນຸມັດແລ້ວ — ແອດມິນຈະເຫັນເຫດຜົນໃນໃບປ້າຍ");
+      else showErrorToast("ບໍ່ສຳເລັດ: "+((data&&data.error)||""));
+    }catch(e){ console.error(e); showErrorToast("ບໍ່ສຳເລັດ: "+((e&&e.message)||e)); }
+    delete LAP.busy[id];
+    await loadLabelApprovals(); slPollTick(true);
+  }));
+}
 async function loadCourierBillUnsent(){
   if(CBU.loading) return;
   CBU.loading = true; CBU.error = "";
@@ -32329,6 +32414,7 @@ const BASE_NAV = [
   {id:"clockPage", label:"🕒 ໂມງ", icon:"&#128339;"}, // v8.56: big red digital clock (hour/minute/second + date) — see APP_VERSION comment
   {id:"gate", label:"ປະຕູຮົ້ວ", icon:"&#128274;"}, // v5.133 (Tar 2026-08-19): Tuya-based gate open/close + status + schedule
   {id:"labels", label:"ພິມໃບບິນ", icon:"&#127991;"},
+  {id:"labelApprovals", label:"✅ ອະນຸມັດບິນ POS", icon:"&#9989;"}, // v9.64: stock checker approves a label before the POS bill is made / stock cut
   {id:"scanOut", label:"ສະແກນສິນຄ້າອອກ", icon:"&#128269;"},
   {id:"packing", label:"📦 ການແພັກເຄື່ອງ", icon:"&#128230;"}, // v6.58 (Tar 2026-08-21): 2 independent scan events — "ເລີ່ມແພັກ" (collect+photo) and "ຕິດບິນ" (seal) — see loadPackingLookup/submitPackingSeal below
   {id:"scanOutPancake", label:"ສະແກນອອກ Pancake", icon:"&#128230;"},
@@ -32619,6 +32705,7 @@ function navBadgeCount(pageId){
   // and kept live by subscribeToWaConversationUpdates()).
   if(pageId==="whatsapp") return (STATE.data.waConversations||[]).reduce((s,c)=>s+(c.unreadCount||0), 0);
   if(pageId==="customerChat") return (STATE.data.customerChatConversations||[]).reduce((s,c)=>s+(c.unreadByAdmin||0), 0); // v5.82
+  if(pageId==="labelApprovals") return (STATE.data.shippingLabels||[]).filter(l=>l.posApproval==="pending").length; // v9.64
   if(!isOwner()) return 0;
   if(pageId==="insights") return STATE.data.insights.filter(x=>!x.readByOwner).length;
   if(pageId==="reports") return STATE.data.reports.filter(x=>!x.readByOwner).length;
@@ -32632,7 +32719,7 @@ function updateNavHighlight(){
   // (avoids needless DOM churn on every 8-second poll when nothing relevant changed) — the
   // badge signature is included so marking something read while staying on that same page
   // (state.page doesn't change) still updates the number immediately.
-  const badgeSignature = ["content","insights","reports","feedback","whatsapp","customerChat"].map(navBadgeCount).join(",");
+  const badgeSignature = ["content","insights","reports","feedback","whatsapp","customerChat","labelApprovals"].map(navBadgeCount).join(",");
   const skipKey = STATE.page+"|"+(STATE.currentUser?.role||"")+"|"+badgeSignature;
   if(navContainer.getAttribute("data-nav-key")===skipKey){
     return;
@@ -32715,6 +32802,7 @@ function navigateToPage(pageId, opts){
   if(STATE.page==="profitDashboard"){ loadProfitData(); loadReturnImportLastAt(); loadSyncStatus(); }
   if(STATE.page==="courierBillImport") loadCourierBillPages();
   if(STATE.page==="courierBillUnsent") loadCourierBillUnsent(); // v9.45
+  if(STATE.page==="labelApprovals") loadLabelApprovals(); // v9.64
   if(STATE.page==="waDirectChat") loadWaDirectConversations();
   // v5.10 (Tar 2026-08-06): loadSyncStatus() is a trivial 1-2-row query (sync_status table), so
   // it's cheap enough to run on every visit to any page showing the freshness badge — fixes the
@@ -33038,6 +33126,7 @@ function renderPage(){
     case "onlineOrders": return renderOnlineOrders();
     case "courierBillImport": return renderCourierBillImport();
     case "courierBillUnsent": return renderCourierBillUnsent(); // v9.45
+    case "labelApprovals": return renderLabelApprovals(); // v9.64
     case "waDirectChat": return renderWaDirectChat();
     case "linkPageSettings": return renderLinkPageSettings();
     case "profitDashboard": return renderProfitDashboard();
@@ -36845,7 +36934,7 @@ function renderLabelHistory(d){
                   <td>${esc(l.itemText)}${(l.qty>1 && l.source!=="online_store" && l.source!=="live_cf")?` x${l.qty}`:""}</td>
                   <td>${fmt(l.codAmount)} ກີບ</td>
                 `}
-                <td><button type="button" data-view-label-print="${l.id}" title="ເບິ່ງປະຫວັດການພິມ" style="border:none; background:none; padding:0; cursor:pointer;">${pcHtml}</button></td>
+                <td>${l.posApproval==="pending" ? `<div><span class="pill" style="background:var(--tint-warn,#fff3cd); color:#8a6100; font-weight:700;">⏳ ລໍອະນຸມັດ</span></div>` : (l.posApproval==="rejected" ? `<div><span class="pill" style="background:var(--tint-danger); color:var(--danger); font-weight:700;">❌ ບໍ່ອະນຸມັດ</span></div><div class="small-muted" style="max-width:160px;">${esc(l.posRejectReason||"")}</div>` : "")}<button type="button" data-view-label-print="${l.id}" title="ເບິ່ງປະຫວັດການພິມ" style="border:none; background:none; padding:0; cursor:pointer;">${pcHtml}</button></td>
                 <td class="small-muted">${esc(l.createdBy||"-")}</td>
                 <td>${(()=>{ const src = l.source||"normal"; const map = {quick:"⚡ ພິມດ່ວນ", normal:"📝 ພິມທົ່ວໄປ", whatsapp:"📱 WhatsApp", touk_pancake:"📦 Touk Pancake", online_store:"🛒 ອອນລາຍ (ໜ້າຂາຍ)", live_cf:"🔴 ໄລຟ໌ສົດ (CF)"}; const cls = src==="whatsapp" ? "pill-sage" : "pill-gray"; return `<span class="pill ${cls}">${map[src]||src}</span>`; })()}</td>
                 <td style="white-space:nowrap;">
@@ -41641,13 +41730,14 @@ function attachLabelsEvents(){
       if(res.ok===false){ showErrorToast("ອັບເດດ POS ບໍ່ສຳເລັດ: "+(res.error||"")); return; }
       const sh = (res.shortages||[]);
       if(sh.length) showErrorToast("⚠️ ສະຕັອກບໍ່ພໍ: "+sh.map(x=>x.name+" (ມີ "+x.stock_before+", ຕ້ອງການ "+x.qty+")").join(", ")+" — ບິນ POS ສ້າງແລ້ວ ກະລຸນາກວດສະຕັອກ");
+      else if(res.action==="staged") showToast("⏳ ສົ່ງໃຫ້ຄົນເຊັກເຄື່ອງອະນຸມັດແລ້ວ — ຍັງບໍ່ໄດ້ສ້າງບິນ POS ແລະ ຍັງພິມບໍ່ໄດ້ ຈົນກວ່າຈະອະນຸມັດ");
       else if(res.action==="created") showToast("ສ້າງບິນ POS #"+res.transaction_no+" ແລະ ຕັດສະຕັອກແລ້ວ");
       else if(res.action==="edited") showToast("ແກ້ບິນ POS #"+res.transaction_no+" ແລະ ປັບສະຕັອກແລ້ວ");
     };
     const posSync = async (labelId, labelNo)=>{
       if(!posOn || !posItems.length) return;
       for(let k=0;k<2;k++){
-        const {data, error} = await sb.rpc("ms_label_pos_save", {p_label_id:labelId, p_items:posItems, p_staff:staffName});
+        const {data, error} = await sb.rpc("ms_label_pos_submit", {p_label_id:labelId, p_items:posItems, p_staff:staffName}); // v9.64: no POS bill until the stock checker approves
         if(!error){ posSyncMsg(data); return; }
         console.error("ms_label_pos_save", error);
       }
@@ -42009,6 +42099,15 @@ function attachLabelsEvents(){
 function attachLabelPrintPreviewEvents(){
   const printBtn = document.getElementById("btn-do-print-label");
   if(printBtn) printBtn.addEventListener("click", ()=>{
+    // v9.64: a label that is still waiting for (or was refused by) the stock checker must not be printed.
+    const _blocked = (STATE.printingLabels||[]).map(pl=>(STATE.data.shippingLabels||[]).find(x=>x.id===pl.id)||pl).filter(x=>x.posApproval==="pending" || x.posApproval==="rejected");
+    if(_blocked.length){
+      const b = _blocked[0];
+      showErrorToast(b.posApproval==="rejected"
+        ? "🚫 ພິມບໍ່ໄດ້: ໃບ #"+b.labelNumber+" ຖືກປະຕິເສດ"+(b.posRejectReason?" — "+b.posRejectReason:"")+" · ແກ້ໄຂແລ້ວບັນທຶກໃໝ່ ເພື່ອສົ່ງອະນຸມັດອີກ"
+        : "🚫 ພິມບໍ່ໄດ້: ໃບ #"+b.labelNumber+" ຍັງລໍຄົນເຊັກເຄື່ອງອະນຸມັດ (ໜ້າ ✅ ອະນຸມັດບິນ POS)"+(_blocked.length>1?" ແລະ ອີກ "+(_blocked.length-1)+" ໃບ":""));
+      return;
+    }
     // v8.44: record WHO pressed print and WHEN before the dialog opens (batch = this one click).
     const _printBatchId = "pb"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
     const _printT0 = Date.now();
@@ -44349,6 +44448,7 @@ function attachPageEvents(){
   if(STATE.page==="onlineOrders") attachOnlineOrdersEvents();
   if(STATE.page==="courierBillImport") attachCourierBillImportEvents();
   if(STATE.page==="courierBillUnsent") attachCourierBillUnsentEvents(); // v9.45
+  if(STATE.page==="labelApprovals") attachLabelApprovalsEvents(); // v9.64
   if(STATE.page==="waDirectChat") attachWaDirectChatEvents();
   if(STATE.page==="linkPageSettings") attachLinkPageSettingsEvents();
   if(STATE.page==="profitDashboard") attachProfitDashboardEvents();
@@ -46145,7 +46245,8 @@ function mapShippingLabelRow(r){
     format:r.format||"normal", quickText:r.quick_text||"", direction:r.direction||"", customFooter:r.custom_footer||"",
     printCount:r.print_count||0, status: r.status ?? 0,
     source:r.source||"normal", waConversationId:r.wa_conversation_id||"", customerChatConversationId:r.customer_chat_conversation_id||"",
-    createdAt:r.created_at||"", createdBy:r.created_by||""
+    createdAt:r.created_at||"", createdBy:r.created_by||"",
+    posApproval:r.pos_approval||"", posRejectReason:r.pos_reject_reason||"", posDecidedBy:r.pos_decided_by||""
   };
 }
 function subscribeToShippingLabelUpdates(){
@@ -46168,6 +46269,7 @@ function subscribeToShippingLabelUpdates(){
       // the underlying data (above) was already updating live the whole time.
       if(STATE.page==="scanOut" || STATE.page==="scanOutPancake") updateScanOutUI();
       else if(STATE.page==="labels" || STATE.page==="waCrmOrders" || STATE.page==="labelStatusTracker" || STATE.page==="onlineOrders") render();
+      else if(STATE.page==="labelApprovals") loadLabelApprovals();
     })
     .subscribe((status, err)=>{
       console.log("shipping_labels realtime status:", status, err||"");
@@ -46180,6 +46282,7 @@ let SL_SEQ = null, SL_TIMER = null, SL_BUSY = false, SL_LAST_RECON = 0;
 function slRerender(){
   if(STATE.page==="scanOut" || STATE.page==="scanOutPancake") updateScanOutUI();
   else if(STATE.page==="labels" || STATE.page==="waCrmOrders" || STATE.page==="labelStatusTracker" || STATE.page==="onlineOrders") render();
+  else if(STATE.page==="labelApprovals") loadLabelApprovals();
 }
 async function slReconcile(){
   SL_LAST_RECON = Date.now();
