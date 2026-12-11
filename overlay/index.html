@@ -19,6 +19,7 @@
      v3 (2026-12-10): "live-selling" style decoration (crown + glossy code pill, ribbon price banner with bow, gold outlined
      numbers, sparkles), colour theme picked from the product picture, pop-in animation.
      v4 (2026-12-10): code + price sit on the RIGHT of the product (like Papon's live), bigger text; slot mode.
+     v8.2 (2026-12-11, Tar: "make the twinkling stars a bit bigger"): sparkles 3.2 -> 5.6 units with a soft gold glow.
      v8.1 (2026-12-11, Tar going live in portrait 1080x1920): fitLabels shrinks picture + labels together when they are wider than the screen (they ran off the right edge); a font that cannot load (shop-server font from a PC outside the shop network) can no longer hold the picture back: 2.5 s per source, 3 s in total, then the default font.
      v8 (2026-12-11, Tar: "the picture shows 2-3 items, write clearly that the price is for 1 box / 1 bag / 1 piece"): the price label is "1 <unit>:" (d.unit from cf_overlay_item; "-" or missing -> "ລາຄາ:"); demo mode &unit=.
      v7.1: &demo=1 preview mode for the app's style picker (no database call): &img=<storage path>&code=&price=&preset=&font=&file=&srv=1.
@@ -86,7 +87,7 @@
   #tg-price .bow{position:absolute; left:50%; bottom:0; width:2.2em; transform:translate(-50%,8%); filter:drop-shadow(0 .05em .08em rgba(0,0,0,.4));}
 
   /* sparkles */
-  .sp{position:absolute; width:calc(var(--u)*3.2); height:calc(var(--u)*3.2); display:none; z-index:3; animation:tw 1.6s ease-in-out infinite; pointer-events:none;}
+  .sp{position:absolute; width:calc(var(--u)*5.6); height:calc(var(--u)*5.6); display:none; z-index:3; animation:tw 1.6s ease-in-out infinite; pointer-events:none; filter:drop-shadow(0 0 calc(var(--u)*.8) rgba(255,236,150,.95));} /* v8.2: bigger + glow (Tar 2026-12-11) */
   .sp path{fill:#fff6c2;}
   @keyframes tw{0%,100%{transform:scale(.35) rotate(0); opacity:.2;} 50%{transform:scale(1) rotate(25deg); opacity:1;}}
   #pic.dec .sp{display:block;}
