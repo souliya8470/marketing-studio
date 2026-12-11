@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.70"; // v9.70 NEW (Tar 2026-12-11, Live CF OBS pictures: "click a picture to look at it as a pop-up in front, no new tab; add Copy buttons: product photo, ChatGPT picture, picture + CF code + price, as I choose; easy UI, computer and phone"): every card/row of the 🎬 OBS page has a 🔍 button (also the ChatGPT job thumbnails and the now-showing bar) that opens an in-page pop-up (lcfPopOpen, appended to body so the 5 s refresh does not close it; Esc / click outside / ✖ closes; ◀ ▶ walks through the codes). Pop-up: picture switch 🤖 ChatGPT / 📷 product photo (raw photo of the packshot job), 4 one-tap copy buttons (picture only / + code / + price / + code + price) that copy a PNG to the clipboard (picture on white, code + price drawn in a strip UNDER the picture so the product is never covered), 📝 copy text only ("A100 · 1 ກ່ອງ: 99,000 ກີບ"), 💾 save, 📤 share (phone share sheet, shown only when the browser supports it); fallback when the browser blocks image copy: save/share and long-press the preview. No DB change.
+const APP_VERSION = "9.71"; // v9.71 NEW (Tar 2026-12-11, "a running message on the live, e.g. CF done? please reply to the shop's message to get the payment details — make it pretty"): 🎬 ຄວບຄຸມ OBS has a 📢 ຂໍ້ຄວາມແລ່ນ box: on/off, messages (one per line, up to 10, they scroll one after another with twinkling gold stars between), colour (pink/gold/red/purple/dark), speed (slow/normal/fast), badge text (default ແຈ້ງການ, "-" hides it), live preview, 📋 copy the OBS link with &ticker=1. Saved in live_sessions.overlay_ticker; overlay/ticker.html reads it every 2 s via cf_overlay_ticker (falls back to the newest ticker of the same OBS link, so it carries over to the next Live). Uses the same font as the code/price labels.
+// (previous text of this slot, kept) const APP_VERSION = "9.70"; // v9.70 NEW (Tar 2026-12-11, Live CF OBS pictures: "click a picture to look at it as a pop-up in front, no new tab; add Copy buttons: product photo, ChatGPT picture, picture + CF code + price, as I choose; easy UI, computer and phone"): every card/row of the 🎬 OBS page has a 🔍 button (also the ChatGPT job thumbnails and the now-showing bar) that opens an in-page pop-up (lcfPopOpen, appended to body so the 5 s refresh does not close it; Esc / click outside / ✖ closes; ◀ ▶ walks through the codes). Pop-up: picture switch 🤖 ChatGPT / 📷 product photo (raw photo of the packshot job), 4 one-tap copy buttons (picture only / + code / + price / + code + price) that copy a PNG to the clipboard (picture on white, code + price drawn in a strip UNDER the picture so the product is never covered), 📝 copy text only ("A100 · 1 ກ່ອງ: 99,000 ກີບ"), 💾 save, 📤 share (phone share sheet, shown only when the browser supports it); fallback when the browser blocks image copy: save/share and long-press the preview. No DB change.
 // (previous text of this slot, kept) const APP_VERSION = "9.69"; // v9.69 NEW (Tar 2026-12-11, "in the list of labels that have no POS product there is only a button to link; what if we do not want a code in the Live (or want to delete it)?"): each unlinked label row now has a button "🚫 ບໍ່ເອົາເຂົ້າ Live" = HIDE (not delete; the label stays in the POS sticker list, nothing is lost) and the list has a toggle "👁️ ເບິ່ງທີ່ເຊື່ອງໄວ້" where each hidden row has "↩️ ເອົາກັບຄືນ". DB (migration live_cf_label_hide): pos_live_labels.live_hidden_at / live_hidden_by (POS ignores them), RPC cf_label_hide(label, hidden, by) (SECURITY DEFINER + any_session_ok, unlinked labels only), cf_label_search got p_show_hidden (hidden rows are left out of the normal list and are not counted).
 // (previous text of this slot, kept) const APP_VERSION = "9.68"; // v9.68 NEW (Tar 2026-12-11, "code A885 / A196 / A344 are in the POS label list but not found on the Live CF page - find the cause and fix it, easy for staff on a phone"): CAUSES found: (1) 56 rows of pos_live_labels have product_id NULL (label printed but no POS product behind it) so they can never be put in a Live; (2) products that had stock 0 when the Live list was built were left out and were not added back after restock (22 codes, added by SQL for the Touk Shop Live); (3) the product search box searches pos_products by name/barcode only, never the CF code. FIX in the "add product to Live" box of the Live CF settings view: new button "🏷️ ປ້າຍທີ່ຍັງບໍ່ມີສິນຄ້າ" lists the unlinked labels, each with up to 3 similar POS products (pg_trgm) = one tap "🔗 ເຊື່ອມ", a small POS search for another product, or "➕ ສ້າງສິນຄ້າໃໝ່" (name/price from the label + stock; temporary POS row, vendor LIVE-ດ່ວນ, linked to the label); linking/creating also puts the code in the Live at once. New button "🔄 ດຶງສິນຄ້າທີ່ມີສະຕັອກກັບຄືນ" adds every label whose product is active with stock>0 and is not in the Live yet. The search box now also finds CF codes/label names (typing 885 shows A885 first) with the same actions. DB (migration live_cf_label_link_tools, all SECURITY DEFINER + any_session_ok() because pos_live_labels RLS is POS-token only): cf_label_search(session, q, only_unlinked, limit), cf_label_link(session, label, product), cf_label_create_product(session, label, name, price, stock), cf_session_restock(session). One label per product (unique shop_id+product_id): linking a product that already has a label is refused with its code. A product with stock 0 is linked but not added to the Live.
 // (previous text of this slot, kept) const APP_VERSION = "9.67"; // v9.67 NEW (Tar 2026-12-11, "pictures show 2-3 items, so customers may think the price is for all of them; write clearly that the CF price is for 1 box / 1 bag / 1 piece, like Papon"): the OBS price tag (and the app thumbnails) now say "1 <unit>: 149,000 ກີບ" instead of "ລາຄາ:". Unit per code in live_session_products.overlay_unit (ອັນ ກ່ອງ ຂວດ ຫຼອດ ກະປຸກ ຖົງ ຊອງ ແທ່ງ ຕະຫຼັບ ຊຸດ ຄູ່ ແຜ່ນ, or "-" = no unit, shows "ລາຄາ:"); resolved by SQL cf_unit_resolve = this code's unit, else the product's unit from any Live (set once, used on every Live), else "ຊຸດ" if the name has ຊຸດ/set, else "ອັນ". ChatGPT (server worker) reports the unit with each pack shot and fills older pictures when idle (pack_unit_todo_k / pack_set_unit_k); staff can change it with the 📦 unit picker on every product row/card (saves at once, OBS updates).
@@ -1827,7 +1828,7 @@ const APP_VERSION = "9.70"; // v9.70 NEW (Tar 2026-12-11, Live CF OBS pictures: 
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.69"; // (v9.69 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.70"; // (v9.70 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.68"; // (v9.68 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.67"; // (v9.67 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.66"; // (v9.66 text kept in the history comment lines above)
@@ -2013,7 +2014,7 @@ const APP_VERSION_PREV = "9.69"; // (v9.69 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.68"; // (v9.68 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.69"; // (v9.69 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.67"; // (v9.67 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.66"; // (v9.66 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.65"; // (v9.65 text kept in the history comment lines above)
@@ -14846,6 +14847,8 @@ function lcfPromoHook(){
     if(ovp && STATE.page==="liveCf"){ lcfOvlSlot(null, ovp.getAttribute("data-ovl-pin")); return; }
     const ovu = e.target && e.target.closest ? e.target.closest("[data-ovl-unpin]") : null;
     if(ovu && STATE.page==="liveCf"){ lcfOvlSlot(ovu.getAttribute("data-ovl-unpin"), null); return; }
+    const tka = e.target && e.target.closest ? e.target.closest("[data-tk-act]") : null;
+    if(tka && STATE.page==="liveCf"){ lcfTickerAct(tka.getAttribute("data-tk-act")); return; } // v9.71
     const ova = e.target && e.target.closest ? e.target.closest("[data-ovl-act]") : null;
     if(ova && STATE.page==="liveCf"){ lcfOvlAct(ova.getAttribute("data-ovl-act")); return; }
     const ob = e.target && e.target.closest ? e.target.closest("[data-lsp-open]") : null;
@@ -15193,6 +15196,7 @@ function renderLcfOverlay(s){
           <iframe id="ovl-demo" src="${esc(lcfOvlDemoUrl())}" style="width:min(100%,560px); aspect-ratio:16/9; border:0; border-radius:10px; background:repeating-conic-gradient(#c9ccd8 0% 25%, #e4e6ef 0% 50%) 50% / 24px 24px;" loading="lazy"></iframe></div>
       </div>`}
     </div>
+    ${lcfTickerHtml(s)}
     <div class="ovl-link">
       <b>🔗 ລິ້ງສຳລັບ OBS</b>
       <code id="ovl-url">${esc(lcfOvlUrl(s))}</code>
@@ -15748,6 +15752,58 @@ async function lcfOvlRemoveImage(id){
     showToast("🗑 ລຶບຮູບແລ້ວ");
   }catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
   render();
+}
+// v9.71: 📢 scrolling message bar for OBS (overlay/ticker.html)
+const LCF_TICKER_DEFAULT = ["CF ຕິດແລ້ວ ກະລຸນາຕອບກັບຂໍ້ຄວາມຂອງຮ້ານ ເພື່ອຮັບຊ່ອງທາງຊຳລະເງິນ 💌", "ພິມ CF + ລະຫັດສິນຄ້າ ເຊັ່ນ CF A11"];
+const LCF_TICKER_THEMES = [["pink","💗 ຊົມພູ"],["gold","💛 ທອງ"],["red","❤️ ແດງ"],["purple","💜 ມ່ວງ"],["dark","🖤 ດຳທອງ"]];
+function lcfTicker(s){ const t = (s && s.overlay_ticker) || {}; return {on: !!t.on, items: Array.isArray(t.items) && t.items.length ? t.items : LCF_TICKER_DEFAULT.slice(), theme: t.theme || "pink", speed: Number(t.speed) || 2, label: t.label == null ? "ແຈ້ງການ" : String(t.label)}; }
+function lcfTickerDemoUrl(t){
+  const q = new URLSearchParams({demo:"1", msg:t.items.join("|"), theme:t.theme, speed:String(t.speed), label:t.label});
+  return LCF_OVL_BASE.replace(/\?t=$/, "") + "ticker?" + q.toString();
+}
+function lcfTickerHtml(s){
+  const t = lcfTicker(s);
+  return `<div class="ovl-link" id="tk-box" style="border-color:#d6336c; background:#fff0f6; flex-direction:column; align-items:stretch;">
+    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+      <b>📢 ຂໍ້ຄວາມແລ່ນ</b>
+      <button type="button" class="btn btn-sm" data-tk-act="toggle" style="${t.on ? "background:#2b8a3e; border-color:#2b8a3e;" : "background:#868e96; border-color:#868e96;"} color:#fff;">${t.on ? "🟢 ເປີດຢູ່ — ກົດເພື່ອປິດ" : "⚪ ປິດຢູ່ — ກົດເພື່ອເປີດ"}</button>
+      <label style="display:flex; gap:4px; align-items:center;">🎨 <select id="tk-theme">${LCF_TICKER_THEMES.map(([k,l])=>`<option value="${k}" ${t.theme===k?"selected":""}>${l}</option>`).join("")}</select></label>
+      <label style="display:flex; gap:4px; align-items:center;">⏩ <select id="tk-speed"><option value="1" ${t.speed===1?"selected":""}>ຊ້າ</option><option value="2" ${t.speed===2?"selected":""}>ກາງ</option><option value="3" ${t.speed===3?"selected":""}>ໄວ</option></select></label>
+      <label style="display:flex; gap:4px; align-items:center;">🏷️ <input type="text" id="tk-label" value="${esc(t.label)}" maxlength="24" style="width:110px;" title="ປ້າຍເບື້ອງຊ້າຍ, ໃສ່ - ເພື່ອບໍ່ສະແດງ"></label>
+    </div>
+    <textarea id="tk-items" rows="3" style="width:100%; box-sizing:border-box; font-size:14px;" placeholder="1 ແຖວ = 1 ຂໍ້ຄວາມ">${esc(t.items.join("\n"))}</textarea>
+    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+      <button type="button" class="btn btn-sm" data-tk-act="save">💾 ບັນທຶກ</button>
+      <button type="button" class="btn btn-sm btn-outline" data-tk-act="copy">📋 ກ໊ອບລິ້ງແຖບແລ່ນ (OBS)</button>
+      <span class="small-muted">ໃນ OBS: ເພີ່ມ Browser ໃໝ່ ດ້ວຍລິ້ງນີ້, ຂະໜາດ 1080 × 140 (ແນວຕັ້ງ) ຫຼື 1920 × 120, ວາງໄວ້ລຸ່ມຈໍ. 1 ແຖວ = 1 ຂໍ້ຄວາມ (ສູງສຸດ 10).</span>
+    </div>
+    <iframe id="tk-demo" src="${esc(lcfTickerDemoUrl(t))}" style="width:min(100%,560px); aspect-ratio:1080/140; border:0; border-radius:10px; background:repeating-conic-gradient(#c9ccd8 0% 25%, #e4e6ef 0% 50%) 50% / 24px 24px;"></iframe>
+  </div>`;
+}
+function lcfTickerForm(){
+  const s = lcfSession(); const t = lcfTicker(s);
+  const v = id=>{ const el = document.getElementById(id); return el ? el.value : null; };
+  const items = String(v("tk-items")||"").split("\n").map(x=>x.trim()).filter(Boolean).slice(0, 10);
+  return {on: t.on, items, theme: v("tk-theme") || t.theme, speed: Number(v("tk-speed")) || t.speed, label: (v("tk-label") ?? t.label).trim()};
+}
+function lcfTickerPreview(){ const f = lcfTickerForm(); if(!f.items.length) f.items = [" "]; const ifr = document.getElementById("tk-demo"); if(ifr) ifr.src = lcfTickerDemoUrl(f); }
+async function lcfTickerSave(patch, msg){
+  const s = lcfSession(); if(!s) return;
+  const t = Object.assign(lcfTickerForm(), patch||{});
+  if(t.on && !t.items.length){ showToast("⚠️ ໃສ່ຂໍ້ຄວາມກ່ອນ", "error"); return; }
+  try{
+    const {error} = await sb.from("live_sessions").update({overlay_ticker: t}).eq("id", s.id);
+    if(error) throw error;
+    s.overlay_ticker = t;
+    showToast(msg || "💾 ບັນທຶກຂໍ້ຄວາມແລ່ນແລ້ວ");
+  }catch(e){ showToast("⚠️ "+lcfErr(e), "error"); return; }
+  render();
+}
+function lcfTickerAct(kind){
+  const s = lcfSession(); if(!s) return;
+  if(kind==="toggle"){ const on = !lcfTicker(s).on; lcfTickerSave({on}, on ? "📢 ເປີດຂໍ້ຄວາມແລ່ນແລ້ວ" : "⚪ ປິດຂໍ້ຄວາມແລ່ນແລ້ວ"); }
+  else if(kind==="save"){ lcfTickerSave(null); }
+  else if(kind==="copy"){ copyText(lcfOvlUrl(s) + "&ticker=1"); showToast("📋 ກ໊ອບລິ້ງແຖບແລ່ນແລ້ວ — ວາງໃນ OBS Browser ໃໝ່"); }
 }
 async function lcfOvlAct(kind){
   const L = lcf(); const s = lcfSession(); if(!s) return;
@@ -16808,6 +16864,8 @@ function attachLiveCfEvents(){
   const ovfn = $("ovl-font"); if(ovfn) ovfn.addEventListener("change", e=>{ const f = LCF_OVL_FONTS.find(x=>x[0]===e.target.value); lcfOvlSetStyle(f ? {font:f[0], file:f[2], srv:!!f[3]} : {font:null, file:null, srv:false}); });
   const pkm = $("pk-multi"); if(pkm) pkm.addEventListener("change", async e=>{ const f = Array.from(e.target.files||[]); e.target.value = ""; await lcfPkUploadMany(f); }); // v9.55
   const ovm = $("ovl-multi"); if(ovm) ovm.addEventListener("change", async e=>{ const f = Array.from(e.target.files||[]); e.target.value = ""; await lcfOvlUploadMany(f); });
+  ["tk-theme","tk-speed"].forEach(id=>{ const el = $(id); if(el) el.addEventListener("change", lcfTickerPreview); }); // v9.71
+  ["tk-items","tk-label"].forEach(id=>{ const el = $(id); if(el) el.addEventListener("input", ()=>{ clearTimeout(window.__tkT); window.__tkT = setTimeout(lcfTickerPreview, 600); }); });
   document.querySelectorAll("[data-ovl-unit]").forEach(el=>{ el.addEventListener("click", e=>e.stopPropagation()); el.addEventListener("change", e=>lcfOvlSetUnit(el.getAttribute("data-ovl-unit"), e.target.value)); }); // v9.67
   document.querySelectorAll("[data-ovl-file]").forEach(el=>el.addEventListener("change", async e=>{
     const f = e.target.files && e.target.files[0]; const id = el.getAttribute("data-ovl-file"); e.target.value = "";

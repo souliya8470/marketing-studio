@@ -19,6 +19,7 @@
      v3 (2026-12-10): "live-selling" style decoration (crown + glossy code pill, ribbon price banner with bow, gold outlined
      numbers, sparkles), colour theme picked from the product picture, pop-in animation.
      v4 (2026-12-10): code + price sit on the RIGHT of the product (like Papon's live), bigger text; slot mode.
+     v8.3 (2026-12-11): &ticker=1 forwards to ticker.html (scrolling message bar, text set in Marketing Studio).
      v8.2 (2026-12-11, Tar: "make the twinkling stars a bit bigger"): sparkles 3.2 -> 5.6 units with a soft gold glow.
      v8.1 (2026-12-11, Tar going live in portrait 1080x1920): fitLabels shrinks picture + labels together when they are wider than the screen (they ran off the right edge); a font that cannot load (shop-server font from a PC outside the shop network) can no longer hold the picture back: 2.5 s per source, 3 s in total, then the default font.
      v8 (2026-12-11, Tar: "the picture shows 2-3 items, write clearly that the price is for 1 box / 1 bag / 1 piece"): the price label is "1 <unit>:" (d.unit from cf_overlay_item; "-" or missing -> "ລາຄາ:"); demo mode &unit=.
@@ -168,6 +169,7 @@
   var KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3cmlqcGtrdWZhcmRkc3lxaHJoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI5MDQ4ODYsImV4cCI6MjA5ODQ4MDg4Nn0.GoGsR4Z4u4UiCJ03-jZkJAgjJtjD8J4MosiBh4cpths";
   var q = new URLSearchParams(location.search);
   var token = q.get("t") || "";
+  if(q.get("ticker") === "1"){ location.replace((location.protocol === "file:" ? "ticker.html" : "ticker") + location.search); return; } // v8.3: scrolling message bar lives in ticker.html
   var pos = q.get("pos") || "center";
   var slot = parseInt(q.get("slot"),10); slot = slot>=1 && slot<=12 ? slot : null;
   var size = Math.max(10, Math.min(100, parseInt(q.get("size"),10) || (slot ? 92 : 70)));
