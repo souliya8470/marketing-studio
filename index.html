@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.80"; // v9.80 NEW (Tar 2026-12-11, "A232 102,000 -> 99,000: customers who CF'd before the price change should get the new price too"): the ✏️ quick-edit popup of a Live row shows, under the price, how many orders already CF'd this code at another price. Checkbox "ໃຊ້ລາຄາໃໝ່ກັບຄົນທີ່ CF ແລ້ວນຳ" (pre-ticked when the new price is lower than every old price, not ticked for a price rise) -> new RPC cf_reprice_code_orders(p_session_product_id, p_price): for OPEN (not paid) orders the reserved lines of that code get the new unit price and the order total is recalculated (cf_recalc_order); the auto-sender then re-sends bill + QR because the amount differs (when auto is off the app sends via lcfSendPayment, COD skipped). Paid / slip_attached / handed-off orders are NOT changed: a dialog lists them with the over/under-paid difference for staff.
+const APP_VERSION = "9.81"; // v9.81 NEW (Tar 2026-12-11, "the new Live had no codes so we reused the 04/12 Live and its totals mix days; I want every Live to start its own totals but pick the code list of an old Live; pictures must be shared by all Lives/pages"): new RPC cf_session_copy_products(p_to, p_from) copies codes, product, position, price_override, max_qty, overlay_unit of another Live into this Live (codes that already exist are skipped; promo rows come CLOSED, normal rows OPEN, like when they are created). Orders/comments/totals are NOT copied, so each Live counts only its own sales. Pictures are not copied as files: rows without their own picture already show the newest picture of the same product (cf_product_image, ♻️), so pictures stay one shared library. UI: "➕ Live ໃໝ່" form has "📋 ເອົາລະຫັດສິນຄ້າຈາກ" (default = the Live currently selected, or empty Live); setup tab 2 has "📋 ເອົາລະຫັດຈາກ Live ອື່ນ" for an existing Live (e.g. the empty draft "ໂປຣ12.12").
+// (previous text of this slot, kept) const APP_VERSION = "9.80"; // v9.80 NEW (Tar 2026-12-11, "A232 102,000 -> 99,000: customers who CF'd before the price change should get the new price too"): the ✏️ quick-edit popup of a Live row shows, under the price, how many orders already CF'd this code at another price. Checkbox "ໃຊ້ລາຄາໃໝ່ກັບຄົນທີ່ CF ແລ້ວນຳ" (pre-ticked when the new price is lower than every old price, not ticked for a price rise) -> new RPC cf_reprice_code_orders(p_session_product_id, p_price): for OPEN (not paid) orders the reserved lines of that code get the new unit price and the order total is recalculated (cf_recalc_order); the auto-sender then re-sends bill + QR because the amount differs (when auto is off the app sends via lcfSendPayment, COD skipped). Paid / slip_attached / handed-off orders are NOT changed: a dialog lists them with the over/under-paid difference for staff.
 // (previous text of this slot, kept) const APP_VERSION = "9.79"; // v9.79 NEW (Tar 2026-12-11, "how do I get the real-time comments on the big portrait screen the host watches, like on the phone?"): 🔗 OBS link box has "💬 ກ໊ອບລິ້ງຄອມເມັ້ນ (ຈໍຄົນໄລຟ໌)" = OBS link + &chat=1 (overlay/chat.html: newest Facebook comments of the Live from live_comments via cf_overlay_chat, CF comments green with the code, out-of-stock red, &n= rows, &size= text). It is meant for a separate OBS scene shown with Fullscreen Projector on the host monitor, so it never goes on the live.
 // (previous text of this slot, kept) const APP_VERSION = "9.78"; // v9.78 NEW (Tar 2026-12-11, phone screenshot: the left/right edges and the top/bottom of his portrait live are cut on Facebook although the OBS layout looked fine): ✨ ລູກຫຼິ້ນໃນໄລຟ໌ has a 📐 ເສັ້ນຂອບປອດໄພ switch. overlay/fx.html draws the phone safe area on the canvas: red = cut on phones (10% each side, the FB app fills a taller phone screen with the 9:16 picture) or covered by Facebook buttons (top 12%) and the comment box (bottom 16%), green dashed box = safe. Meant for arranging the layout; it shows on the live too, so switch it off before going live (the button says so).
 // (previous text of this slot, kept) const APP_VERSION = "9.77"; // v9.77 NEW (Tar 2026-12-11, "the shop logo is a PNG but I am not sure its background is transparent — cut it with AI so it is transparent on the live"): 🖼️ logo upload in ✨ ລູກຫຼິ້ນໃນໄລຟ໌ has "✂️ ຕັດພື້ນຫຼັງອັດຕະໂນມັດ" (default on, remembered per browser ms_fx_logocut). lcfFxLogoPrep: (1) picture already transparent at its border -> kept as it is; (2) plain one-colour background (>= 85% of the border within distance 38 of the median border colour) -> that colour is removed by a flood fill from the border with soft edges and colour clean-up, so white letters INSIDE the logo stay; (3) photo-like background -> in-browser AI cut (same imgly module as before, poster/bgremove.bundle.js). Then transparent margins are trimmed (3% kept), max 1024 px, saved as PNG. The toast says which way was used; the preview in the box is on a checkerboard so the transparency is visible. Untick to upload the file unchanged.
@@ -1837,7 +1838,7 @@ const APP_VERSION = "9.80"; // v9.80 NEW (Tar 2026-12-11, "A232 102,000 -> 99,00
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.79"; // (v9.79 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.80"; // (v9.80 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.68"; // (v9.68 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.67"; // (v9.67 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.66"; // (v9.66 text kept in the history comment lines above)
@@ -2023,7 +2024,7 @@ const APP_VERSION_PREV = "9.79"; // (v9.79 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.78"; // (v9.78 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.79"; // (v9.79 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.67"; // (v9.67 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.66"; // (v9.66 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.65"; // (v9.65 text kept in the history comment lines above)
@@ -14044,6 +14045,18 @@ function lcfTrackBind(){
     try{ await navigator.clipboard.writeText(txt); showToast("📋 ກ໊ອບແລ້ວ: "+txt); }catch(e){ showToast("⚠️ ກ໊ອບບໍ່ໄດ້", "error"); }
   }));
 }
+// v9.81: copy the code list (codes, prices, promo codes, units) of another Live; each Live keeps its own orders and totals, pictures are shared per product
+function lcfCopyFromOpts(excludeId, sel){
+  const L = lcf();
+  const d = x=>{ try{ return new Date(x).toLocaleDateString("en-GB"); }catch(e){ return ""; } };
+  return (L.sessions||[]).filter(x=>x.id!==excludeId && !/__test/i.test(x.title||"")).map(x=>`<option value="${esc(x.id)}" ${sel===x.id?"selected":""}>${esc(x.title||"Live")} · ${d(x.created_at)}${x.status==="live"?" 🔴":x.status==="ended"?" (ຈົບແລ້ວ)":""}</option>`).join("");
+}
+async function lcfCopyProducts(toId, fromId){
+  const res = await lcfRpc("cf_session_copy_products", {p_to: toId, p_from: fromId});
+  if(!res || res.status!=="ok"){ showToast("⚠️ ສຳເນົາລະຫັດບໍ່ໄດ້: "+(res && res.status || "?"), "error"); return null; }
+  showToast("📋 ເອົາລະຫັດມາແລ້ວ "+fmt(res.added)+" ລະຫັດ"+(res.skipped?" (ຂ້າມ "+fmt(res.skipped)+" ທີ່ມີແລ້ວ)":"")+" · ຍອດຂາຍຂອງ Live ນີ້ເລີ່ມຈາກ 0");
+  return res;
+}
 function renderLcfNewForm(){
   const L = lcf(), f = L.newForm;
   return `
@@ -14056,7 +14069,9 @@ function renderLcfNewForm(){
             : `<input type="text" id="lcf-new-page-text" value="${esc(f.pageId)}" placeholder="Page ID">`}
         </label>
         <label>ຈອງສະຕັອກ (ນາທີ, 0 = ບໍ່ປ່ອຍ)<input type="number" id="lcf-new-hold" min="0" value="${esc(f.holdMinutes)}"></label>
+        <label>📋 ເອົາລະຫັດສິນຄ້າຈາກ<select id="lcf-new-from"><option value="">— ບໍ່ເອົາ (Live ເປົ່າ) —</option>${lcfCopyFromOpts("", f.copyFrom===undefined ? (L.sessionId||"") : f.copyFrom)}</select></label>
       </div>
+      <div class="small-muted" style="margin-top:6px;">ລະຫັດ, ລາຄາ, ລະຫັດໂປຣ 🔥 ແລະ ຮູບ ໃຊ້ຄືນໄດ້. ອໍເດີ ແລະ ຍອດຂາຍ ຂອງ Live ໃໝ່ ເລີ່ມຈາກ 0.</div>
       <div style="margin-top:12px; display:flex; gap:8px;">
         <button class="btn btn-sm" id="lcf-new-save">💾 ສ້າງ</button>
         <button class="btn btn-sm btn-outline" id="lcf-new-cancel">ຍົກເລີກ</button>
@@ -14156,8 +14171,15 @@ function renderLcfSetup(s){
       <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
         <a class="btn btn-sm" href="https://pos.touktashop.online/#stock/live" target="_blank" rel="noopener" style="text-decoration:none;">🏪 ເລືອກສິນຄ້າຈາກ POS (ແນະນຳ)</a>
         <button class="btn btn-sm btn-outline" id="lcf-set-product">➕ ເພີ່ມສິນຄ້າເຂົ້າ Live</button>
+        ${s.status!=="ended" ? `<button class="btn btn-sm btn-outline" id="lcf-copy-toggle">📋 ເອົາລະຫັດຈາກ Live ອື່ນ</button>` : ""}
         ${L.currentProduct ? `<button class="btn btn-sm btn-outline" id="lcf-clear-product">ລ້າງສິນຄ້າທີ່ກຳລັງຂາຍ</button>` : ""}
       </div>
+      ${L.copyOpen && s.status!=="ended" ? `<div style="background:var(--tint-highlight); border-radius:8px; padding:10px 14px; margin-bottom:10px; display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+        <span>📋 ເອົາລະຫັດ + ລາຄາ ຈາກ:</span>
+        <select id="lcf-copy-from" style="flex:1; min-width:200px;"><option value="">— ເລືອກ Live —</option>${lcfCopyFromOpts(s.id, "")}</select>
+        <button class="btn btn-sm" id="lcf-copy-go">📋 ເອົາມາ</button>
+        <span class="small-muted" style="flex-basis:100%;">ລະຫັດທີ່ມີຢູ່ແລ້ວໃນ Live ນີ້ຈະຂ້າມ. ອໍເດີ ແລະ ຍອດຂາຍບໍ່ເອົາມາ, Live ນີ້ນັບຍອດຂອງມັນເອງ. ຮູບສິນຄ້າໃຊ້ຮ່ວມກັນທຸກ Live (♻️).</span>
+      </div>` : ""}
       ${L.productTarget==="list" ? renderLcfProductSearch("ຄົ້ນຫາສິນຄ້າທີ່ຈະເພີ່ມ (ຊື່ ຫຼື ບາໂຄດ)") : ""}
       ${renderLcfProductList(s)}`;
   } else if(tab==="auto"){
@@ -17016,6 +17038,7 @@ function attachLiveCfEvents(){
   const np = $("lcf-new-page"); if(np) np.addEventListener("change", e=>{ L.newForm.pageId = e.target.value; });
   const npt = $("lcf-new-page-text"); if(npt) npt.addEventListener("input", e=>{ L.newForm.pageId = e.target.value.trim(); });
   const nh = $("lcf-new-hold"); if(nh) nh.addEventListener("input", e=>{ L.newForm.holdMinutes = e.target.value; });
+  const nf = $("lcf-new-from"); if(nf) nf.addEventListener("change", e=>{ L.newForm.copyFrom = e.target.value; });
   on("lcf-new-save", async ()=>{
     const f = L.newForm;
     if(!f.title.trim()){ showToast("ໃສ່ຊື່ Live ກ່ອນ", "error"); return; }
@@ -17026,8 +17049,10 @@ function attachLiveCfEvents(){
         reserve_minutes: Math.max(0, parseInt(f.holdMinutes,10)||0), created_by: STATE.currentUser ? STATE.currentUser.name : ""
       }).select().single();
       if(error) throw error;
-      L.showNew = false; L.newForm.title = ""; L.sessionId = data.id;
+      const fromId = nf ? nf.value : "";
+      L.showNew = false; L.newForm.title = ""; L.newForm.copyFrom = undefined; L.sessionId = data.id;
       showToast("✅ ສ້າງ Live ແລ້ວ — ກົດ 🔍 ຫາ Live ຈາກເພຈ ເມື່ອເລີ່ມອອກອາກາດ");
+      if(fromId) await lcfCopyProducts(data.id, fromId);
       await loadLiveCfSessions(true);
     }catch(e){ showToast("⚠️ ສ້າງບໍ່ສຳເລັດ: "+lcfErr(e), "error"); }
   });
@@ -17043,6 +17068,13 @@ function attachLiveCfEvents(){
     const v = Math.max(0, parseInt($("lcf-hold-input").value,10)||0);
     try{ await lcfUpdateSession({reserve_minutes: v}, "💾 ບັນທຶກເວລາຈອງແລ້ວ (ມີຜົນກັບການຈອງໃໝ່)"); }catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
     render();
+  });
+  on("lcf-copy-toggle", ()=>{ L.copyOpen = !L.copyOpen; render(); });
+  on("lcf-copy-go", async ()=>{
+    const from = ($("lcf-copy-from")||{}).value; if(!from){ showToast("ເລືອກ Live ກ່ອນ", "error"); return; }
+    const btn = $("lcf-copy-go"); if(btn) btn.disabled = true;
+    try{ const r = await lcfCopyProducts(L.sessionId, from); if(r){ L.copyOpen = false; await loadLiveCfSessionData(true); render(); } else if(btn) btn.disabled = false; }
+    catch(e){ if(btn) btn.disabled = false; showToast("⚠️ "+lcfErr(e), "error"); }
   });
   on("lcf-set-product", ()=>{ L.productTarget = L.productTarget==="list" ? "" : "list"; L.productResults = []; render(); });
   document.querySelectorAll("[data-lsp-code]").forEach(el=>el.addEventListener("change", ()=>lcfLspSetCode(el.getAttribute("data-lsp-code"), el.value)));

@@ -1071,3 +1071,8 @@ Tar: some customers cannot pay by transfer first; staff need a clear note so nob
 ### 2026-12-11 — v9.80 Live CF: give a new Live price to customers who already CF'd (Tar: "A232 102,000 → 99,000, earlier CF should get 99,000 too")
 - DB: new RPC `cf_reprice_code_orders(p_session_product_id uuid, p_price numeric)` (security definer, anon/auth). OPEN orders only: reserved lines of that code get the new unit price, `cf_recalc_order` recalculates the total; the auto-sender re-sends bill + QR because `payment_msg_amount_kip` ≠ total. Paid / slip_attached / handed-off orders are NOT changed, returned in `paid` with the difference.
 - App: ✏️ quick-edit popup shows an orange box under the price with the count of earlier orders at another price + checkbox "ໃຊ້ລາຄາໃໝ່ກັບຄົນທີ່ CF ແລ້ວນຳ" (pre-ticked only when the new price is lower). Works also when the price was already changed earlier (just open ✏️ and save). ↩️ reset never re-prices old orders. Paid orders listed in a dialog for staff.
+
+### 2026-12-11 — v9.81 Live CF: start a new Live with the code list of an old Live (own totals per Live)
+- DB: RPC `cf_session_copy_products(p_to, p_from)` copies codes/product/position/price_override/max_qty/overlay_unit (skips codes already in p_to; promo rows closed, normal rows open). 814 rows in ~35 ms. Orders/comments are never copied. Pictures are NOT copied (rows fall back to `cf_product_image`, shared per product).
+- App: "➕ Live ໃໝ່" form has a "📋 ເອົາລະຫັດສິນຄ້າຈາກ" select; setup tab 2 has "📋 ເອົາລະຫັດຈາກ Live ອື່ນ".
+- Context: today (11/12) Tar reused the 04/12 Live (186370d7), so its totals mix 04/12 (8 orders) and 11/12 (11 orders). Offered: after the Live ends, move the 11/12 orders into their own Live record (not done yet).
