@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="lo">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live code list</title>
+<!--
+  Marketing Studio — looping list of CF codes for OBS (v1, 2026-12-11, Tar: "a table of the codes we already showed on the live,
+  name + CF code + price, scrolling round and round, for customers who join late and did not catch the code").
+  OBS: Browser source, URL = the OBS link + &list=1 (overlay/index.html forwards here), e.g. 600 x 900. Text size follows the width.
+  Rows = codes put on screen in this Live (🎬 or 📌, live_session_products.overlay_shown_at) or every open code (mode "all"),
+  in code order; the code on screen now is highlighted. Settings in live_sessions.overlay_list {on, mode, speed, title, theme},
+  read every 3 s with cf_overlay_list. URL options: &test=1 checkerboard, &demo=1 sample rows (no database).
+-->
+<style>
+  @font-face{font-family:"OvL"; src:url(../poster/fonts/lao900.woff2) format("woff2"); font-weight:900;}
+  @font-face{font-family:"OvL"; src:url(../poster/fonts/latin900.woff2) format("woff2"); font-weight:900; unicode-range:U+0000-00FF,U+20AD;}
+  html,body{margin:0; padding:0; width:100%; height:100%; background:transparent; overflow:hidden;}
+  body.test{background:repeating-conic-gradient(#555 0% 25%, #777 0% 50%) 50% / 40px 40px;}
+  #panel{position:absolute; left:2.5vw; right:2.5vw; top:2.5vw; bottom:2.5vw; display:flex; flex-direction:column; border-radius:5vw; overflow:hidden;
+    --a:#ff4f9a; --b:#c2187a; --deep:#5e0838; --edge:#ffd75e; --row:rgba(255,255,255,.93); --rowtxt:#4a0a2c;
+    background:linear-gradient(180deg,rgba(94,8,56,.78),rgba(40,4,26,.82)); box-shadow:0 0 0 1vw var(--edge), 0 0 0 1.6vw var(--deep), 0 2vw 4vw rgba(0,0,0,.45);
+    font-family:var(--lf, "OvL"),"OvL","Noto Sans Lao","Phetsarath OT",system-ui,sans-serif; font-weight:var(--lfw, 900);
+    transform:scale(.92); opacity:0; transition:transform .5s cubic-bezier(.2,1.3,.4,1), opacity .4s;}
+  #panel.on{transform:none; opacity:1;}
+  #panel.th-gold{--a:#ffcf3a; --b:#d98200; --deep:#5a2a00; --edge:#fff3b0; --rowtxt:#4a2600;}
+  #panel.th-red{--a:#ff4a3d; --b:#b3001b; --deep:#4a0008; --rowtxt:#4a0008;}
+  #panel.th-purple{--a:#b45cff; --b:#6a1fc2; --deep:#2a0656; --rowtxt:#2a0656;}
+  #panel.th-dark{--a:#3a3150; --b:#151022; --deep:#000; --edge:#e0b43c; --row:rgba(30,24,44,.92); --rowtxt:#ffe48a;}
+  #head{position:relative; flex:0 0 auto; display:flex; align-items:center; justify-content:center; gap:.3em; padding:.45em .6em; font-size:6.2vw; color:#fff;
+    background:linear-gradient(180deg,var(--a),var(--b)); border-bottom:.8vw solid var(--edge);
+    text-shadow:0 .06em 0 var(--deep), .05em .05em 0 var(--deep), -.05em .05em 0 var(--deep), 0 .12em .25em rgba(0,0,0,.4);}
+  #head:before{content:""; position:absolute; left:0; right:0; top:0; height:50%; background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,0));}
+  #head .ic{display:inline-block; animation:bob 2.2s ease-in-out infinite;}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(0)} 50%{transform:translateY(-.08em) rotate(-8deg)}}
+  #view{position:relative; flex:1 1 auto; overflow:hidden;
+    -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 4%,#000 96%,transparent 100%); mask-image:linear-gradient(180deg,transparent 0,#000 4%,#000 96%,transparent 100%);}
+  #track{position:absolute; left:0; right:0; top:0; will-change:transform;}
+  .row{display:flex; align-items:center; gap:2.4vw; margin:2.2vw 2.6vw; padding:1.6vw 2.4vw 1.6vw 1.6vw; border-radius:3.4vw; background:var(--row);
+    box-shadow:0 .6vw 1.4vw rgba(0,0,0,.3); color:var(--rowtxt);}
+  .row.now{background:linear-gradient(90deg,#fff7d6,#ffe27a); box-shadow:0 0 0 .7vw #ff3d8b, 0 0 3vw rgba(255,61,139,.8);}
+  .th{flex:0 0 auto; width:15vw; height:15vw; display:flex; align-items:center; justify-content:center;}
+  .th img{max-width:100%; max-height:100%; object-fit:contain; filter:drop-shadow(0 .4vw .6vw rgba(0,0,0,.3));}
+  .th .nc{width:100%; height:100%; border-radius:2.6vw; background:linear-gradient(135deg,var(--a),var(--b)); display:flex; align-items:center; justify-content:center; color:#fff; font-size:4.2vw;}
+  .mid{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:.6vw;}
+  .code{align-self:flex-start; padding:.2em .6em; border-radius:999px; font-size:5.4vw; line-height:1.1; color:#fff; background:linear-gradient(180deg,var(--a),var(--b));
+    box-shadow:0 0 0 .5vw var(--edge); text-shadow:0 .05em 0 var(--deep);}
+  .nm{font-size:3.9vw; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:.9;}
+  .pr{flex:0 0 auto; text-align:right; line-height:1.05;}
+  .pr .u{display:block; font-size:3.3vw; opacity:.85;}
+  .pr .v{display:block; font-size:6.4vw; color:#d0102a; text-shadow:0 .05em 0 rgba(255,255,255,.7);}
+  #panel.th-dark .pr .v{color:#ffd75e; text-shadow:none;}
+  .pr s{display:block; font-size:3.2vw; opacity:.6;}
+  .pr .k{font-size:.55em; margin-left:.15em;}
+  #foot{flex:0 0 auto; text-align:center; padding:.5em; font-size:4.2vw; color:#fff; background:linear-gradient(180deg,var(--b),var(--deep)); border-top:.6vw solid var(--edge);}
+</style>
+</head>
+<body>
+<div id="panel"><div id="head"><span class="ic">📋</span><span id="title">ລະຫັດສິນຄ້າ CF</span></div><div id="view"><div id="track"></div></div><div id="foot">ພິມ <b>CF + ລະຫັດ</b> ເພື່ອສັ່ງຊື້ 💖</div></div>
+<script>
+(function(){
+  var SUPABASE_URL = "https://swrijpkkufarddsyqhrh.supabase.co";
+  var KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3cmlqcGtrdWZhcmRkc3lxaHJoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI5MDQ4ODYsImV4cCI6MjA5ODQ4MDg4Nn0.GoGsR4Z4u4UiCJ03-jZkJAgjJtjD8J4MosiBh4cpths";
+  var q = new URLSearchParams(location.search), token = q.get("t") || "";
+  if(q.get("test") === "1") document.body.classList.add("test");
+  var panel = document.getElementById("panel"), view = document.getElementById("view"), track = document.getElementById("track");
+  var SPEED = {1: .045, 2: .075, 3: .12}; // fraction of the list window height per second
+  var sp = SPEED[2], y = 0, loopH = 0, lastT = 0, lastKey = null, pauseUntil = 0;
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
+  function fmt(n){ try{ return Math.round(Number(n)||0).toLocaleString("en-US"); }catch(e){ return String(n); } }
+  function pub(path){ return SUPABASE_URL + "/storage/v1/object/public/live-overlay/" + String(path).split("/").map(encodeURIComponent).join("/"); }
+  var FONT_BASES = {web: "https://editor.touktashop.online/fonts/", srv: "https://desktop-97p2edq.tail500e89.ts.net/fonts/"}, fontKey = "";
+  function loadFont(st){
+    var id = st && st.font, file = st && st.file;
+    if(!id || !file || !/^[A-Za-z0-9_-]+\.woff2$/.test(file)){ panel.style.removeProperty("--lf"); panel.style.removeProperty("--lfw"); fontKey = ""; return; }
+    var k = id + "|" + file; if(k === fontKey) return; fontKey = k;
+    var bases = st.srv ? [FONT_BASES.srv, FONT_BASES.web] : [FONT_BASES.web, FONT_BASES.srv];
+    (async function(){ for(var i = 0; i < bases.length; i++){ try{ var ff = new FontFace("LS-" + id, "url(" + bases[i] + file + ")");
+      await Promise.race([ff.load(), new Promise(function(_, no){ setTimeout(function(){ no(new Error("timeout")); }, 3000); })]);
+      document.fonts.add(ff); if(fontKey === k){ panel.style.setProperty("--lf", '"LS-' + id + '"'); panel.style.setProperty("--lfw", "400"); setTimeout(measure, 80); } return; }catch(e){} } })();
+  }
+  function rowHtml(it){
+    var thumb = it.img ? '<img alt="" src="' + esc(pub("t/" + it.img)) + '" data-full="' + esc(pub(it.img)) + '" onerror="if(this.dataset.full){this.src=this.dataset.full;this.dataset.full=\'\';}">' : '<span class="nc">' + esc(it.code) + '</span>';
+    var unit = it.unit && it.unit !== "-" ? "1 " + esc(it.unit) : "ລາຄາ";
+    var old = it.promo && Number(it.base_price) > Number(it.price) ? "<s>" + fmt(it.base_price) + "</s>" : "";
+    return '<div class="row' + (it.now ? ' now' : '') + '"><div class="th">' + thumb + '</div><div class="mid"><span class="code">' + (it.now ? "🔴 " : "") + esc(it.code) + '</span><span class="nm">' + esc(it.name || "") + '</span></div>'
+      + '<div class="pr"><span class="u">' + unit + '</span>' + old + '<span class="v">' + fmt(it.price) + '<span class="k">ກີບ</span></span></div></div>';
+  }
+  var rowsHtml = "";
+  function measure(){
+    if(!rowsHtml){ track.innerHTML = ""; loopH = 0; return; }
+    track.innerHTML = '<div class="grp">' + rowsHtml + '</div>';
+    var g = track.firstChild, h = g.getBoundingClientRect().height;
+    if(h > view.clientHeight + 4){ track.innerHTML = '<div class="grp">' + rowsHtml + '</div><div class="grp">' + rowsHtml + '</div>'; loopH = h; }
+    else { loopH = 0; y = 0; track.style.transform = "translate3d(0,0,0)"; }
+    if(loopH) y = y % loopH;
+  }
+  function frame(t){
+    var dt = lastT ? Math.min(.1, (t - lastT) / 1000) : 0; lastT = t;
+    if(loopH && panel.classList.contains("on") && t > pauseUntil){ y += sp * view.clientHeight * dt; if(y >= loopH) y -= loopH; track.style.transform = "translate3d(0," + (-y).toFixed(1) + "px,0)"; }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  function apply(d){
+    var items = Array.isArray(d.items) ? d.items : [];
+    var on = d.on !== false && !d.ended && items.length > 0;
+    panel.className = (["gold","red","purple","dark"].indexOf(d.theme) >= 0 ? "th-" + d.theme : "") + (on ? " on" : "");
+    sp = SPEED[d.speed] || SPEED[2];
+    document.getElementById("title").textContent = (d.title && String(d.title).trim()) ? String(d.title).trim().slice(0, 30) : "ລະຫັດສິນຄ້າ CF";
+    var foot = d.foot == null ? "" : String(d.foot).trim();
+    document.getElementById("foot").style.display = foot === "-" ? "none" : "block";
+    if(foot && foot !== "-") document.getElementById("foot").textContent = foot.slice(0, 60);
+    loadFont(d.style || {});
+    var h = items.map(rowHtml).join("");
+    if(h !== rowsHtml){ rowsHtml = h; measure(); }
+  }
+  window.addEventListener("resize", measure);
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+  if(q.get("demo") === "1"){
+    var demo = []; var names = ["ຄີມອັນຍອງນ້ອຍ","ມິນເລມອຍເຈວບູດຜິວກັບ","ເຊລຳມິວເວຍມ່ວງ","ໂທນເນີຂຽວໃຫຍ່","ສີຕາໂອດີບີໂອ704","ກາມິເຢບົວກັບ","ລິບສະຕິກ","ແປ້ງພັບ"];
+    for(var i = 0; i < 8; i++) demo.push({code: "A" + (21 + i), name: names[i], price: 50000 + i * 13000, base_price: 50000 + i * 13000, unit: ["ກ່ອງ","ອັນ","ຂວດ","ຂວດ","ຕະຫຼັບ","ກ່ອງ","ແທ່ງ","ຕະຫຼັບ"][i], now: i === 2});
+    apply({on: true, items: demo, theme: q.get("theme") || "pink", speed: Number(q.get("speed")) || 2, title: q.get("title")});
+    return;
+  }
+  if(!token){ apply({on: true, items: [{code: "?", name: "Missing ?t=token", price: 0}]}); return; }
+  var busy = false, fails = 0;
+  async function tick(){
+    if(busy) return; busy = true;
+    try{
+      var r = await fetch(SUPABASE_URL + "/rest/v1/rpc/cf_overlay_list", {method: "POST", headers: {"apikey": KEY, "Authorization": "Bearer " + KEY, "Content-Type": "application/json"}, body: JSON.stringify({p_token: token})});
+      if(!r.ok) throw new Error("http " + r.status);
+      var d = await r.json(); fails = 0;
+      var k = JSON.stringify(d); if(k !== lastKey){ lastKey = k; apply(d); }
+    }catch(e){ fails++; if(fails > 15){ panel.classList.remove("on"); lastKey = null; } }
+    busy = false;
+  }
+  tick(); setInterval(tick, 3000);
+})();
+</script>
+</body>
+</html>

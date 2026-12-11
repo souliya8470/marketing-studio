@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.72"; // v9.72 NEW (Tar 2026-12-11, "OBS shows at most 6 pinned codes; when I pin the 7th, can the 1st drop out by itself? now I just keep pinning"): 📌 slot bar has a "ຈຳນວນຊ່ອງໃນ OBS" picker (1-12, default 6, saved in live_sessions.overlay_style.slots + remembered per browser in ms_ovl_slots) = how many slot Browser sources exist in OBS. Pins fill free slots; when all are full the next 📌 replaces the one pinned longest ago (cf_overlay_slot_set already did this, it now gets p_max = that number instead of the fixed 8, so the 7th pin no longer lands in an invisible slot 7). Toast says which code it replaced.
+const APP_VERSION = "9.73"; // v9.73 NEW (Tar 2026-12-11, "a list box on the live with the name, CF code and price of the products we already showed, looping all the time, for customers who come late and missed the code"): 🎬 ຄວບຄຸມ OBS has a 📋 ຕາຕະລາງລະຫັດ box: on/off, rows = codes put on screen in this Live (🎬 or 📌, new live_session_products.overlay_shown_at, set by cf_overlay_show / cf_overlay_slot_set) or every open code, colour, speed, title, footer text, 🧹 start the list again, preview, 📋 copy the OBS link with &list=1 (overlay/list.html, e.g. 600 x 900; rows scroll up in a loop when they do not fit; the code on screen now is highlighted 🔴). Settings in live_sessions.overlay_list, read by cf_overlay_list.
+// (previous text of this slot, kept) const APP_VERSION = "9.72"; // v9.72 NEW (Tar 2026-12-11, "OBS shows at most 6 pinned codes; when I pin the 7th, can the 1st drop out by itself? now I just keep pinning"): 📌 slot bar has a "ຈຳນວນຊ່ອງໃນ OBS" picker (1-12, default 6, saved in live_sessions.overlay_style.slots + remembered per browser in ms_ovl_slots) = how many slot Browser sources exist in OBS. Pins fill free slots; when all are full the next 📌 replaces the one pinned longest ago (cf_overlay_slot_set already did this, it now gets p_max = that number instead of the fixed 8, so the 7th pin no longer lands in an invisible slot 7). Toast says which code it replaced.
 // (previous text of this slot, kept) const APP_VERSION = "9.71"; // v9.71 NEW (Tar 2026-12-11, "a running message on the live, e.g. CF done? please reply to the shop's message to get the payment details — make it pretty"): 🎬 ຄວບຄຸມ OBS has a 📢 ຂໍ້ຄວາມແລ່ນ box: on/off, messages (one per line, up to 10, they scroll one after another with twinkling gold stars between), colour (pink/gold/red/purple/dark), speed (slow/normal/fast), badge text (default ແຈ້ງການ, "-" hides it), live preview, 📋 copy the OBS link with &ticker=1. Saved in live_sessions.overlay_ticker; overlay/ticker.html reads it every 2 s via cf_overlay_ticker (falls back to the newest ticker of the same OBS link, so it carries over to the next Live). Uses the same font as the code/price labels.
 // (previous text of this slot, kept) const APP_VERSION = "9.70"; // v9.70 NEW (Tar 2026-12-11, Live CF OBS pictures: "click a picture to look at it as a pop-up in front, no new tab; add Copy buttons: product photo, ChatGPT picture, picture + CF code + price, as I choose; easy UI, computer and phone"): every card/row of the 🎬 OBS page has a 🔍 button (also the ChatGPT job thumbnails and the now-showing bar) that opens an in-page pop-up (lcfPopOpen, appended to body so the 5 s refresh does not close it; Esc / click outside / ✖ closes; ◀ ▶ walks through the codes). Pop-up: picture switch 🤖 ChatGPT / 📷 product photo (raw photo of the packshot job), 4 one-tap copy buttons (picture only / + code / + price / + code + price) that copy a PNG to the clipboard (picture on white, code + price drawn in a strip UNDER the picture so the product is never covered), 📝 copy text only ("A100 · 1 ກ່ອງ: 99,000 ກີບ"), 💾 save, 📤 share (phone share sheet, shown only when the browser supports it); fallback when the browser blocks image copy: save/share and long-press the preview. No DB change.
 // (previous text of this slot, kept) const APP_VERSION = "9.69"; // v9.69 NEW (Tar 2026-12-11, "in the list of labels that have no POS product there is only a button to link; what if we do not want a code in the Live (or want to delete it)?"): each unlinked label row now has a button "🚫 ບໍ່ເອົາເຂົ້າ Live" = HIDE (not delete; the label stays in the POS sticker list, nothing is lost) and the list has a toggle "👁️ ເບິ່ງທີ່ເຊື່ອງໄວ້" where each hidden row has "↩️ ເອົາກັບຄືນ". DB (migration live_cf_label_hide): pos_live_labels.live_hidden_at / live_hidden_by (POS ignores them), RPC cf_label_hide(label, hidden, by) (SECURITY DEFINER + any_session_ok, unlinked labels only), cf_label_search got p_show_hidden (hidden rows are left out of the normal list and are not counted).
@@ -1829,7 +1830,7 @@ const APP_VERSION = "9.72"; // v9.72 NEW (Tar 2026-12-11, "OBS shows at most 6 p
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.71"; // (v9.71 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.72"; // (v9.72 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.68"; // (v9.68 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.67"; // (v9.67 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.66"; // (v9.66 text kept in the history comment lines above)
@@ -2015,7 +2016,7 @@ const APP_VERSION_PREV = "9.71"; // (v9.71 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.70"; // (v9.70 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.71"; // (v9.71 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.67"; // (v9.67 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.66"; // (v9.66 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.65"; // (v9.65 text kept in the history comment lines above)
@@ -14848,6 +14849,8 @@ function lcfPromoHook(){
     if(ovp && STATE.page==="liveCf"){ lcfOvlSlot(null, ovp.getAttribute("data-ovl-pin")); return; }
     const ovu = e.target && e.target.closest ? e.target.closest("[data-ovl-unpin]") : null;
     if(ovu && STATE.page==="liveCf"){ lcfOvlSlot(ovu.getAttribute("data-ovl-unpin"), null); return; }
+    const lsa = e.target && e.target.closest ? e.target.closest("[data-ls-act]") : null;
+    if(lsa && STATE.page==="liveCf"){ lcfListAct(lsa.getAttribute("data-ls-act")); return; } // v9.73
     const tka = e.target && e.target.closest ? e.target.closest("[data-tk-act]") : null;
     if(tka && STATE.page==="liveCf"){ lcfTickerAct(tka.getAttribute("data-tk-act")); return; } // v9.71
     const ova = e.target && e.target.closest ? e.target.closest("[data-ovl-act]") : null;
@@ -15198,6 +15201,7 @@ function renderLcfOverlay(s){
       </div>`}
     </div>
     ${lcfTickerHtml(s)}
+    ${lcfListHtml(s)}
     <div class="ovl-link">
       <b>🔗 ລິ້ງສຳລັບ OBS</b>
       <code id="ovl-url">${esc(lcfOvlUrl(s))}</code>
@@ -15254,6 +15258,7 @@ async function lcfOvlShow(id){
   const L = lcf(); const row = (L.lsp||[]).find(x=>x.id===id); if(!row) return;
   try{
     const r = await lcfRpc("cf_overlay_show", {p_session_id:L.sessionId, p_lsp_id:id});
+    { const rr = (L.lsp||[]).find(x=>x.id===id); if(rr && !rr.overlay_shown_at) rr.overlay_shown_at = new Date().toISOString(); } // v9.73
     if(!r || r.status!=="ok") throw new Error(r&&r.status||"error");
     const s = lcfSession(); if(s){ s.overlay_lsp_id = id; s.overlay_visible = true; }
     showToast("🎬 ສະແດງ "+row.code+" ໃນ OBS ແລ້ວ");
@@ -15594,7 +15599,7 @@ async function lcfOvlSlot(slot, lspId){ // v9.53: lspId set + slot null = next f
     if(!r || r.status!=="ok") throw new Error(r&&r.status||"error");
     const cur = Object.assign({}, s.overlay_slots||{});
     if(lspId){ const prev = !r.already && cur[String(r.slot)] ? (L.lsp||[]).find(x=>x.id===cur[String(r.slot)].lsp) : null; // v9.72: slot was full -> replaced the oldest pin
-      cur[String(r.slot)] = {lsp:lspId, at:Date.now()}; const row = (L.lsp||[]).find(x=>x.id===lspId);
+      cur[String(r.slot)] = {lsp:lspId, at:Date.now()}; const row = (L.lsp||[]).find(x=>x.id===lspId); if(row && !row.overlay_shown_at) row.overlay_shown_at = new Date().toISOString(); // v9.73
       showToast(r.already ? "📌 "+(row?row.code:"")+" ຢູ່ຊ່ອງ "+r.slot+" ແລ້ວ" : prev ? "📌 "+(row?row.code:"")+" ແທນ "+prev.code+" ໃນຊ່ອງ "+r.slot : "📌 ໃສ່ "+(row?row.code:"")+" ຊ່ອງ "+r.slot+" ແລ້ວ"); }
     else if(slot==null){ for(const k in cur) delete cur[k]; showToast("🧹 ລ້າງທຸກຊ່ອງແລ້ວ"); }
     else { delete cur[String(slot)]; showToast("✖ ເອົາອອກຈາກຊ່ອງ "+slot+" ແລ້ວ"); }
@@ -15796,6 +15801,58 @@ function lcfTickerHtml(s){
     </div>
     <iframe id="tk-demo" src="${esc(lcfTickerDemoUrl(t))}" style="width:min(100%,560px); aspect-ratio:1080/140; border:0; border-radius:10px; background:repeating-conic-gradient(#c9ccd8 0% 25%, #e4e6ef 0% 50%) 50% / 24px 24px;"></iframe>
   </div>`;
+}
+// v9.73: 📋 looping list of CF codes for OBS (overlay/list.html)
+function lcfList(s){ const t = (s && s.overlay_list) || {}; return {on: t.on !== false, mode: t.mode === "all" ? "all" : "shown", theme: t.theme || "pink", speed: Number(t.speed) || 2, title: t.title == null ? "ລະຫັດສິນຄ້າ CF" : String(t.title), foot: t.foot == null ? "ພິມ CF + ລະຫັດ ເພື່ອສັ່ງຊື້ 💖" : String(t.foot)}; }
+function lcfListDemoUrl(t){ return LCF_OVL_BASE.replace(/\?t=$/, "") + "list?" + new URLSearchParams({demo:"1", theme:t.theme, speed:String(t.speed), title:t.title}).toString(); }
+function lcfListHtml(s){
+  const t = lcfList(s); const L = lcf();
+  const shown = (L.lsp||[]).filter(r=>r.overlay_shown_at && r.is_open!==false).length;
+  return `<div class="ovl-link" id="ls-box" style="border-color:#9c36b5; background:#f8f0fc; flex-direction:column; align-items:stretch;">
+    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+      <b>📋 ຕາຕະລາງລະຫັດ</b>
+      <button type="button" class="btn btn-sm" data-ls-act="toggle" style="${t.on ? "background:#2b8a3e; border-color:#2b8a3e;" : "background:#868e96; border-color:#868e96;"} color:#fff;">${t.on ? "🟢 ເປີດຢູ່ — ກົດເພື່ອປິດ" : "⚪ ປິດຢູ່ — ກົດເພື່ອເປີດ"}</button>
+      <label style="display:flex; gap:4px; align-items:center;">📑 <select id="ls-mode"><option value="shown" ${t.mode==="shown"?"selected":""}>ລະຫັດທີ່ເອົາຂຶ້ນຈໍແລ້ວ (${shown})</option><option value="all" ${t.mode==="all"?"selected":""}>ທຸກລະຫັດທີ່ເປີດຂາຍ</option></select></label>
+      <label style="display:flex; gap:4px; align-items:center;">🎨 <select id="ls-theme">${LCF_TICKER_THEMES.map(([k,l])=>`<option value="${k}" ${t.theme===k?"selected":""}>${l}</option>`).join("")}</select></label>
+      <label style="display:flex; gap:4px; align-items:center;">⏩ <select id="ls-speed"><option value="1" ${t.speed===1?"selected":""}>ຊ້າ</option><option value="2" ${t.speed===2?"selected":""}>ກາງ</option><option value="3" ${t.speed===3?"selected":""}>ໄວ</option></select></label>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+      <label style="display:flex; gap:4px; align-items:center;">ຫົວ <input type="text" id="ls-title" value="${esc(t.title)}" maxlength="30" style="width:170px;"></label>
+      <label style="display:flex; gap:4px; align-items:center;">ລຸ່ມ <input type="text" id="ls-foot" value="${esc(t.foot)}" maxlength="60" style="width:230px;" title="ໃສ່ - ເພື່ອບໍ່ສະແດງ"></label>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+      <button type="button" class="btn btn-sm" data-ls-act="save">💾 ບັນທຶກ</button>
+      <button type="button" class="btn btn-sm btn-outline" data-ls-act="copy">📋 ກ໊ອບລິ້ງຕາຕະລາງ (OBS)</button>
+      <button type="button" class="btn btn-sm btn-outline" data-ls-act="reset" style="color:#d63a45; border-color:#d63a45;">🧹 ເລີ່ມລາຍການໃໝ່</button>
+      <span class="small-muted">ໃນ OBS: Browser ໃໝ່ ດ້ວຍລິ້ງນີ້, ຂະໜາດ 600 × 900. ລະຫັດທີ່ກົດ 🎬 ຫຼື 📌 ຈະເຂົ້າຕາຕະລາງເອງ, ແລ່ນວົນຂຶ້ນເມື່ອຍາວກວ່າກອບ.</span>
+    </div>
+    <iframe id="ls-demo" src="${esc(lcfListDemoUrl(t))}" style="width:200px; aspect-ratio:600/900; border:0; border-radius:10px; background:repeating-conic-gradient(#c9ccd8 0% 25%, #e4e6ef 0% 50%) 50% / 24px 24px;"></iframe>
+  </div>`;
+}
+function lcfListForm(){
+  const t = lcfList(lcfSession()); const v = id=>{ const el = document.getElementById(id); return el ? el.value : null; };
+  return {on: t.on, mode: v("ls-mode") || t.mode, theme: v("ls-theme") || t.theme, speed: Number(v("ls-speed")) || t.speed, title: (v("ls-title") ?? t.title).trim(), foot: (v("ls-foot") ?? t.foot).trim()};
+}
+function lcfListPreview(){ const ifr = document.getElementById("ls-demo"); if(ifr) ifr.src = lcfListDemoUrl(lcfListForm()); }
+async function lcfListSave(patch, msg){
+  const s = lcfSession(); if(!s) return;
+  const t = Object.assign(lcfListForm(), patch||{});
+  try{ const {error} = await sb.from("live_sessions").update({overlay_list: t}).eq("id", s.id); if(error) throw error; s.overlay_list = t; showToast(msg || "💾 ບັນທຶກຕາຕະລາງແລ້ວ"); }
+  catch(e){ showToast("⚠️ "+lcfErr(e), "error"); return; }
+  render();
+}
+async function lcfListAct(kind){
+  const s = lcfSession(); if(!s) return; const L = lcf();
+  if(kind==="toggle"){ const on = !lcfList(s).on; lcfListSave({on}, on ? "📋 ເປີດຕາຕະລາງແລ້ວ" : "⚪ ປິດຕາຕະລາງແລ້ວ"); }
+  else if(kind==="save"){ lcfListSave(null); }
+  else if(kind==="copy"){ copyText(lcfOvlUrl(s) + "&list=1"); showToast("📋 ກ໊ອບລິ້ງຕາຕະລາງແລ້ວ — ວາງໃນ OBS Browser ໃໝ່"); }
+  else if(kind==="reset"){
+    if(!confirm("ລ້າງລາຍການລະຫັດທີ່ເຄີຍຂຶ້ນຈໍໃນ Live ນີ້? ຕາຕະລາງຈະເລີ່ມນັບໃໝ່.")) return;
+    try{ const {error} = await sb.from("live_session_products").update({overlay_shown_at: null}).eq("session_id", s.id).not("overlay_shown_at", "is", null); if(error) throw error;
+      (L.lsp||[]).forEach(r=>{ r.overlay_shown_at = null; }); showToast("🧹 ເລີ່ມຕາຕະລາງໃໝ່ແລ້ວ"); }
+    catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
+    render();
+  }
 }
 function lcfTickerForm(){
   const s = lcfSession(); const t = lcfTicker(s);
@@ -16882,6 +16939,8 @@ function attachLiveCfEvents(){
   const pkm = $("pk-multi"); if(pkm) pkm.addEventListener("change", async e=>{ const f = Array.from(e.target.files||[]); e.target.value = ""; await lcfPkUploadMany(f); }); // v9.55
   const ovm = $("ovl-multi"); if(ovm) ovm.addEventListener("change", async e=>{ const f = Array.from(e.target.files||[]); e.target.value = ""; await lcfOvlUploadMany(f); });
   const ovsm = $("ovl-slotmax"); if(ovsm) ovsm.addEventListener("change", e=>lcfOvlSetSlotMax(e.target.value)); // v9.72
+  ["ls-theme","ls-speed","ls-mode"].forEach(id=>{ const el = $(id); if(el) el.addEventListener("change", lcfListPreview); }); // v9.73
+  ["ls-title"].forEach(id=>{ const el = $(id); if(el) el.addEventListener("input", ()=>{ clearTimeout(window.__lsT); window.__lsT = setTimeout(lcfListPreview, 600); }); });
   ["tk-theme","tk-speed"].forEach(id=>{ const el = $(id); if(el) el.addEventListener("change", lcfTickerPreview); }); // v9.71
   ["tk-items","tk-label"].forEach(id=>{ const el = $(id); if(el) el.addEventListener("input", ()=>{ clearTimeout(window.__tkT); window.__tkT = setTimeout(lcfTickerPreview, 600); }); });
   document.querySelectorAll("[data-ovl-unit]").forEach(el=>{ el.addEventListener("click", e=>e.stopPropagation()); el.addEventListener("change", e=>lcfOvlSetUnit(el.getAttribute("data-ovl-unit"), e.target.value)); }); // v9.67
