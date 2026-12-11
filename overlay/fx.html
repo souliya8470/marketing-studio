@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="lo">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live FX</title>
+<!--
+  Marketing Studio — live-selling extras for OBS (v1, 2026-12-11, Tar picked: flash-sale countdown, "CF done" pop-ups,
+  shop logo + frame, and the starting / break / thank-you screens; all switched on and off from Marketing Studio).
+  OBS: ONE Browser source the size of the canvas (1080 x 1920 portrait or 1920 x 1080), URL = the OBS link + &fx=1
+  (overlay/index.html forwards here), on top of everything. Settings: live_sessions.overlay_fx, read every 1.5 s with cf_overlay_fx
+  (which also returns the CF items of the last 3 minutes and the server clock for the countdown).
+  overlay_fx = {frame:{on,theme}, logo:{on,path,pos tl|tr|bl|br,size 1-3}, cd:{on,end(ms),title,pos top|mid|bot},
+                pop:{on,pos bl|br|tl|tr,mask}, screen:{mode none|start|brb|end, start:[title,sub], brb:[..], end:[..]}, stock:{on,max}}
+  URL options: &test=1 checkerboard; &demo=1 shows everything with sample data.
+-->
+<style>
+  @font-face{font-family:"OvL"; src:url(../poster/fonts/lao900.woff2) format("woff2"); font-weight:900;}
+  @font-face{font-family:"OvL"; src:url(../poster/fonts/latin900.woff2) format("woff2"); font-weight:900; unicode-range:U+0000-00FF,U+20AD;}
+  html,body{margin:0; padding:0; width:100%; height:100%; background:transparent; overflow:hidden;}
+  body{font-family:var(--lf, "OvL"),"OvL","Noto Sans Lao","Phetsarath OT",system-ui,sans-serif; font-weight:var(--lfw, 900); --edge:#ffd75e; --a:#ff4f9a; --b:#c2187a; --deep:#5e0838;}
+  body.test{background:repeating-conic-gradient(#555 0% 25%, #777 0% 50%) 50% / 40px 40px;}
+  body.th-gold{--a:#ffcf3a; --b:#d98200; --deep:#5a2a00; --edge:#fff3b0;}
+  body.th-red{--a:#ff4a3d; --b:#b3001b; --deep:#4a0008;}
+  body.th-purple{--a:#b45cff; --b:#6a1fc2; --deep:#2a0656;}
+  body.th-dark{--a:#3a3150; --b:#151022; --deep:#000; --edge:#e0b43c;}
+  .out{text-shadow:0 .06em 0 var(--deep), .05em .05em 0 var(--deep), -.05em .05em 0 var(--deep), .05em -.04em 0 var(--deep), -.05em -.04em 0 var(--deep), 0 .12em .3em rgba(0,0,0,.45);}
+  .hide{display:none !important;}
+
+  /* frame */
+  #frame{position:absolute; inset:1.1vmin; border-radius:3.2vmin; pointer-events:none; z-index:1;
+    box-shadow:inset 0 0 0 .9vmin var(--edge), inset 0 0 0 1.5vmin var(--b), inset 0 0 3vmin rgba(0,0,0,.35);}
+  #frame .cn{position:absolute; width:9vmin; height:9vmin; filter:drop-shadow(0 0 .8vmin rgba(255,236,150,.9)); animation:tw 2.2s ease-in-out infinite;}
+  #frame .cn path{fill:#fff3a6;}
+  #frame .c1{left:-1.5vmin; top:-1.5vmin;} #frame .c2{right:-1.5vmin; top:-1.5vmin; animation-delay:.6s;}
+  #frame .c3{left:-1.5vmin; bottom:-1.5vmin; animation-delay:1.1s;} #frame .c4{right:-1.5vmin; bottom:-1.5vmin; animation-delay:1.6s;}
+  @keyframes tw{0%,100%{transform:scale(.6) rotate(0); opacity:.7;} 50%{transform:scale(1) rotate(30deg); opacity:1;}}
+
+  /* logo */
+  #logo{position:absolute; z-index:5; width:16vmin; filter:drop-shadow(0 .6vmin 1.2vmin rgba(0,0,0,.45)); animation:float 4s ease-in-out infinite;}
+  #logo.s1{width:11vmin;} #logo.s3{width:24vmin;}
+  #logo.tl{left:4vmin; top:4vmin;} #logo.tr{right:4vmin; top:4vmin;} #logo.bl{left:4vmin; bottom:4vmin;} #logo.br{right:4vmin; bottom:4vmin;}
+  @keyframes float{0%,100%{transform:translateY(0)} 50%{transform:translateY(-.8vmin)}}
+
+  /* countdown */
+  #cd{position:absolute; left:50%; z-index:6; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:.4vmin; padding:1.6vmin 4vmin 2vmin;
+    border-radius:4vmin; background:linear-gradient(180deg,var(--a),var(--b)); box-shadow:0 0 0 .8vmin var(--edge), 0 0 0 1.3vmin var(--deep), 0 1.6vmin 3vmin rgba(0,0,0,.45); color:#fff;}
+  #cd.top{top:6vmin;} #cd.mid{top:50%; transform:translate(-50%,-50%);} #cd.bot{bottom:8vmin;}
+  #cd .t{font-size:4.4vmin; letter-spacing:.02em; white-space:nowrap;}
+  #cd .n{font-size:11vmin; line-height:1; font-variant-numeric:tabular-nums; background:linear-gradient(180deg,#fffbe0 0%,#ffe066 40%,#ffb300 70%,#fff1a6 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 .5vmin 0 var(--deep)) drop-shadow(0 0 .2vmin var(--deep));}
+  #cd.hurry{animation:shake .5s ease-in-out infinite;}
+  #cd.hurry .n{background:linear-gradient(180deg,#fff 0%,#ffd0d0 50%,#ff5252 100%); -webkit-background-clip:text; background-clip:text;}
+  @keyframes shake{0%,100%{margin-left:0} 25%{margin-left:-.5vmin} 75%{margin-left:.5vmin}}
+
+  /* CF pop-ups */
+  #pops{position:absolute; z-index:7; display:flex; flex-direction:column; gap:1.4vmin; width:min(80vw, 70vmin);}
+  #pops.bl{left:4vmin; bottom:16vmin;} #pops.br{right:4vmin; bottom:16vmin; align-items:flex-end;} #pops.tl{left:4vmin; top:24vmin;} #pops.tr{right:4vmin; top:24vmin; align-items:flex-end;}
+  .pop{display:inline-flex; align-items:center; gap:1.4vmin; padding:1.3vmin 3vmin 1.3vmin 1.6vmin; border-radius:999px; color:#fff; font-size:4vmin; white-space:nowrap;
+    background:linear-gradient(90deg,var(--b),var(--a)); box-shadow:0 0 0 .6vmin var(--edge), 0 1vmin 2vmin rgba(0,0,0,.4);
+    animation:popin .55s cubic-bezier(.2,1.4,.4,1) both;}
+  .pop.bye{animation:popout .45s ease-in both;}
+  .pop .e{font-size:5vmin; display:inline-block; animation:spin 1.2s ease-in-out infinite;}
+  .pop b{color:#ffe066;}
+  @keyframes popin{from{transform:translateX(-30%) scale(.6); opacity:0} to{transform:none; opacity:1}}
+  @keyframes popout{to{transform:translateY(40%) scale(.8); opacity:0}}
+  @keyframes spin{0%,100%{transform:rotate(-12deg) scale(1)} 50%{transform:rotate(12deg) scale(1.15)}}
+
+  /* full screens */
+  #scr{position:absolute; inset:0; z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3vmin; text-align:center; color:#fff;
+    background:radial-gradient(120% 90% at 50% 30%, var(--a) 0%, var(--b) 55%, var(--deep) 100%); opacity:0; transition:opacity .6s; overflow:hidden; padding:6vmin; box-sizing:border-box;}
+  #scr.on{opacity:1;}
+  #scr .bk{position:absolute; border-radius:50%; background:radial-gradient(circle, rgba(255,255,255,.55), rgba(255,255,255,0) 70%); animation:rise linear infinite; pointer-events:none;}
+  @keyframes rise{from{transform:translateY(20vh); opacity:0} 15%{opacity:1} to{transform:translateY(-120vh); opacity:0}}
+  #scr img{width:30vmin; filter:drop-shadow(0 1vmin 2vmin rgba(0,0,0,.4)); animation:float 4s ease-in-out infinite; position:relative;}
+  #scr .h{font-size:9vmin; line-height:1.25; position:relative; max-width:90vw;}
+  #scr .sub{font-size:4.6vmin; line-height:1.4; position:relative; opacity:.95; max-width:85vw;}
+  #scr .dots span{display:inline-block; width:2.2vmin; height:2.2vmin; margin:0 .8vmin; border-radius:50%; background:var(--edge); animation:dot 1.2s ease-in-out infinite;}
+  #scr .dots span:nth-child(2){animation-delay:.2s} #scr .dots span:nth-child(3){animation-delay:.4s}
+  @keyframes dot{0%,100%{transform:translateY(0); opacity:.5} 50%{transform:translateY(-1.6vmin); opacity:1}}
+</style>
+</head>
+<body>
+<div id="frame" class="hide">
+  <svg class="cn c1" viewBox="0 0 20 20"><path d="M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8 Z"/></svg><svg class="cn c2" viewBox="0 0 20 20"><path d="M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8 Z"/></svg>
+  <svg class="cn c3" viewBox="0 0 20 20"><path d="M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8 Z"/></svg><svg class="cn c4" viewBox="0 0 20 20"><path d="M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8 Z"/></svg>
+</div>
+<img id="logo" class="hide" alt="">
+<div id="cd" class="hide top"><div class="t out" id="cdt">⚡ FLASH SALE</div><div class="n" id="cdn">05:00</div></div>
+<div id="pops" class="bl"></div>
+<div id="scr"><img id="scrlogo" class="hide" alt=""><div class="h out" id="scrh"></div><div class="sub out" id="scrs"></div><div class="dots"><span></span><span></span><span></span></div></div>
+<script>
+(function(){
+  var SUPABASE_URL = "https://swrijpkkufarddsyqhrh.supabase.co";
+  var KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3cmlqcGtrdWZhcmRkc3lxaHJoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI5MDQ4ODYsImV4cCI6MjA5ODQ4MDg4Nn0.GoGsR4Z4u4UiCJ03-jZkJAgjJtjD8J4MosiBh4cpths";
+  var q = new URLSearchParams(location.search), token = q.get("t") || "";
+  if(q.get("test") === "1") document.body.classList.add("test");
+  var $ = function(id){ return document.getElementById(id); };
+  var SCREENS = {start: ["ກຳລັງຈະເລີ່ມໄລຟ໌ ✨", "ລໍຖ້າແປັບດຽວເດີ້ ມີໂປຣພິເສດລໍຢູ່"], brb: ["ພັກແປັບໜຶ່ງ ☕", "ຢ່າຫາຍໄປໃສເດີ້ ຈະກັບມາໄວໆ"], end: ["ຂອບໃຈທີ່ຕິດຕາມ 💖", "ພົບກັນໃໝ່ໃນໄລຟ໌ໜ້າ"]};
+  function pub(path){ return SUPABASE_URL + "/storage/v1/object/public/live-overlay/" + String(path).split("/").map(encodeURIComponent).join("/"); }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
+  // keep the first word, cut after ~3 letters without splitting Lao vowel/tone marks, then dots (names are shown on a public live)
+  function maskName(n){
+    var w = String(n||"").trim().split(/\s+/)[0] || "ລູກຄ້າ", ch = Array.from(w), out = "", base = 0;
+    for(var i = 0; i < ch.length; i++){ var c = ch[i].codePointAt(0), mark = (c === 0x0EB1) || (c >= 0x0EB4 && c <= 0x0EBC) || (c >= 0x0EC8 && c <= 0x0ECD);
+      if(!mark){ if(base >= 3) break; base++; } out += ch[i]; }
+    return out + (out.length < w.length ? "•••" : "");
+  }
+  var FONT_BASES = {web: "https://editor.touktashop.online/fonts/", srv: "https://desktop-97p2edq.tail500e89.ts.net/fonts/"}, fontKey = "";
+  function loadFont(st){
+    var id = st && st.font, file = st && st.file;
+    if(!id || !file || !/^[A-Za-z0-9_-]+\.woff2$/.test(file)){ document.body.style.removeProperty("--lf"); document.body.style.removeProperty("--lfw"); fontKey = ""; return; }
+    var k = id + "|" + file; if(k === fontKey) return; fontKey = k;
+    var bases = st.srv ? [FONT_BASES.srv, FONT_BASES.web] : [FONT_BASES.web, FONT_BASES.srv];
+    (async function(){ for(var i = 0; i < bases.length; i++){ try{ var ff = new FontFace("FX-" + id, "url(" + bases[i] + file + ")");
+      await Promise.race([ff.load(), new Promise(function(_, no){ setTimeout(function(){ no(new Error("timeout")); }, 3000); })]);
+      document.fonts.add(ff); if(fontKey === k){ document.body.style.setProperty("--lf", '"FX-' + id + '"'); document.body.style.setProperty("--lfw", "400"); } return; }catch(e){} } })();
+  }
+  // bokeh for the full screens
+  (function(){ var scr = $("scr"); for(var i = 0; i < 16; i++){ var b = document.createElement("div"); b.className = "bk"; var sz = 4 + Math.random() * 14;
+    b.style.cssText = "width:" + sz + "vmin;height:" + sz + "vmin;left:" + (Math.random() * 100) + "%;bottom:-20vmin;animation-duration:" + (7 + Math.random() * 8) + "s;animation-delay:" + (-Math.random() * 10) + "s;"; scr.insertBefore(b, scr.firstChild); } })();
+
+  var fx = {}, clockOff = 0, cdEnd = 0, seen = {}, firstLoad = true, queue = [], showing = 0;
+  function apply(d){
+    fx = d.fx || {};
+    var theme = (fx.frame && fx.frame.theme) || "pink";
+    document.body.className = (document.body.classList.contains("test") ? "test " : "") + (["gold","red","purple","dark"].indexOf(theme) >= 0 ? "th-" + theme : "");
+    loadFont(d.style || {});
+    var ended = !!d.ended;
+    // frame + logo
+    $("frame").classList.toggle("hide", !(fx.frame && fx.frame.on) || ended);
+    var lg = fx.logo || {}, logo = $("logo");
+    if(lg.on && lg.path && !ended){ var src = pub(lg.path); if(logo.getAttribute("src") !== src) logo.src = src; logo.className = (["tl","tr","bl","br"].indexOf(lg.pos) >= 0 ? lg.pos : "tr") + " s" + (Number(lg.size) || 2); }
+    else logo.className = "hide";
+    // countdown
+    var cd = fx.cd || {};
+    cdEnd = cd.on && cd.end && !ended ? Number(cd.end) : 0;
+    $("cdt").textContent = (cd.title && String(cd.title).trim()) || "⚡ FLASH SALE";
+    $("cd").dataset.pos = ["top","mid","bot"].indexOf(cd.pos) >= 0 ? cd.pos : "top";
+    // pop-ups position
+    var pp = fx.pop || {}; $("pops").className = ["bl","br","tl","tr"].indexOf(pp.pos) >= 0 ? pp.pos : "bl";
+    // CF items: first load only marks what is already there
+    (d.cf || []).forEach(function(it){ if(!seen[it.id]){ seen[it.id] = 1; if(!firstLoad && pp.on !== false && !ended) queue.push(it); } });
+    firstLoad = false;
+    // full screen
+    var sc = fx.screen || {}, mode = ["start","brb","end"].indexOf(sc.mode) >= 0 ? sc.mode : null, scr = $("scr");
+    if(mode && !ended){
+      var txt = Array.isArray(sc[mode]) ? sc[mode] : SCREENS[mode];
+      $("scrh").textContent = String(txt[0] || SCREENS[mode][0]); $("scrs").textContent = String(txt[1] == null ? SCREENS[mode][1] : txt[1]);
+      var sl = $("scrlogo"); if(lg.path){ var s2 = pub(lg.path); if(sl.getAttribute("src") !== s2) sl.src = s2; sl.classList.remove("hide"); } else sl.classList.add("hide");
+      scr.classList.add("on");
+    } else scr.classList.remove("on");
+  }
+  function pad(n){ return (n < 10 ? "0" : "") + n; }
+  setInterval(function(){
+    var el = $("cd");
+    if(!cdEnd){ el.classList.add("hide"); return; }
+    var left = Math.round((cdEnd - (Date.now() + clockOff)) / 1000);
+    if(left < -8){ el.classList.add("hide"); return; }
+    el.className = (el.dataset.pos || "top") + (left <= 10 && left > 0 ? " hurry" : "");
+    $("cdn").textContent = left <= 0 ? "⏰ ໝົດເວລາ!" : (left >= 3600 ? Math.floor(left / 3600) + ":" + pad(Math.floor(left % 3600 / 60)) : pad(Math.floor(left / 60))) + ":" + pad(left % 60);
+    $("cdn").style.fontSize = left <= 0 ? "7vmin" : "";
+  }, 250);
+  setInterval(function(){
+    if(!queue.length || showing >= 3) return;
+    var it = queue.shift(), box = $("pops"), el = document.createElement("div"); el.className = "pop out";
+    var who = (fx.pop && fx.pop.mask === false) ? (String(it.who || "").trim() || "ລູກຄ້າ") : maskName(it.who);
+    el.innerHTML = '<span class="e">🎉</span><span>' + esc(who) + ' CF <b>' + esc(it.code || "") + '</b>' + (Number(it.qty) > 1 ? " ×" + Number(it.qty) : "") + ' ສຳເລັດ!</span>';
+    if(box.className.charAt(0) === "t") box.appendChild(el); else box.insertBefore(el, box.firstChild);
+    showing++;
+    setTimeout(function(){ el.classList.add("bye"); setTimeout(function(){ el.remove(); showing--; }, 460); }, 4600);
+  }, 700);
+
+  if(q.get("demo") === "1"){
+    clockOff = 0;
+    apply({fx: {frame: {on: true, theme: q.get("theme") || "pink"}, cd: {on: true, end: Date.now() + 5 * 60000, title: "⚡ FLASH SALE ລົດ 50%", pos: "top"}, pop: {on: true, pos: "bl"},
+      screen: {mode: q.get("screen") || "none"}}, cf: []});
+    var names = ["ສົມໃຈ ພົມມະວົງ","ນ້ອຍ ແກ້ວມະນີ","Bee Bee","ພອນສະຫວັນ"], codes = ["A11","A13","A21","A7"], k = 0;
+    setInterval(function(){ queue.push({id: "d" + k, who: names[k % 4], code: codes[k % 4], qty: k % 3 === 2 ? 2 : 1}); k++; }, 1600);
+    return;
+  }
+  if(!token){ return; }
+  var busy = false;
+  async function tick(){
+    if(busy) return; busy = true;
+    try{
+      var r = await fetch(SUPABASE_URL + "/rest/v1/rpc/cf_overlay_fx", {method: "POST", headers: {"apikey": KEY, "Authorization": "Bearer " + KEY, "Content-Type": "application/json"}, body: JSON.stringify({p_token: token})});
+      if(r.ok){ var d = await r.json(); if(d && !d.error){ if(d.now) clockOff = Number(d.now) - Date.now(); apply(d); } }
+    }catch(e){}
+    busy = false;
+  }
+  tick(); setInterval(tick, 1500);
+})();
+</script>
+</body>
+</html>

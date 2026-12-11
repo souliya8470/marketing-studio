@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.73"; // v9.73 NEW (Tar 2026-12-11, "a list box on the live with the name, CF code and price of the products we already showed, looping all the time, for customers who come late and missed the code"): 🎬 ຄວບຄຸມ OBS has a 📋 ຕາຕະລາງລະຫັດ box: on/off, rows = codes put on screen in this Live (🎬 or 📌, new live_session_products.overlay_shown_at, set by cf_overlay_show / cf_overlay_slot_set) or every open code, colour, speed, title, footer text, 🧹 start the list again, preview, 📋 copy the OBS link with &list=1 (overlay/list.html, e.g. 600 x 900; rows scroll up in a loop when they do not fit; the code on screen now is highlighted 🔴). Settings in live_sessions.overlay_list, read by cf_overlay_list.
+const APP_VERSION = "9.74"; // v9.74 NEW (Tar 2026-12-11, picked from the list of what cosmetics live sellers put on OBS: flash-sale countdown, "CF done" pop-ups with the buyer name, stock-left badge, shop logo + frame, starting / break / thank-you screens, "build them all in Marketing Studio, we switch on what we use"): 🎬 ຄວບຄຸມ OBS has a ✨ ລູກຫຼິ້ນໃນໄລຟ໌ box. ONE OBS Browser (OBS link + &fx=1 = overlay/fx.html, canvas size, on top) shows: ⏱️ countdown (1-30 min buttons, title, top/middle/bottom, red shake in the last 10 s, "ໝົດເວລາ!"), 🎉 pop-ups for every new CF in this Live (name shortened to 3 letters + ••• by default), 🖼️ shop logo (upload, corner, size), 🌸 frame (colour also used by the pop-ups/countdown), 📺 full screens ກຳລັງຈະເລີ່ມ / ພັກ / ຂອບໃຈ with editable text. 🔥 stock badge ("ເຫຼືອ N ກ່ອງ" / "ໝົດແລ້ວ") is drawn on the product pictures (main + slots) when stock left <= the chosen number. Settings in live_sessions.overlay_fx (falls back to the newest of the same OBS link); data from cf_overlay_fx (+ CF items of the last 3 min, server clock) and cf_overlay_get (stock_left, stock).
+// (previous text of this slot, kept) const APP_VERSION = "9.73"; // v9.73 NEW (Tar 2026-12-11, "a list box on the live with the name, CF code and price of the products we already showed, looping all the time, for customers who come late and missed the code"): 🎬 ຄວບຄຸມ OBS has a 📋 ຕາຕະລາງລະຫັດ box: on/off, rows = codes put on screen in this Live (🎬 or 📌, new live_session_products.overlay_shown_at, set by cf_overlay_show / cf_overlay_slot_set) or every open code, colour, speed, title, footer text, 🧹 start the list again, preview, 📋 copy the OBS link with &list=1 (overlay/list.html, e.g. 600 x 900; rows scroll up in a loop when they do not fit; the code on screen now is highlighted 🔴). Settings in live_sessions.overlay_list, read by cf_overlay_list.
 // (previous text of this slot, kept) const APP_VERSION = "9.72"; // v9.72 NEW (Tar 2026-12-11, "OBS shows at most 6 pinned codes; when I pin the 7th, can the 1st drop out by itself? now I just keep pinning"): 📌 slot bar has a "ຈຳນວນຊ່ອງໃນ OBS" picker (1-12, default 6, saved in live_sessions.overlay_style.slots + remembered per browser in ms_ovl_slots) = how many slot Browser sources exist in OBS. Pins fill free slots; when all are full the next 📌 replaces the one pinned longest ago (cf_overlay_slot_set already did this, it now gets p_max = that number instead of the fixed 8, so the 7th pin no longer lands in an invisible slot 7). Toast says which code it replaced.
 // (previous text of this slot, kept) const APP_VERSION = "9.71"; // v9.71 NEW (Tar 2026-12-11, "a running message on the live, e.g. CF done? please reply to the shop's message to get the payment details — make it pretty"): 🎬 ຄວບຄຸມ OBS has a 📢 ຂໍ້ຄວາມແລ່ນ box: on/off, messages (one per line, up to 10, they scroll one after another with twinkling gold stars between), colour (pink/gold/red/purple/dark), speed (slow/normal/fast), badge text (default ແຈ້ງການ, "-" hides it), live preview, 📋 copy the OBS link with &ticker=1. Saved in live_sessions.overlay_ticker; overlay/ticker.html reads it every 2 s via cf_overlay_ticker (falls back to the newest ticker of the same OBS link, so it carries over to the next Live). Uses the same font as the code/price labels.
 // (previous text of this slot, kept) const APP_VERSION = "9.70"; // v9.70 NEW (Tar 2026-12-11, Live CF OBS pictures: "click a picture to look at it as a pop-up in front, no new tab; add Copy buttons: product photo, ChatGPT picture, picture + CF code + price, as I choose; easy UI, computer and phone"): every card/row of the 🎬 OBS page has a 🔍 button (also the ChatGPT job thumbnails and the now-showing bar) that opens an in-page pop-up (lcfPopOpen, appended to body so the 5 s refresh does not close it; Esc / click outside / ✖ closes; ◀ ▶ walks through the codes). Pop-up: picture switch 🤖 ChatGPT / 📷 product photo (raw photo of the packshot job), 4 one-tap copy buttons (picture only / + code / + price / + code + price) that copy a PNG to the clipboard (picture on white, code + price drawn in a strip UNDER the picture so the product is never covered), 📝 copy text only ("A100 · 1 ກ່ອງ: 99,000 ກີບ"), 💾 save, 📤 share (phone share sheet, shown only when the browser supports it); fallback when the browser blocks image copy: save/share and long-press the preview. No DB change.
@@ -1830,7 +1831,7 @@ const APP_VERSION = "9.73"; // v9.73 NEW (Tar 2026-12-11, "a list box on the liv
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.72"; // (v9.72 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.73"; // (v9.73 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.68"; // (v9.68 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.67"; // (v9.67 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.66"; // (v9.66 text kept in the history comment lines above)
@@ -2016,7 +2017,7 @@ const APP_VERSION_PREV = "9.72"; // (v9.72 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.71"; // (v9.71 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.72"; // (v9.72 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.67"; // (v9.67 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.66"; // (v9.66 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.65"; // (v9.65 text kept in the history comment lines above)
@@ -14849,6 +14850,12 @@ function lcfPromoHook(){
     if(ovp && STATE.page==="liveCf"){ lcfOvlSlot(null, ovp.getAttribute("data-ovl-pin")); return; }
     const ovu = e.target && e.target.closest ? e.target.closest("[data-ovl-unpin]") : null;
     if(ovu && STATE.page==="liveCf"){ lcfOvlSlot(ovu.getAttribute("data-ovl-unpin"), null); return; }
+    const fxa = e.target && e.target.closest ? e.target.closest("[data-fx-act]") : null;
+    if(fxa && STATE.page==="liveCf"){ lcfFxAct(fxa.getAttribute("data-fx-act")); return; } // v9.74
+    const fxc = e.target && e.target.closest ? e.target.closest("[data-fx-cd]") : null;
+    if(fxc && STATE.page==="liveCf"){ lcfFxAct("cd", fxc.getAttribute("data-fx-cd")); return; }
+    const fxs = e.target && e.target.closest ? e.target.closest("[data-fx-scr]") : null;
+    if(fxs && STATE.page==="liveCf"){ lcfFxAct("scr", fxs.getAttribute("data-fx-scr")); return; }
     const lsa = e.target && e.target.closest ? e.target.closest("[data-ls-act]") : null;
     if(lsa && STATE.page==="liveCf"){ lcfListAct(lsa.getAttribute("data-ls-act")); return; } // v9.73
     const tka = e.target && e.target.closest ? e.target.closest("[data-tk-act]") : null;
@@ -15202,6 +15209,7 @@ function renderLcfOverlay(s){
     </div>
     ${lcfTickerHtml(s)}
     ${lcfListHtml(s)}
+    ${lcfFxHtml(s)}
     <div class="ovl-link">
       <b>🔗 ລິ້ງສຳລັບ OBS</b>
       <code id="ovl-url">${esc(lcfOvlUrl(s))}</code>
@@ -15778,7 +15786,7 @@ async function lcfOvlRemoveImage(id){
 // v9.71: 📢 scrolling message bar for OBS (overlay/ticker.html)
 const LCF_TICKER_DEFAULT = ["CF ຕິດແລ້ວ ກະລຸນາຕອບກັບຂໍ້ຄວາມຂອງຮ້ານ ເພື່ອຮັບຊ່ອງທາງຊຳລະເງິນ 💌", "ພິມ CF + ລະຫັດສິນຄ້າ ເຊັ່ນ CF A11"];
 const LCF_TICKER_THEMES = [["pink","💗 ຊົມພູ"],["gold","💛 ທອງ"],["red","❤️ ແດງ"],["purple","💜 ມ່ວງ"],["dark","🖤 ດຳທອງ"]];
-function lcfTicker(s){ const t = (s && s.overlay_ticker) || {}; return {on: !!t.on, items: Array.isArray(t.items) && t.items.length ? t.items : LCF_TICKER_DEFAULT.slice(), theme: t.theme || "pink", speed: Number(t.speed) || 2, label: t.label == null ? "ແຈ້ງການ" : String(t.label)}; }
+function lcfTicker(s){ const t = lcfOvlInherit(s, "overlay_ticker") || {}; return {on: !!t.on, items: Array.isArray(t.items) && t.items.length ? t.items : LCF_TICKER_DEFAULT.slice(), theme: t.theme || "pink", speed: Number(t.speed) || 2, label: t.label == null ? "ແຈ້ງການ" : String(t.label)}; }
 function lcfTickerDemoUrl(t){
   const q = new URLSearchParams({demo:"1", msg:t.items.join("|"), theme:t.theme, speed:String(t.speed), label:t.label});
   return LCF_OVL_BASE.replace(/\?t=$/, "") + "ticker?" + q.toString();
@@ -15803,7 +15811,7 @@ function lcfTickerHtml(s){
   </div>`;
 }
 // v9.73: 📋 looping list of CF codes for OBS (overlay/list.html)
-function lcfList(s){ const t = (s && s.overlay_list) || {}; return {on: t.on !== false, mode: t.mode === "all" ? "all" : "shown", theme: t.theme || "pink", speed: Number(t.speed) || 2, title: t.title == null ? "ລະຫັດສິນຄ້າ CF" : String(t.title), foot: t.foot == null ? "ພິມ CF + ລະຫັດ ເພື່ອສັ່ງຊື້ 💖" : String(t.foot)}; }
+function lcfList(s){ const t = lcfOvlInherit(s, "overlay_list") || {}; return {on: t.on !== false, mode: t.mode === "all" ? "all" : "shown", theme: t.theme || "pink", speed: Number(t.speed) || 2, title: t.title == null ? "ລະຫັດສິນຄ້າ CF" : String(t.title), foot: t.foot == null ? "ພິມ CF + ລະຫັດ ເພື່ອສັ່ງຊື້ 💖" : String(t.foot)}; }
 function lcfListDemoUrl(t){ return LCF_OVL_BASE.replace(/\?t=$/, "") + "list?" + new URLSearchParams({demo:"1", theme:t.theme, speed:String(t.speed), title:t.title}).toString(); }
 function lcfListHtml(s){
   const t = lcfList(s); const L = lcf();
@@ -15853,6 +15861,104 @@ async function lcfListAct(kind){
     catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
     render();
   }
+}
+// v9.74: ✨ live extras (overlay/fx.html) + stock badge on the pictures
+const LCF_FX_SCREENS = {start:["ກຳລັງຈະເລີ່ມໄລຟ໌ ✨","ລໍຖ້າແປັບດຽວເດີ້ ມີໂປຣພິເສດລໍຢູ່"], brb:["ພັກແປັບໜຶ່ງ ☕","ຢ່າຫາຍໄປໃສເດີ້ ຈະກັບມາໄວໆ"], end:["ຂອບໃຈທີ່ຕິດຕາມ 💖","ພົບກັນໃໝ່ໃນໄລຟ໌ໜ້າ"]};
+function lcfOvlInherit(s, key){ // v9.74: a new Live uses the newest settings of an earlier Live with the same OBS link (same as the overlay pages do)
+  if(!s) return null; if(s[key]) return s[key];
+  const L = lcf(); const prev = (L.sessions||[]).filter(x=>x.id!==s.id && x.overlay_token && x.overlay_token===s.overlay_token && x[key]).sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")))[0];
+  return prev ? prev[key] : null;
+}
+function lcfFx(s){ const own = !!(s && s.overlay_fx); let f = lcfOvlInherit(s, "overlay_fx") || {};
+  if(!own && (f.cd || f.screen)){ f = Object.assign({}, f, {cd:Object.assign({}, f.cd, {on:false}), screen:Object.assign({}, f.screen, {mode:"none"})}); } return {frame:Object.assign({on:false, theme:"pink"}, f.frame), logo:Object.assign({on:false, path:null, pos:"tr", size:2}, f.logo),
+  cd:Object.assign({on:false, end:0, title:"⚡ FLASH SALE", pos:"top"}, f.cd), pop:Object.assign({on:true, pos:"bl", mask:true}, f.pop),
+  screen:Object.assign({mode:"none"}, f.screen), stock:Object.assign({on:false, max:5}, f.stock)}; }
+async function lcfFxSave(mut, msg){
+  const s = lcfSession(); if(!s) return;
+  const f = lcfFx(s); mut(f);
+  try{ const {error} = await sb.from("live_sessions").update({overlay_fx: f}).eq("id", s.id); if(error) throw error; s.overlay_fx = f; if(msg) showToast(msg); }
+  catch(e){ showToast("⚠️ "+lcfErr(e), "error"); return; }
+  render();
+}
+function lcfFxHtml(s){
+  const f = lcfFx(s); const sel = (id, opts, cur)=>`<select id="${id}">${opts.map(([k,l])=>`<option value="${k}" ${String(cur)===String(k)?"selected":""}>${l}</option>`).join("")}</select>`;
+  const onb = (act, on, lbl)=>`<button type="button" class="btn btn-sm" data-fx-act="${act}" style="${on ? "background:#2b8a3e; border-color:#2b8a3e;" : "background:#868e96; border-color:#868e96;"} color:#fff;">${on ? "🟢" : "⚪"} ${lbl}</button>`;
+  const cdLeft = f.cd.on && f.cd.end > Date.now() ? new Date(f.cd.end).toLocaleTimeString("lo-LA", {hour:"2-digit", minute:"2-digit"}) : null;
+  const scrTxt = k=>{ const t = Array.isArray(f.screen[k]) ? f.screen[k] : LCF_FX_SCREENS[k]; return esc(t[0]+" | "+t[1]); };
+  const row = `display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:8px 0; border-top:1px dashed #e0c8ff;`;
+  return `<div class="ovl-link" id="fx-box" style="border-color:#e8590c; background:#fff4e6; flex-direction:column; align-items:stretch; gap:0;">
+    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding-bottom:8px;">
+      <b>✨ ລູກຫຼິ້ນໃນໄລຟ໌</b>
+      <button type="button" class="btn btn-sm btn-outline" data-fx-act="copy">📋 ກ໊ອບລິ້ງລູກຫຼິ້ນ (OBS)</button>
+      <span class="small-muted">ໃນ OBS: Browser ໃໝ່ 1 ອັນ, ຂະໜາດເທົ່າຈໍ (1080 × 1920 ແນວຕັ້ງ), ໄວ້ເທິງສຸດ. ທຸກຢ່າງລຸ່ມນີ້ຂຶ້ນຜ່ານ Browser ດຽວນີ້.</span>
+    </div>
+    <div style="${row}"><b>⏱️ ນັບຖອຍຫຼັງ</b>
+      ${[1,3,5,10,15,30].map(m=>`<button type="button" class="btn btn-sm btn-outline" data-fx-cd="${m}">▶ ${m} ນາທີ</button>`).join("")}
+      <button type="button" class="btn btn-sm" data-fx-act="cdstop" style="background:#d63a45; border-color:#d63a45; color:#fff;" ${f.cd.on?"":"disabled"}>⏹ ຢຸດ</button>
+      <span class="small-muted">${cdLeft ? "🔴 ກຳລັງນັບ, ຈົບເວລາ "+cdLeft : "ບໍ່ໄດ້ນັບຢູ່"}</span>
+      <label style="display:flex; gap:4px; align-items:center;">ຫົວ <input type="text" id="fx-cdtitle" value="${esc(f.cd.title)}" maxlength="30" style="width:170px;"></label>
+      ${sel("fx-cdpos", [["top","ເທິງ"],["mid","ກາງ"],["bot","ລຸ່ມ"]], f.cd.pos)}
+    </div>
+    <div style="${row}"><b>🎉 ແຈ້ງ CF ສຳເລັດ</b> ${onb("pop", f.pop.on, f.pop.on ? "ເປີດ" : "ປິດ")}
+      ${sel("fx-poppos", [["bl","ລຸ່ມຊ້າຍ"],["br","ລຸ່ມຂວາ"],["tl","ເທິງຊ້າຍ"],["tr","ເທິງຂວາ"]], f.pop.pos)}
+      ${sel("fx-popmask", [["1","ຊື່ຫຍໍ້ (ສົມ•••)"],["0","ຊື່ເຕັມ"]], f.pop.mask === false ? "0" : "1")}
+    </div>
+    <div style="${row}"><b>🔥 ປ້າຍສະຕັອກເຫຼືອ</b> ${onb("stock", f.stock.on, f.stock.on ? "ເປີດ" : "ປິດ")}
+      <label style="display:flex; gap:4px; align-items:center;">ສະແດງເມື່ອເຫຼືອ ≤ ${sel("fx-stockmax", [[3,"3"],[5,"5"],[10,"10"],[20,"20"]], f.stock.max)}</label>
+      <span class="small-muted">ຂຶ້ນເທິງຮູບສິນຄ້າ (ຮູບໃຫຍ່ ແລະ ຊ່ອງ 📌), ນັບຈາກສະຕັອກ POS ລົບຈຳນວນທີ່ຈອງໄວ້.</span>
+    </div>
+    <div style="${row}"><b>🖼️ ໂລໂກ້ຮ້ານ</b> ${onb("logo", f.logo.on, f.logo.on ? "ເປີດ" : "ປິດ")}
+      ${f.logo.path ? `<img src="${esc(lcfOvlPublicUrl(f.logo.path))}" alt="" style="height:36px; border-radius:6px; background:#fff;">` : `<span class="small-muted">ຍັງບໍ່ມີໂລໂກ້</span>`}
+      <label class="btn btn-sm btn-outline" style="cursor:pointer;">📤 ອັບໂຫຼດໂລໂກ້<input type="file" accept="image/png,image/jpeg,image/webp" id="fx-logofile" hidden></label>
+      ${sel("fx-logopos", [["tl","ເທິງຊ້າຍ"],["tr","ເທິງຂວາ"],["bl","ລຸ່ມຊ້າຍ"],["br","ລຸ່ມຂວາ"]], f.logo.pos)}
+      ${sel("fx-logosize", [[1,"ນ້ອຍ"],[2,"ກາງ"],[3,"ໃຫຍ່"]], f.logo.size)}
+    </div>
+    <div style="${row}"><b>🌸 ກອບຈໍ</b> ${onb("frame", f.frame.on, f.frame.on ? "ເປີດ" : "ປິດ")}
+      <label style="display:flex; gap:4px; align-items:center;">🎨 ${sel("fx-theme", LCF_TICKER_THEMES, f.frame.theme)}</label><span class="small-muted">(ສີນີ້ໃຊ້ກັບນັບຖອຍຫຼັງ ແລະ ແຈ້ງ CF ນຳ)</span>
+    </div>
+    <div style="${row}"><b>📺 ໜ້າຈໍເຕັມ</b>
+      ${[["start","🎬 ກຳລັງຈະເລີ່ມ"],["brb","☕ ພັກແປັບໜຶ່ງ"],["end","💖 ຂອບໃຈ"]].map(([k,l])=>`<button type="button" class="btn btn-sm${f.screen.mode===k?"":" btn-outline"}" data-fx-scr="${k}">${l}</button>`).join("")}
+      <button type="button" class="btn btn-sm" data-fx-scr="none" style="background:#5b6470; border-color:#5b6470; color:#fff;" ${f.screen.mode!=="none"?"":"disabled"}>❌ ປິດໜ້າຈໍ</button>
+      <span class="small-muted">${f.screen.mode!=="none" ? "🔴 ໜ້າຈໍເຕັມບັງກ້ອງຢູ່" : "ກ້ອງສະແດງປົກກະຕິ"}</span>
+      <div style="flex-basis:100%; display:grid; gap:4px;">${["start","brb","end"].map(k=>`<label style="display:flex; gap:4px; align-items:center;">${k==="start"?"🎬":k==="brb"?"☕":"💖"} <input type="text" id="fx-scr-${k}" value="${scrTxt(k)}" style="flex:1;" title="ຫົວ | ຂໍ້ຄວາມລຸ່ມ"></label>`).join("")}</div>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center; padding-top:8px; border-top:1px dashed #e0c8ff;">
+      <button type="button" class="btn btn-sm" data-fx-act="save">💾 ບັນທຶກຂໍ້ຄວາມ ແລະ ຕຳແໜ່ງ</button>
+      <span class="small-muted">ປຸ່ມ 🟢/⚪, ▶ ແລະ ໜ້າຈໍ ບັນທຶກທັນທີ. ຂໍ້ຄວາມ ແລະ ປ່ອງເລືອກ ຕ້ອງກົດ 💾.</span>
+    </div>
+  </div>`;
+}
+function lcfFxReadForm(f){
+  const v = id=>{ const el = document.getElementById(id); return el ? el.value : null; };
+  if(v("fx-cdtitle") != null) f.cd.title = v("fx-cdtitle").trim() || "⚡ FLASH SALE";
+  if(v("fx-cdpos")) f.cd.pos = v("fx-cdpos");
+  if(v("fx-poppos")) f.pop.pos = v("fx-poppos");
+  if(v("fx-popmask") != null) f.pop.mask = v("fx-popmask") !== "0";
+  if(v("fx-stockmax")) f.stock.max = Number(v("fx-stockmax"));
+  if(v("fx-logopos")) f.logo.pos = v("fx-logopos");
+  if(v("fx-logosize")) f.logo.size = Number(v("fx-logosize"));
+  if(v("fx-theme")) f.frame.theme = v("fx-theme");
+  ["start","brb","end"].forEach(k=>{ const t = v("fx-scr-"+k); if(t != null){ const [a, ...b] = t.split("|"); f.screen[k] = [String(a||"").trim() || LCF_FX_SCREENS[k][0], b.join("|").trim()]; } });
+}
+async function lcfFxAct(kind, arg){
+  const s = lcfSession(); if(!s) return;
+  if(kind==="copy"){ copyText(lcfOvlUrl(s) + "&fx=1"); showToast("📋 ກ໊ອບລິ້ງລູກຫຼິ້ນແລ້ວ — ວາງໃນ OBS Browser ໃໝ່ (ຂະໜາດເທົ່າຈໍ)"); return; }
+  if(kind==="save") return lcfFxSave(f=>lcfFxReadForm(f), "💾 ບັນທຶກແລ້ວ");
+  if(kind==="cd") return lcfFxSave(f=>{ lcfFxReadForm(f); f.cd.on = true; f.cd.end = Date.now() + Number(arg)*60000; }, "⏱️ ເລີ່ມນັບຖອຍຫຼັງ "+arg+" ນາທີ");
+  if(kind==="cdstop") return lcfFxSave(f=>{ f.cd.on = false; }, "⏹ ຢຸດນັບຖອຍຫຼັງແລ້ວ");
+  if(kind==="scr") return lcfFxSave(f=>{ lcfFxReadForm(f); f.screen.mode = arg; }, arg==="none" ? "❌ ປິດໜ້າຈໍເຕັມແລ້ວ" : "📺 ສະແດງໜ້າຈໍເຕັມແລ້ວ");
+  if(["pop","stock","logo","frame"].includes(kind)) return lcfFxSave(f=>{ lcfFxReadForm(f);
+    if(kind==="logo" && !f.logo.path && !f.logo.on){ showToast("⚠️ ອັບໂຫຼດໂລໂກ້ກ່ອນ", "error"); throw new Error("nologo"); }
+    f[kind].on = !f[kind].on; }, "✅ ບັນທຶກແລ້ວ").catch(()=>{});
+}
+async function lcfFxUploadLogo(file){
+  const s = lcfSession(); if(!s || !file) return;
+  const ext = (file.type==="image/png" ? "png" : file.type==="image/webp" ? "webp" : "jpg");
+  const path = "brand/" + s.id + "/logo-" + Date.now() + "." + ext;
+  try{ showToast("📤 ກຳລັງອັບໂຫຼດໂລໂກ້...");
+    const {error} = await sb.storage.from("live-overlay").upload(path, file, {contentType:file.type || "image/png", upsert:false}); if(error) throw error;
+    await lcfFxSave(f=>{ lcfFxReadForm(f); f.logo.path = path; f.logo.on = true; }, "✅ ອັບໂຫຼດໂລໂກ້ແລ້ວ");
+  }catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
 }
 function lcfTickerForm(){
   const s = lcfSession(); const t = lcfTicker(s);
@@ -16939,6 +17045,7 @@ function attachLiveCfEvents(){
   const pkm = $("pk-multi"); if(pkm) pkm.addEventListener("change", async e=>{ const f = Array.from(e.target.files||[]); e.target.value = ""; await lcfPkUploadMany(f); }); // v9.55
   const ovm = $("ovl-multi"); if(ovm) ovm.addEventListener("change", async e=>{ const f = Array.from(e.target.files||[]); e.target.value = ""; await lcfOvlUploadMany(f); });
   const ovsm = $("ovl-slotmax"); if(ovsm) ovsm.addEventListener("change", e=>lcfOvlSetSlotMax(e.target.value)); // v9.72
+  const fxlf = $("fx-logofile"); if(fxlf) fxlf.addEventListener("change", e=>{ const f = e.target.files && e.target.files[0]; e.target.value = ""; lcfFxUploadLogo(f); }); // v9.74
   ["ls-theme","ls-speed","ls-mode"].forEach(id=>{ const el = $(id); if(el) el.addEventListener("change", lcfListPreview); }); // v9.73
   ["ls-title"].forEach(id=>{ const el = $(id); if(el) el.addEventListener("input", ()=>{ clearTimeout(window.__lsT); window.__lsT = setTimeout(lcfListPreview, 600); }); });
   ["tk-theme","tk-speed"].forEach(id=>{ const el = $(id); if(el) el.addEventListener("change", lcfTickerPreview); }); // v9.71

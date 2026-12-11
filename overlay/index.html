@@ -19,6 +19,7 @@
      v3 (2026-12-10): "live-selling" style decoration (crown + glossy code pill, ribbon price banner with bow, gold outlined
      numbers, sparkles), colour theme picked from the product picture, pop-in animation.
      v4 (2026-12-10): code + price sit on the RIGHT of the product (like Papon's live), bigger text; slot mode.
+     v8.5 (2026-12-11): stock-left badge under the code ("🔥 ເຫຼືອ 3 ກ່ອງ" / "❌ ໝົດແລ້ວ") when overlay_fx.stock.on and stock_left <= stock.max; &fx=1 forwards to fx.html.
      v8.4 (2026-12-11): &list=1 forwards to list.html (looping list of the CF codes shown in this Live).
      v8.3 (2026-12-11): &ticker=1 forwards to ticker.html (scrolling message bar, text set in Marketing Studio).
      v8.2 (2026-12-11, Tar: "make the twinkling stars a bit bigger"): sparkles 3.2 -> 5.6 units with a soft gold glow.
@@ -79,6 +80,13 @@
 
   /* price ribbon with bow */
   #tg-price{font-size:calc(var(--u)*13.5); padding-bottom:.55em;}
+  /* v8.5 stock-left badge */
+  #tg-stock{display:none; font-size:calc(var(--u)*7.2); margin-left:calc(var(--u)*2); margin-top:calc(var(--u)*-1);}
+  #tg-stock .stk{display:inline-flex; align-items:center; gap:.25em; padding:.18em .7em; border-radius:999px; color:#fff; line-height:1.15;
+    background:linear-gradient(180deg,#ff7a2f,#e0102a); box-shadow:0 0 0 .1em #ffd75e, 0 .12em .3em rgba(0,0,0,.45); text-shadow:0 .06em 0 #6b0010;
+    animation:pulse 1.2s ease-in-out infinite; font-family:var(--lf, "OvL"),"OvL","Noto Sans Lao",system-ui,sans-serif; font-weight:var(--lfw, 900);}
+  #tg-stock .stk.out{background:linear-gradient(180deg,#8a8f98,#4a4f57); animation:none;}
+  @keyframes pulse{0%,100%{transform:scale(1)} 50%{transform:scale(1.08)}}
   #tg-price .rib{position:relative; padding:.22em .8em .3em; border-radius:.5em; background:linear-gradient(180deg, var(--a), var(--b)); border:.07em solid #ffd75e; box-shadow:0 0 0 .035em var(--deep), 0 .12em .3em rgba(0,0,0,.5), inset 0 .07em 0 rgba(255,255,255,.45);}
   #tg-price .rib:before{content:""; position:absolute; left:4%; right:4%; top:.05em; height:40%; border-radius:.45em; background:linear-gradient(180deg, rgba(255,255,255,.45), rgba(255,255,255,0));}
   #tg-price .rib .lbl{font-size:.5em;}
@@ -152,6 +160,7 @@
       <svg class="crown" viewBox="0 0 100 70"><path d="M8 60 L4 18 L28 38 L50 6 L72 38 L96 18 L92 60 Z" fill="url(#gGold)" stroke="#8a5200" stroke-width="3" stroke-linejoin="round"/><rect x="8" y="56" width="84" height="11" rx="4" fill="url(#gGold)" stroke="#8a5200" stroke-width="3"/><circle cx="50" cy="8" r="6" fill="#ff3d8b" stroke="#8a5200" stroke-width="2"/><circle cx="4" cy="18" r="5" fill="#ffd75e" stroke="#8a5200" stroke-width="2"/><circle cx="96" cy="18" r="5" fill="#ffd75e" stroke="#8a5200" stroke-width="2"/><circle cx="50" cy="44" r="5" fill="#5fd3ff" stroke="#8a5200" stroke-width="2"/></svg>
       <div class="pill"><span class="ot"><span class="bk" id="c1b"></span><span class="fr" id="c1f"></span></span></div>
     </div>
+    <div class="tg" id="tg-stock"><span class="stk" id="stk"></span></div>
     <div class="tg" id="tg-price">
       <div class="rib"><span class="old" id="p-old"></span><span class="ot gold"><span class="bk" id="p1b"></span><span class="fr" id="p1f"></span></span></div>
       <svg class="bow" viewBox="0 0 120 60"><path d="M60 26 C40 0 6 4 10 24 C14 42 44 36 60 30 Z" fill="url(#gBow)" stroke="#ffd75e" stroke-width="3"/><path d="M60 26 C80 0 114 4 110 24 C106 42 76 36 60 30 Z" fill="url(#gBow)" stroke="#ffd75e" stroke-width="3"/><path d="M54 30 L42 58 L52 54 L58 60 L60 32 Z M66 30 L78 58 L68 54 L62 60 L60 32 Z" fill="#d0105e" stroke="#ffd75e" stroke-width="2.5"/><rect x="50" y="20" width="20" height="16" rx="6" fill="#ff5a9a" stroke="#ffd75e" stroke-width="3"/></svg>
@@ -170,6 +179,7 @@
   var KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3cmlqcGtrdWZhcmRkc3lxaHJoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI5MDQ4ODYsImV4cCI6MjA5ODQ4MDg4Nn0.GoGsR4Z4u4UiCJ03-jZkJAgjJtjD8J4MosiBh4cpths";
   var q = new URLSearchParams(location.search);
   var token = q.get("t") || "";
+  if(q.get("fx") === "1"){ location.replace((location.protocol === "file:" ? "fx.html" : "fx") + location.search); return; } // v8.5: countdown, CF pop-ups, logo, frame, screens
   if(q.get("list") === "1"){ location.replace((location.protocol === "file:" ? "list.html" : "list") + location.search); return; } // v8.4: looping code list lives in list.html
   if(q.get("ticker") === "1"){ location.replace((location.protocol === "file:" ? "ticker.html" : "ticker") + location.search); return; } // v8.3: scrolling message bar lives in ticker.html
   var pos = q.get("pos") || "center";
@@ -295,6 +305,12 @@
     document.getElementById("tg-code").style.display = d.code ? "block" : "none";
     document.getElementById("tg-price").style.display = "block";
     setOt("c1", '<span class="lbl">ລະຫັດ:</span>' + esc(d.code));
+    // v8.5: "ເຫຼືອ N ຊິ້ນ" when the shop turned it on (overlay_fx.stock {on, max}) and stock is low
+    var st = d.stock || {}, left = Math.floor(Number(d.stock_left)), stkEl = document.getElementById("stk"), stkBox = document.getElementById("tg-stock");
+    if(st.on && isFinite(left) && left <= (Number(st.max) || 10)){
+      stkBox.style.display = "block"; stkEl.className = "stk" + (left <= 0 ? " out" : "");
+      stkEl.textContent = left <= 0 ? "❌ ໝົດແລ້ວ" : "🔥 ເຫຼືອ " + left + " " + (d.unit && d.unit !== "-" ? d.unit : "ຊິ້ນ");
+    } else stkBox.style.display = "none";
     setOt("p1", '<span class="lbl">' + unitLbl(d.unit) + '</span>' + fmt(d.price) + '<span class="kip">ກີບ</span>'); // v8: "1 ກ່ອງ:" so viewers know the price is for ONE item even when the picture shows several
     var old = document.getElementById("p-old");
     if(curPromo && Number(d.base_price) > Number(d.price)){ old.style.display = "block"; old.innerHTML = "<b>ໂປຣ</b>ປົກກະຕິ <s>" + fmt(d.base_price) + "</s>"; }
@@ -316,13 +332,13 @@
       var r = await fetch(SUPABASE_URL + "/rest/v1/rpc/cf_overlay_get", {method:"POST", headers:{"apikey":KEY, "Authorization":"Bearer "+KEY, "Content-Type":"application/json"}, body: JSON.stringify(slot ? {p_token: token, p_slot: slot} : {p_token: token})});
       if(!r.ok) throw new Error("http "+r.status);
       var d = await r.json(); fails = 0;
-      var k = d.visible ? (d.code+"|"+d.image_path+"|"+d.v+"|"+d.price+"|"+d.name+"|"+d.tag+"|"+d.base_price+"|"+d.unit+"|"+JSON.stringify(d.style||{})) : "hidden";
+      var k = d.visible ? (d.code+"|"+d.image_path+"|"+d.v+"|"+d.price+"|"+d.name+"|"+d.tag+"|"+d.base_price+"|"+d.unit+"|"+d.stock_left+"|"+JSON.stringify(d.stock||{})+"|"+JSON.stringify(d.style||{})) : "hidden";
       if(k !== lastKey){ lastKey = k; if(d.visible){ await applyStyle(d.style); show(d); } else hide(); }
     }catch(e){ fails++; /* keep the current picture on a short network error; hide after ~30 s of failures */ if(fails>30){ hide(); lastKey = null; } }
     busy = false;
   }
   if(q.get("demo") === "1"){ // v7.1: live preview inside the app's style picker
-    var dd = {visible:true, v:1, code:q.get("code")||"A1", name:q.get("name")||"", image_path:q.get("img")||null, promo:false, price:Number(q.get("price"))||99000, base_price:Number(q.get("price"))||99000, tag:true, unit:q.get("unit")||"ອັນ"};
+    var dd = {visible:true, v:1, code:q.get("code")||"A1", name:q.get("name")||"", image_path:q.get("img")||null, promo:false, price:Number(q.get("price"))||99000, base_price:Number(q.get("price"))||99000, tag:true, unit:q.get("unit")||"ອັນ"}; if(q.get("stock") != null){ dd.stock = {on:true, max:10}; dd.stock_left = Number(q.get("stock")); }
     applyStyle({preset:q.get("preset")||"crown", font:q.get("font")||null, file:q.get("file")||null, srv:q.get("srv")==="1"}).then(function(){ show(dd); });
     return;
   }
