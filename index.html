@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.71"; // v9.71 NEW (Tar 2026-12-11, "a running message on the live, e.g. CF done? please reply to the shop's message to get the payment details — make it pretty"): 🎬 ຄວບຄຸມ OBS has a 📢 ຂໍ້ຄວາມແລ່ນ box: on/off, messages (one per line, up to 10, they scroll one after another with twinkling gold stars between), colour (pink/gold/red/purple/dark), speed (slow/normal/fast), badge text (default ແຈ້ງການ, "-" hides it), live preview, 📋 copy the OBS link with &ticker=1. Saved in live_sessions.overlay_ticker; overlay/ticker.html reads it every 2 s via cf_overlay_ticker (falls back to the newest ticker of the same OBS link, so it carries over to the next Live). Uses the same font as the code/price labels.
+const APP_VERSION = "9.72"; // v9.72 NEW (Tar 2026-12-11, "OBS shows at most 6 pinned codes; when I pin the 7th, can the 1st drop out by itself? now I just keep pinning"): 📌 slot bar has a "ຈຳນວນຊ່ອງໃນ OBS" picker (1-12, default 6, saved in live_sessions.overlay_style.slots + remembered per browser in ms_ovl_slots) = how many slot Browser sources exist in OBS. Pins fill free slots; when all are full the next 📌 replaces the one pinned longest ago (cf_overlay_slot_set already did this, it now gets p_max = that number instead of the fixed 8, so the 7th pin no longer lands in an invisible slot 7). Toast says which code it replaced.
+// (previous text of this slot, kept) const APP_VERSION = "9.71"; // v9.71 NEW (Tar 2026-12-11, "a running message on the live, e.g. CF done? please reply to the shop's message to get the payment details — make it pretty"): 🎬 ຄວບຄຸມ OBS has a 📢 ຂໍ້ຄວາມແລ່ນ box: on/off, messages (one per line, up to 10, they scroll one after another with twinkling gold stars between), colour (pink/gold/red/purple/dark), speed (slow/normal/fast), badge text (default ແຈ້ງການ, "-" hides it), live preview, 📋 copy the OBS link with &ticker=1. Saved in live_sessions.overlay_ticker; overlay/ticker.html reads it every 2 s via cf_overlay_ticker (falls back to the newest ticker of the same OBS link, so it carries over to the next Live). Uses the same font as the code/price labels.
 // (previous text of this slot, kept) const APP_VERSION = "9.70"; // v9.70 NEW (Tar 2026-12-11, Live CF OBS pictures: "click a picture to look at it as a pop-up in front, no new tab; add Copy buttons: product photo, ChatGPT picture, picture + CF code + price, as I choose; easy UI, computer and phone"): every card/row of the 🎬 OBS page has a 🔍 button (also the ChatGPT job thumbnails and the now-showing bar) that opens an in-page pop-up (lcfPopOpen, appended to body so the 5 s refresh does not close it; Esc / click outside / ✖ closes; ◀ ▶ walks through the codes). Pop-up: picture switch 🤖 ChatGPT / 📷 product photo (raw photo of the packshot job), 4 one-tap copy buttons (picture only / + code / + price / + code + price) that copy a PNG to the clipboard (picture on white, code + price drawn in a strip UNDER the picture so the product is never covered), 📝 copy text only ("A100 · 1 ກ່ອງ: 99,000 ກີບ"), 💾 save, 📤 share (phone share sheet, shown only when the browser supports it); fallback when the browser blocks image copy: save/share and long-press the preview. No DB change.
 // (previous text of this slot, kept) const APP_VERSION = "9.69"; // v9.69 NEW (Tar 2026-12-11, "in the list of labels that have no POS product there is only a button to link; what if we do not want a code in the Live (or want to delete it)?"): each unlinked label row now has a button "🚫 ບໍ່ເອົາເຂົ້າ Live" = HIDE (not delete; the label stays in the POS sticker list, nothing is lost) and the list has a toggle "👁️ ເບິ່ງທີ່ເຊື່ອງໄວ້" where each hidden row has "↩️ ເອົາກັບຄືນ". DB (migration live_cf_label_hide): pos_live_labels.live_hidden_at / live_hidden_by (POS ignores them), RPC cf_label_hide(label, hidden, by) (SECURITY DEFINER + any_session_ok, unlinked labels only), cf_label_search got p_show_hidden (hidden rows are left out of the normal list and are not counted).
 // (previous text of this slot, kept) const APP_VERSION = "9.68"; // v9.68 NEW (Tar 2026-12-11, "code A885 / A196 / A344 are in the POS label list but not found on the Live CF page - find the cause and fix it, easy for staff on a phone"): CAUSES found: (1) 56 rows of pos_live_labels have product_id NULL (label printed but no POS product behind it) so they can never be put in a Live; (2) products that had stock 0 when the Live list was built were left out and were not added back after restock (22 codes, added by SQL for the Touk Shop Live); (3) the product search box searches pos_products by name/barcode only, never the CF code. FIX in the "add product to Live" box of the Live CF settings view: new button "🏷️ ປ້າຍທີ່ຍັງບໍ່ມີສິນຄ້າ" lists the unlinked labels, each with up to 3 similar POS products (pg_trgm) = one tap "🔗 ເຊື່ອມ", a small POS search for another product, or "➕ ສ້າງສິນຄ້າໃໝ່" (name/price from the label + stock; temporary POS row, vendor LIVE-ດ່ວນ, linked to the label); linking/creating also puts the code in the Live at once. New button "🔄 ດຶງສິນຄ້າທີ່ມີສະຕັອກກັບຄືນ" adds every label whose product is active with stock>0 and is not in the Live yet. The search box now also finds CF codes/label names (typing 885 shows A885 first) with the same actions. DB (migration live_cf_label_link_tools, all SECURITY DEFINER + any_session_ok() because pos_live_labels RLS is POS-token only): cf_label_search(session, q, only_unlinked, limit), cf_label_link(session, label, product), cf_label_create_product(session, label, name, price, stock), cf_session_restock(session). One label per product (unique shop_id+product_id): linking a product that already has a label is refused with its code. A product with stock 0 is linked but not added to the Live.
@@ -1828,7 +1829,7 @@ const APP_VERSION = "9.71"; // v9.71 NEW (Tar 2026-12-11, "a running message on 
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.70"; // (v9.70 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.71"; // (v9.71 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.68"; // (v9.68 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.67"; // (v9.67 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.66"; // (v9.66 text kept in the history comment lines above)
@@ -2014,7 +2015,7 @@ const APP_VERSION_PREV = "9.70"; // (v9.70 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.69"; // (v9.69 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.70"; // (v9.70 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.67"; // (v9.67 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.66"; // (v9.66 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.65"; // (v9.65 text kept in the history comment lines above)
@@ -15223,8 +15224,9 @@ function renderLcfOverlay(s){
       <button type="button" class="btn btn-sm" data-ovl-act="hide" style="background:#5b6470; border-color:#5b6470; color:#fff;" ${cur?"":"disabled"}>🚫 ເຊື່ອງຮູບ</button>`}
     </div>
     ${ended ? "" : `<div class="ovl-slots">
-      <b style="flex-basis:100%;">📌 ຊ່ອງໃນ OBS (ສະແດງຫຼາຍລະຫັດພ້ອມກັນ) — ກົດ 📌 ຢູ່ການ໌ດ ເພື່ອໃສ່ຊ່ອງວ່າງຖັດໄປ</b>
-      ${Array.from({length:LCF_OVL_SLOTS},(_,i)=>{ const k = String(i+1), it = slots[k], row = it ? rows.find(r=>r.id===it.lsp) : null;
+      <b style="flex-basis:100%;">📌 ຊ່ອງໃນ OBS (ສະແດງຫຼາຍລະຫັດພ້ອມກັນ) — ກົດ 📌 ຢູ່ການ໌ດ ເພື່ອໃສ່ຊ່ອງວ່າງຖັດໄປ. ເຕັມແລ້ວ ກົດ 📌 ອັນໃໝ່ → ອັນທີ່ປັກດົນສຸດອອກເອງ</b>
+      <label style="flex-basis:100%; display:flex; gap:6px; align-items:center; font-weight:700;">ຈຳນວນຊ່ອງໃນ OBS <select id="ovl-slotmax">${Array.from({length:12},(_,i)=>`<option value="${i+1}" ${lcfOvlSlotMax(s)===i+1?"selected":""}>${i+1}</option>`).join("")}</select> <span class="small-muted" style="font-weight:400;">(ໃຫ້ເທົ່າກັບຈຳນວນ Browser &amp;slot= ທີ່ມີໃນ OBS)</span></label>
+      ${Array.from({length:Math.max(lcfOvlSlotMax(s), ...Object.keys(slots).map(Number).filter(n=>n>0))},(_,i)=>{ const k = String(i+1), it = slots[k], row = it ? rows.find(r=>r.id===it.lsp) : null;
         return row ? `<span class="ovl-slot full"><span class="n">${k}</span> ${esc(row.code)}<button type="button" data-ovl-unpin="${k}" title="ເອົາອອກ">✖</button></span>` : `<span class="ovl-slot empty"><span class="n">${k}</span> ວ່າງ</span>`; }).join("")}
       <button type="button" class="btn btn-sm btn-outline" data-ovl-act="clearslots" style="color:#d63a45; border-color:#d63a45;">🧹 ລ້າງທຸກຊ່ອງ</button>
       <div class="small-muted" style="flex-basis:100%;">ໃນ OBS: ເພີ່ມ Browser ໃໝ່ 1 ອັນຕໍ່ 1 ຊ່ອງ, ໃຊ້ລິ້ງດຽວກັນ ແຕ່ຕື່ມທ້າຍລິ້ງ <b>&amp;slot=1</b>, <b>&amp;slot=2</b> ... ຕັ້ງ Width 900 Height 600. ແລ້ວລາກ ຍໍ້/ຂະຫຍາຍ ວາງຊ້ອນກັນໄດ້ຕາມໃຈໃນ OBS. ອັນໃດຢູ່ເທິງໃນລາຍການ Sources ຈະຢູ່ໜ້າ.</div>
@@ -15571,14 +15573,29 @@ async function lcfOvlSetStyle(patch){ // v9.58
   }catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
   lcfOvlPreviewNow();
 }
-const LCF_OVL_SLOTS = 8;
+const LCF_OVL_SLOTS = 8; // (v9.53 fixed count; v9.72 uses lcfOvlSlotMax instead)
+function lcfOvlSlotMax(s){ // v9.72: how many slot Browser sources the shop has in OBS
+  let n = Number(((s && s.overlay_style) || {}).slots);
+  if(!n){ try{ n = Number(localStorage.getItem("ms_ovl_slots")); }catch(e){} }
+  return Math.max(1, Math.min(12, n || 6));
+}
+async function lcfOvlSetSlotMax(n){
+  const s = lcfSession(); if(!s) return; n = Math.max(1, Math.min(12, Number(n)||6));
+  try{ localStorage.setItem("ms_ovl_slots", String(n)); }catch(e){}
+  const st = Object.assign({}, s.overlay_style||{}, {slots:n});
+  try{ const {error} = await sb.from("live_sessions").update({overlay_style:st}).eq("id", s.id); if(error) throw error; s.overlay_style = st; showToast("📌 ຕັ້ງ "+n+" ຊ່ອງແລ້ວ"); }
+  catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
+  render();
+}
 async function lcfOvlSlot(slot, lspId){ // v9.53: lspId set + slot null = next free slot; lspId null = empty that slot (slot null = all)
   const L = lcf(); const s = lcfSession(); if(!s) return;
   try{
-    const r = await lcfRpc("cf_overlay_slot_set", {p_session_id:L.sessionId, p_slot:slot==null?null:Number(slot), p_lsp_id:lspId||null, p_max:LCF_OVL_SLOTS});
+    const r = await lcfRpc("cf_overlay_slot_set", {p_session_id:L.sessionId, p_slot:slot==null?null:Number(slot), p_lsp_id:lspId||null, p_max:lcfOvlSlotMax(s)});
     if(!r || r.status!=="ok") throw new Error(r&&r.status||"error");
     const cur = Object.assign({}, s.overlay_slots||{});
-    if(lspId){ cur[String(r.slot)] = {lsp:lspId, at:Date.now()}; const row = (L.lsp||[]).find(x=>x.id===lspId); showToast(r.already ? "📌 "+(row?row.code:"")+" ຢູ່ຊ່ອງ "+r.slot+" ແລ້ວ" : "📌 ໃສ່ "+(row?row.code:"")+" ຊ່ອງ "+r.slot+" ແລ້ວ"); }
+    if(lspId){ const prev = !r.already && cur[String(r.slot)] ? (L.lsp||[]).find(x=>x.id===cur[String(r.slot)].lsp) : null; // v9.72: slot was full -> replaced the oldest pin
+      cur[String(r.slot)] = {lsp:lspId, at:Date.now()}; const row = (L.lsp||[]).find(x=>x.id===lspId);
+      showToast(r.already ? "📌 "+(row?row.code:"")+" ຢູ່ຊ່ອງ "+r.slot+" ແລ້ວ" : prev ? "📌 "+(row?row.code:"")+" ແທນ "+prev.code+" ໃນຊ່ອງ "+r.slot : "📌 ໃສ່ "+(row?row.code:"")+" ຊ່ອງ "+r.slot+" ແລ້ວ"); }
     else if(slot==null){ for(const k in cur) delete cur[k]; showToast("🧹 ລ້າງທຸກຊ່ອງແລ້ວ"); }
     else { delete cur[String(slot)]; showToast("✖ ເອົາອອກຈາກຊ່ອງ "+slot+" ແລ້ວ"); }
     s.overlay_slots = cur;
@@ -16864,6 +16881,7 @@ function attachLiveCfEvents(){
   const ovfn = $("ovl-font"); if(ovfn) ovfn.addEventListener("change", e=>{ const f = LCF_OVL_FONTS.find(x=>x[0]===e.target.value); lcfOvlSetStyle(f ? {font:f[0], file:f[2], srv:!!f[3]} : {font:null, file:null, srv:false}); });
   const pkm = $("pk-multi"); if(pkm) pkm.addEventListener("change", async e=>{ const f = Array.from(e.target.files||[]); e.target.value = ""; await lcfPkUploadMany(f); }); // v9.55
   const ovm = $("ovl-multi"); if(ovm) ovm.addEventListener("change", async e=>{ const f = Array.from(e.target.files||[]); e.target.value = ""; await lcfOvlUploadMany(f); });
+  const ovsm = $("ovl-slotmax"); if(ovsm) ovsm.addEventListener("change", e=>lcfOvlSetSlotMax(e.target.value)); // v9.72
   ["tk-theme","tk-speed"].forEach(id=>{ const el = $(id); if(el) el.addEventListener("change", lcfTickerPreview); }); // v9.71
   ["tk-items","tk-label"].forEach(id=>{ const el = $(id); if(el) el.addEventListener("input", ()=>{ clearTimeout(window.__tkT); window.__tkT = setTimeout(lcfTickerPreview, 600); }); });
   document.querySelectorAll("[data-ovl-unit]").forEach(el=>{ el.addEventListener("click", e=>e.stopPropagation()); el.addEventListener("change", e=>lcfOvlSetUnit(el.getAttribute("data-ovl-unit"), e.target.value)); }); // v9.67
