@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.76"; // v9.76 CHANGE (Tar 2026-12-11, "our system does not need customers to type CF, the code alone is captured — do not make it harder for them"): OBS texts no longer ask to type CF. 📢 ticker default 2nd message "ສັ່ງງ່າຍໆ ພິມແຕ່ລະຫັດສິນຄ້າ ເຊັ່ນ A11 (ຢາກໄດ້ 2 ອັນ ພິມ A11 2)", 📋 code list default title "ລະຫັດສິນຄ້າ" and footer "ພິມແຕ່ລະຫັດສິນຄ້າ ເຊັ່ນ A11 ເພື່ອສັ່ງຊື້ 💖" (overlay/list.html, overlay/ticker.html demo texts too).
+const APP_VERSION = "9.77"; // v9.77 NEW (Tar 2026-12-11, "the shop logo is a PNG but I am not sure its background is transparent — cut it with AI so it is transparent on the live"): 🖼️ logo upload in ✨ ລູກຫຼິ້ນໃນໄລຟ໌ has "✂️ ຕັດພື້ນຫຼັງອັດຕະໂນມັດ" (default on, remembered per browser ms_fx_logocut). lcfFxLogoPrep: (1) picture already transparent at its border -> kept as it is; (2) plain one-colour background (>= 85% of the border within distance 38 of the median border colour) -> that colour is removed by a flood fill from the border with soft edges and colour clean-up, so white letters INSIDE the logo stay; (3) photo-like background -> in-browser AI cut (same imgly module as before, poster/bgremove.bundle.js). Then transparent margins are trimmed (3% kept), max 1024 px, saved as PNG. The toast says which way was used; the preview in the box is on a checkerboard so the transparency is visible. Untick to upload the file unchanged.
+// (previous text of this slot, kept) const APP_VERSION = "9.76"; // v9.76 CHANGE (Tar 2026-12-11, "our system does not need customers to type CF, the code alone is captured — do not make it harder for them"): OBS texts no longer ask to type CF. 📢 ticker default 2nd message "ສັ່ງງ່າຍໆ ພິມແຕ່ລະຫັດສິນຄ້າ ເຊັ່ນ A11 (ຢາກໄດ້ 2 ອັນ ພິມ A11 2)", 📋 code list default title "ລະຫັດສິນຄ້າ" and footer "ພິມແຕ່ລະຫັດສິນຄ້າ ເຊັ່ນ A11 ເພື່ອສັ່ງຊື້ 💖" (overlay/list.html, overlay/ticker.html demo texts too).
 // (previous text of this slot, kept) const APP_VERSION = "9.75"; // v9.75 FIX (Tar 2026-12-11, "the reply-to-the-shop message does not show in OBS"): he saved the 📢 ticker text with 💾 but the bar was still ⚪ off. 💾 now saves AND switches the bar on (button reads "💾 ບັນທຶກ ແລະ ເປີດ" while it is off); same for the 📋 code list box. Turning off stays on the 🟢/⚪ button.
 // (previous text of this slot, kept) const APP_VERSION = "9.74"; // v9.74 NEW (Tar 2026-12-11, picked from the list of what cosmetics live sellers put on OBS: flash-sale countdown, "CF done" pop-ups with the buyer name, stock-left badge, shop logo + frame, starting / break / thank-you screens, "build them all in Marketing Studio, we switch on what we use"): 🎬 ຄວບຄຸມ OBS has a ✨ ລູກຫຼິ້ນໃນໄລຟ໌ box. ONE OBS Browser (OBS link + &fx=1 = overlay/fx.html, canvas size, on top) shows: ⏱️ countdown (1-30 min buttons, title, top/middle/bottom, red shake in the last 10 s, "ໝົດເວລາ!"), 🎉 pop-ups for every new CF in this Live (name shortened to 3 letters + ••• by default), 🖼️ shop logo (upload, corner, size), 🌸 frame (colour also used by the pop-ups/countdown), 📺 full screens ກຳລັງຈະເລີ່ມ / ພັກ / ຂອບໃຈ with editable text. 🔥 stock badge ("ເຫຼືອ N ກ່ອງ" / "ໝົດແລ້ວ") is drawn on the product pictures (main + slots) when stock left <= the chosen number. Settings in live_sessions.overlay_fx (falls back to the newest of the same OBS link); data from cf_overlay_fx (+ CF items of the last 3 min, server clock) and cf_overlay_get (stock_left, stock).
 // (previous text of this slot, kept) const APP_VERSION = "9.73"; // v9.73 NEW (Tar 2026-12-11, "a list box on the live with the name, CF code and price of the products we already showed, looping all the time, for customers who come late and missed the code"): 🎬 ຄວບຄຸມ OBS has a 📋 ຕາຕະລາງລະຫັດ box: on/off, rows = codes put on screen in this Live (🎬 or 📌, new live_session_products.overlay_shown_at, set by cf_overlay_show / cf_overlay_slot_set) or every open code, colour, speed, title, footer text, 🧹 start the list again, preview, 📋 copy the OBS link with &list=1 (overlay/list.html, e.g. 600 x 900; rows scroll up in a loop when they do not fit; the code on screen now is highlighted 🔴). Settings in live_sessions.overlay_list, read by cf_overlay_list.
@@ -1833,7 +1834,7 @@ const APP_VERSION = "9.76"; // v9.76 CHANGE (Tar 2026-12-11, "our system does no
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.75"; // (v9.75 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.76"; // (v9.76 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.68"; // (v9.68 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.67"; // (v9.67 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.66"; // (v9.66 text kept in the history comment lines above)
@@ -2019,7 +2020,7 @@ const APP_VERSION_PREV = "9.75"; // (v9.75 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.74"; // (v9.74 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.75"; // (v9.75 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.67"; // (v9.67 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.66"; // (v9.66 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.65"; // (v9.65 text kept in the history comment lines above)
@@ -15910,8 +15911,9 @@ function lcfFxHtml(s){
       <span class="small-muted">ຂຶ້ນເທິງຮູບສິນຄ້າ (ຮູບໃຫຍ່ ແລະ ຊ່ອງ 📌), ນັບຈາກສະຕັອກ POS ລົບຈຳນວນທີ່ຈອງໄວ້.</span>
     </div>
     <div style="${row}"><b>🖼️ ໂລໂກ້ຮ້ານ</b> ${onb("logo", f.logo.on, f.logo.on ? "ເປີດ" : "ປິດ")}
-      ${f.logo.path ? `<img src="${esc(lcfOvlPublicUrl(f.logo.path))}" alt="" style="height:36px; border-radius:6px; background:#fff;">` : `<span class="small-muted">ຍັງບໍ່ມີໂລໂກ້</span>`}
+      ${f.logo.path ? `<img src="${esc(lcfOvlPublicUrl(f.logo.path))}" alt="" style="height:44px; border-radius:6px; background:repeating-conic-gradient(#c9ccd8 0% 25%, #fff 0% 50%) 50% / 10px 10px;" title="ພື້ນຕາໝາກຮຸກ = ໂປ່ງໃສ">` : `<span class="small-muted">ຍັງບໍ່ມີໂລໂກ້</span>`}
       <label class="btn btn-sm btn-outline" style="cursor:pointer;">📤 ອັບໂຫຼດໂລໂກ້<input type="file" accept="image/png,image/jpeg,image/webp" id="fx-logofile" hidden></label>
+      <label style="display:flex; gap:4px; align-items:center; cursor:pointer;"><input type="checkbox" id="fx-logocut" ${lcfFxLogoCutOn()?"checked":""}> ✂️ ຕັດພື້ນຫຼັງອັດຕະໂນມັດ</label>
       ${sel("fx-logopos", [["tl","ເທິງຊ້າຍ"],["tr","ເທິງຂວາ"],["bl","ລຸ່ມຊ້າຍ"],["br","ລຸ່ມຂວາ"]], f.logo.pos)}
       ${sel("fx-logosize", [[1,"ນ້ອຍ"],[2,"ກາງ"],[3,"ໃຫຍ່"]], f.logo.size)}
     </div>
@@ -15953,13 +15955,64 @@ async function lcfFxAct(kind, arg){
     if(kind==="logo" && !f.logo.path && !f.logo.on){ showToast("⚠️ ອັບໂຫຼດໂລໂກ້ກ່ອນ", "error"); throw new Error("nologo"); }
     f[kind].on = !f[kind].on; }, "✅ ບັນທຶກແລ້ວ").catch(()=>{});
 }
+function lcfFxLogoCutOn(){ try{ return localStorage.getItem("ms_fx_logocut") !== "0"; }catch(e){ return true; } }
+// v9.77: make the logo background transparent. Returns {blob, how}
+async function lcfFxLogoPrep(file){
+  const im = await lcfOvlLoadImage(file);
+  const k = Math.min(1, 1024/Math.max(im.naturalWidth, im.naturalHeight)), w = Math.max(1, Math.round(im.naturalWidth*k)), h = Math.max(1, Math.round(im.naturalHeight*k));
+  const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d", {willReadFrequently:true});
+  x.imageSmoothingQuality = "high"; x.drawImage(im, 0, 0, w, h);
+  let id = x.getImageData(0, 0, w, h), d = id.data, how = "keep";
+  const border = []; for(let px=0; px<w; px++){ border.push(px, (h-1)*w+px); } for(let py=1; py<h-1; py++){ border.push(py*w, py*w+w-1); }
+  const clear = border.filter(i=>d[i*4+3] < 200).length / border.length;
+  if(clear < 0.2){
+    const med = [0,1,2].map(ch=>{ const v = border.map(i=>d[i*4+ch]).sort((a,b)=>a-b); return v[v.length>>1]; });
+    const dist = i=>{ const dr = d[i*4]-med[0], dg = d[i*4+1]-med[1], db = d[i*4+2]-med[2]; return Math.sqrt(dr*dr + dg*dg + db*db); };
+    const T1 = 38, T2 = 80;
+    if(border.filter(i=>dist(i) < T1).length / border.length >= 0.85){
+      // plain background: flood fill from the border through background-coloured pixels
+      const seen = new Uint8Array(w*h), st = [];
+      border.forEach(i=>{ if(dist(i) < T2 && !seen[i]){ seen[i] = 1; st.push(i); } });
+      while(st.length){ const i = st.pop(), dd = dist(i);
+        if(dd < T1) d[i*4+3] = 0;
+        else { const a = Math.min(1, (dd - T1)/(T2 - T1)); // soft edge: un-mix the background colour
+          for(let ch=0; ch<3; ch++) d[i*4+ch] = Math.max(0, Math.min(255, Math.round((d[i*4+ch] - med[ch]*(1-a)) / Math.max(a, 0.05))));
+          d[i*4+3] = Math.round(d[i*4+3]*a); continue; }
+        const px = i%w, py = (i/w)|0;
+        const nb = [px>0?i-1:-1, px<w-1?i+1:-1, py>0?i-w:-1, py<h-1?i+w:-1];
+        for(const j of nb){ if(j>=0 && !seen[j] && dist(j) < T2){ seen[j] = 1; st.push(j); } } }
+      x.putImageData(id, 0, 0); how = "colour";
+    } else {
+      // photo-like background: AI cut (same module as the poster tool)
+      await lcfOvlLoadAi();
+      const src = await new Promise(r=>c.toBlob(r, "image/png"));
+      const out = await window.imglyRemoveBackground(src, {model:"small", output:{format:"image/png"}});
+      const mi = await lcfOvlLoadImage(new File([out], "m.png", {type:"image/png"}));
+      x.clearRect(0, 0, w, h); x.drawImage(mi, 0, 0, w, h); how = "ai";
+    }
+    id = x.getImageData(0, 0, w, h); d = id.data;
+  }
+  // trim empty margins (keep 3%)
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for(let py=0; py<h; py++) for(let px=0; px<w; px++){ if(d[(py*w+px)*4+3] > 16){ if(px<x0) x0=px; if(px>x1) x1=px; if(py<y0) y0=py; if(py>y1) y1=py; } }
+  if(x1 < 0) throw new Error("ຕັດແລ້ວບໍ່ເຫຼືອຫຍັງ — ລອງບໍ່ຕິກ ✂️");
+  const pad = Math.round(0.03*Math.max(x1-x0, y1-y0)); x0 = Math.max(0, x0-pad); y0 = Math.max(0, y0-pad); x1 = Math.min(w-1, x1+pad); y1 = Math.min(h-1, y1+pad);
+  const oc = document.createElement("canvas"); oc.width = x1-x0+1; oc.height = y1-y0+1; oc.getContext("2d").drawImage(c, x0, y0, oc.width, oc.height, 0, 0, oc.width, oc.height);
+  const blob = await new Promise(r=>oc.toBlob(r, "image/png"));
+  return {blob, how};
+}
 async function lcfFxUploadLogo(file){
   const s = lcfSession(); if(!s || !file) return;
-  const ext = (file.type==="image/png" ? "png" : file.type==="image/webp" ? "webp" : "jpg");
+  let blob = file, type = file.type || "image/png", how = null;
+  try{
+    if(lcfFxLogoCutOn()){ showToast("✂️ ກຳລັງຕັດພື້ນຫຼັງໂລໂກ້..."); const r = await lcfFxLogoPrep(file); blob = r.blob; type = "image/png"; how = r.how; }
+  }catch(e){ showToast("⚠️ ຕັດພື້ນຫຼັງບໍ່ໄດ້ ("+lcfErr(e)+") — ໃຊ້ຮູບເດີມ", "error"); blob = file; type = file.type || "image/png"; how = null; }
+  const ext = (type==="image/png" ? "png" : type==="image/webp" ? "webp" : "jpg");
   const path = "brand/" + s.id + "/logo-" + Date.now() + "." + ext;
   try{ showToast("📤 ກຳລັງອັບໂຫຼດໂລໂກ້...");
-    const {error} = await sb.storage.from("live-overlay").upload(path, file, {contentType:file.type || "image/png", upsert:false}); if(error) throw error;
-    await lcfFxSave(f=>{ lcfFxReadForm(f); f.logo.path = path; f.logo.on = true; }, "✅ ອັບໂຫຼດໂລໂກ້ແລ້ວ");
+    const {error} = await sb.storage.from("live-overlay").upload(path, blob, {contentType:type, upsert:false}); if(error) throw error;
+    await lcfFxSave(f=>{ lcfFxReadForm(f); f.logo.path = path; f.logo.on = true; },
+      how==="keep" ? "✅ ໂລໂກ້ໂປ່ງໃສຢູ່ແລ້ວ — ອັບໂຫຼດແລ້ວ" : how==="colour" ? "✅ ລຶບພື້ນສີດຽວອອກ ແລະ ອັບໂຫຼດໂລໂກ້ແລ້ວ" : how==="ai" ? "✅ AI ຕັດພື້ນຫຼັງ ແລະ ອັບໂຫຼດໂລໂກ້ແລ້ວ" : "✅ ອັບໂຫຼດໂລໂກ້ແລ້ວ");
   }catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
 }
 function lcfTickerForm(){
@@ -17047,6 +17100,7 @@ function attachLiveCfEvents(){
   const pkm = $("pk-multi"); if(pkm) pkm.addEventListener("change", async e=>{ const f = Array.from(e.target.files||[]); e.target.value = ""; await lcfPkUploadMany(f); }); // v9.55
   const ovm = $("ovl-multi"); if(ovm) ovm.addEventListener("change", async e=>{ const f = Array.from(e.target.files||[]); e.target.value = ""; await lcfOvlUploadMany(f); });
   const ovsm = $("ovl-slotmax"); if(ovsm) ovsm.addEventListener("change", e=>lcfOvlSetSlotMax(e.target.value)); // v9.72
+  const fxlc = $("fx-logocut"); if(fxlc) fxlc.addEventListener("change", e=>{ try{ localStorage.setItem("ms_fx_logocut", e.target.checked ? "1" : "0"); }catch(_){} }); // v9.77
   const fxlf = $("fx-logofile"); if(fxlf) fxlf.addEventListener("change", e=>{ const f = e.target.files && e.target.files[0]; e.target.value = ""; lcfFxUploadLogo(f); }); // v9.74
   ["ls-theme","ls-speed","ls-mode"].forEach(id=>{ const el = $(id); if(el) el.addEventListener("change", lcfListPreview); }); // v9.73
   ["ls-title"].forEach(id=>{ const el = $(id); if(el) el.addEventListener("input", ()=>{ clearTimeout(window.__lsT); window.__lsT = setTimeout(lcfListPreview, 600); }); });
