@@ -1044,3 +1044,6 @@ Tar: some customers cannot pay by transfer first; staff need a clear note so nob
 - Data: A998 label row inserted by hand (189,000, not printed). Rolled-back simulations: new product -> A999 + label; product with label (A16) keeps A16; quick-add -> A1000 + label; typed A885 -> dup_code; outsider blocked; label tools + restock still fine.
 - Known small gap: the UI hint "ລະຫັດຕໍ່ໄປ" is computed from the Live list only, so if POS has a higher unlisted label code the real code (shown in the toast) can be higher than the hint.
 - Flow for staff: add in Marketing Studio -> POS "ປ້າຍ Live" -> reload -> filter not printed -> print. Or the other way: add in POS first, then in Marketing Studio press "🔄 ດຶງສິນຄ້າທີ່ມີສະຕັອກກັບຄືນ".
+
+### 2026-12-11 — v9.69 "🚫 ບໍ່ເອົາເຂົ້າ Live" (hide) for unlinked labels
+- Tar: the unlinked-label list only had link buttons; wanted a way to leave out / delete a code. Done as HIDE (reversible, nothing deleted, POS sticker list untouched). Migration `live_cf_label_hide`: `pos_live_labels.live_hidden_at/live_hidden_by`, RPC `cf_label_hide(label, hidden, by)` (DEFINER + any_session_ok, unlinked labels only), `cf_label_search(..., p_show_hidden)` (old 4-arg overload dropped). UI: per-row button, toggle "👁️ ເບິ່ງທີ່ເຊື່ອງໄວ້" with "↩️ ເອົາກັບຄືນ". Rolled-back SQL sim + mock UI test passed; not tried in a real browser.

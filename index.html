@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.68"; // v9.68 NEW (Tar 2026-12-11, "code A885 / A196 / A344 are in the POS label list but not found on the Live CF page - find the cause and fix it, easy for staff on a phone"): CAUSES found: (1) 56 rows of pos_live_labels have product_id NULL (label printed but no POS product behind it) so they can never be put in a Live; (2) products that had stock 0 when the Live list was built were left out and were not added back after restock (22 codes, added by SQL for the Touk Shop Live); (3) the product search box searches pos_products by name/barcode only, never the CF code. FIX in the "add product to Live" box of the Live CF settings view: new button "🏷️ ປ້າຍທີ່ຍັງບໍ່ມີສິນຄ້າ" lists the unlinked labels, each with up to 3 similar POS products (pg_trgm) = one tap "🔗 ເຊື່ອມ", a small POS search for another product, or "➕ ສ້າງສິນຄ້າໃໝ່" (name/price from the label + stock; temporary POS row, vendor LIVE-ດ່ວນ, linked to the label); linking/creating also puts the code in the Live at once. New button "🔄 ດຶງສິນຄ້າທີ່ມີສະຕັອກກັບຄືນ" adds every label whose product is active with stock>0 and is not in the Live yet. The search box now also finds CF codes/label names (typing 885 shows A885 first) with the same actions. DB (migration live_cf_label_link_tools, all SECURITY DEFINER + any_session_ok() because pos_live_labels RLS is POS-token only): cf_label_search(session, q, only_unlinked, limit), cf_label_link(session, label, product), cf_label_create_product(session, label, name, price, stock), cf_session_restock(session). One label per product (unique shop_id+product_id): linking a product that already has a label is refused with its code. A product with stock 0 is linked but not added to the Live.
+const APP_VERSION = "9.69"; // v9.69 NEW (Tar 2026-12-11, "in the list of labels that have no POS product there is only a button to link; what if we do not want a code in the Live (or want to delete it)?"): each unlinked label row now has a button "🚫 ບໍ່ເອົາເຂົ້າ Live" = HIDE (not delete; the label stays in the POS sticker list, nothing is lost) and the list has a toggle "👁️ ເບິ່ງທີ່ເຊື່ອງໄວ້" where each hidden row has "↩️ ເອົາກັບຄືນ". DB (migration live_cf_label_hide): pos_live_labels.live_hidden_at / live_hidden_by (POS ignores them), RPC cf_label_hide(label, hidden, by) (SECURITY DEFINER + any_session_ok, unlinked labels only), cf_label_search got p_show_hidden (hidden rows are left out of the normal list and are not counted).
+// (previous text of this slot, kept) const APP_VERSION = "9.68"; // v9.68 NEW (Tar 2026-12-11, "code A885 / A196 / A344 are in the POS label list but not found on the Live CF page - find the cause and fix it, easy for staff on a phone"): CAUSES found: (1) 56 rows of pos_live_labels have product_id NULL (label printed but no POS product behind it) so they can never be put in a Live; (2) products that had stock 0 when the Live list was built were left out and were not added back after restock (22 codes, added by SQL for the Touk Shop Live); (3) the product search box searches pos_products by name/barcode only, never the CF code. FIX in the "add product to Live" box of the Live CF settings view: new button "🏷️ ປ້າຍທີ່ຍັງບໍ່ມີສິນຄ້າ" lists the unlinked labels, each with up to 3 similar POS products (pg_trgm) = one tap "🔗 ເຊື່ອມ", a small POS search for another product, or "➕ ສ້າງສິນຄ້າໃໝ່" (name/price from the label + stock; temporary POS row, vendor LIVE-ດ່ວນ, linked to the label); linking/creating also puts the code in the Live at once. New button "🔄 ດຶງສິນຄ້າທີ່ມີສະຕັອກກັບຄືນ" adds every label whose product is active with stock>0 and is not in the Live yet. The search box now also finds CF codes/label names (typing 885 shows A885 first) with the same actions. DB (migration live_cf_label_link_tools, all SECURITY DEFINER + any_session_ok() because pos_live_labels RLS is POS-token only): cf_label_search(session, q, only_unlinked, limit), cf_label_link(session, label, product), cf_label_create_product(session, label, name, price, stock), cf_session_restock(session). One label per product (unique shop_id+product_id): linking a product that already has a label is refused with its code. A product with stock 0 is linked but not added to the Live.
 // (previous text of this slot, kept) const APP_VERSION = "9.67"; // v9.67 NEW (Tar 2026-12-11, "pictures show 2-3 items, so customers may think the price is for all of them; write clearly that the CF price is for 1 box / 1 bag / 1 piece, like Papon"): the OBS price tag (and the app thumbnails) now say "1 <unit>: 149,000 ກີບ" instead of "ລາຄາ:". Unit per code in live_session_products.overlay_unit (ອັນ ກ່ອງ ຂວດ ຫຼອດ ກະປຸກ ຖົງ ຊອງ ແທ່ງ ຕະຫຼັບ ຊຸດ ຄູ່ ແຜ່ນ, or "-" = no unit, shows "ລາຄາ:"); resolved by SQL cf_unit_resolve = this code's unit, else the product's unit from any Live (set once, used on every Live), else "ຊຸດ" if the name has ຊຸດ/set, else "ອັນ". ChatGPT (server worker) reports the unit with each pack shot and fills older pictures when idle (pack_unit_todo_k / pack_set_unit_k); staff can change it with the 📦 unit picker on every product row/card (saves at once, OBS updates).
 // (previous text of this slot, kept) const APP_VERSION = "9.66"; // v9.66 FIX (Tar 2026-12-11, "the label page still lets staff make bills for products whose stock is 0 - 11 bills had no stock - add a check"): on the create/edit label page (1) a product whose POS stock is 0 can no longer be added to the lines (error toast), (2) pressing save first asks the DB (RPC ms_label_stock_check) whether every line is covered by the stock - for an edit only the EXTRA quantity compared with the existing POS bill counts - and if not, nothing is saved and the toast names the product, the stock and the quantity needed. The approval page (v9.64) already refuses to approve when the stock is short. Old behaviour was only a warning after saving.
 // (previous text of this slot, kept) const APP_VERSION = "9.65"; // v9.65 NEW (Tar 2026-12-11, "edits of a bill must be checked too: staff may add/remove/change items, or use out-of-stock items; tell the checker WHY the bill is waiting, and mark it when it is a newly created bill"): editing the product lines of a label that already has a POS bill no longer changes the POS bill / stock straight away. The edit is kept as WAITING FOR APPROVAL (shipping_labels.pos_change = edit, new lines in pos_pending_items; the old POS bill stays as it is) and the sticker cannot be printed until approved. The ✅ approval page now shows a badge 🆕 ບິນສ້າງໃໝ່ or ✏️ ແກ້ໄຂບິນ POS #no and, for edits, exactly what changed (➕ added / ➖ removed / 🔁 qty or price from -> to) and who edited; stock is checked only for the extra quantity. Approve = ms_label_pos_save edit (new POS bill version, stock adjusted); reject = old bill stays, reason shown to the admin. Changing only address/phone/COD (lines unchanged) needs no approval. Old labels made before v9.64 are covered too. DB: ms_label_pos_submit/get/approve/approvals_list v2, _ms_label_bill, column pos_change.
@@ -1825,7 +1826,8 @@ const APP_VERSION = "9.68"; // v9.68 NEW (Tar 2026-12-11, "code A885 / A196 / A3
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.67"; // (v9.67 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.68"; // (v9.68 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.67"; // (v9.67 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.66"; // (v9.66 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.64"; // (v9.64 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.63"; // (v9.63 text kept in the history comment lines above)
@@ -2009,7 +2011,8 @@ const APP_VERSION_PREV = "9.67"; // (v9.67 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.66"; // (v9.66 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.67"; // (v9.67 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.66"; // (v9.66 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.65"; // (v9.65 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.63"; // (v9.63 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.62"; // (v9.62 text kept in the history comment lines above)
@@ -15668,7 +15671,7 @@ function lcfCodeInfo(){
 
 /* ---------- v9.68: labels without a POS product / CF-code search / restock ---------- */
 let LCF_UNL_BOUND = false;
-function lcfUnl(){ const L = lcf(); return L.unl || (L.unl = {open:false, rows:[], loaded:false, loading:false, forms:{}, searches:{}, busy:{}}); }
+function lcfUnl(){ const L = lcf(); return L.unl || (L.unl = {open:false, rows:[], loaded:false, loading:false, forms:{}, searches:{}, busy:{}, showHidden:false}); }
 function lcfUnlMsg(res, okMsg){
   const st = res && res.status;
   if(st==="ok") showToast(okMsg||("➕ ເພີ່ມແລ້ວ — ລະຫັດ "+res.code));
@@ -15687,7 +15690,7 @@ async function lcfUnlLoad(){
   const L = lcf(), U = lcfUnl(); if(!L.sessionId) return;
   U.loading = true; render();
   try{
-    U.rows = await lcfRpc("cf_label_search", {p_session_id: L.sessionId, p_q: "", p_only_unlinked: true, p_limit: 100}) || [];
+    U.rows = await lcfRpc("cf_label_search", {p_session_id: L.sessionId, p_q: "", p_only_unlinked: true, p_limit: 100, p_show_hidden: !!U.showHidden}) || [];
     U.loaded = true;
   }catch(e){ showToast("⚠️ ໂຫຼດບໍ່ສຳເລັດ: "+lcfErr(e), "error"); }
   U.loading = false; render();
@@ -15696,6 +15699,9 @@ function lcfUnlRow(r){
   const U = lcfUnl(), id = r.id;
   const head = `<div><b style="font-size:1.05em;">${esc(r.code)}</b> · ${esc(r.name||"")} · ${fmt(r.price)} ກີບ</div>`;
   let body = "";
+  if(r.hidden && !r.product_id){
+    return `<div style="padding:8px 0; border-bottom:1px solid var(--border,#eee); opacity:.85;">${head}<div class="small-muted">🚫 ເຊື່ອງໄວ້ (ບໍ່ເອົາເຂົ້າ Live)</div><button type="button" class="btn btn-sm btn-outline" data-lcf-unl="unhide|${esc(id)}">↩️ ເອົາກັບຄືນ</button></div>`;
+  }
   if(r.product_id){
     const st = Number(r.stock)||0;
     body = `<div class="small-muted">POS: ${esc(r.linked_name||"")} · ສະຕັອກ ${fmt(st)}</div>` +
@@ -15715,6 +15721,7 @@ function lcfUnlRow(r){
          <div style="flex:1;">${esc(p.name)}<div class="small-muted">${esc(p.barcode||"")} · ສະຕັອກ ${fmt(p.stock_qty)}</div></div>
          <button type="button" class="btn btn-sm" data-lcf-unl="link|${esc(id)}|${esc(p.id)}">🔗 ເຊື່ອມ</button></div>`).join("") +
       `<div style="margin-top:6px;"><button type="button" class="btn btn-sm ${f?"":"btn-outline"}" data-lcf-unl="create-open|${esc(id)}">➕ ສ້າງສິນຄ້າໃໝ່</button></div>` +
+      `<div style="margin-top:6px;"><button type="button" class="btn btn-sm btn-outline" data-lcf-unl="hide|${esc(id)}" title="ບໍ່ລຶບ — ເຊື່ອງອອກຈາກລາຍການນີ້ ເອົາກັບຄືນໄດ້">🚫 ບໍ່ເອົາເຂົ້າ Live</button></div>` +
       (f ? `<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; margin-top:6px;">
           <label class="small-muted" style="flex:2; min-width:180px;">ຊື່ສິນຄ້າ<input type="text" data-lcf-unl-in="${esc(id)}|name" value="${esc(f.name)}" style="width:100%;"></label>
           <label class="small-muted" style="width:110px;">ລາຄາ (ກີບ)<input type="number" inputmode="numeric" data-lcf-unl-in="${esc(id)}|price" value="${esc(f.price)}" style="width:100%;"></label>
@@ -15730,12 +15737,13 @@ function renderLcfLabelBox(){
   return `
       <div style="margin:8px 0 0; padding:8px; border:1px solid var(--border,#ddd); border-radius:8px;">
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-sm ${U.open?"":"btn-outline"}" data-lcf-unl="toggle">🏷️ ປ້າຍທີ່ຍັງບໍ່ມີສິນຄ້າ${U.loaded ? " ("+U.rows.length+")" : ""}</button>
+          <button type="button" class="btn btn-sm ${U.open?"":"btn-outline"}" data-lcf-unl="toggle">🏷️ ${U.showHidden ? "ປ້າຍທີ່ເຊື່ອງໄວ້" : "ປ້າຍທີ່ຍັງບໍ່ມີສິນຄ້າ"}${U.loaded ? " ("+U.rows.length+")" : ""}</button>
+          ${U.open ? `<button type="button" class="btn btn-sm btn-outline" data-lcf-unl="toggle-hidden">${U.showHidden ? "⬅️ ກັບໄປລາຍການປົກກະຕິ" : "👁️ ເບິ່ງທີ່ເຊື່ອງໄວ້"}</button>` : ""}
           <button type="button" class="btn btn-sm btn-outline" data-lcf-unl="restock">🔄 ດຶງສິນຄ້າທີ່ມີສະຕັອກກັບຄືນ</button>
         </div>
         ${U.open ? `
-        <div class="small-muted" style="margin-top:6px;">ປ້າຍເຫຼົ່ານີ້ມີໃນລາຍການປ້າຍ POS ແຕ່ຍັງບໍ່ມີສິນຄ້າຢູ່ຫຼັງ. ເລືອກ "ເຊື່ອມ" ກັບສິນຄ້າທີ່ມີຢູ່ແລ້ວ ຫຼື "ສ້າງສິນຄ້າໃໝ່". ເຮັດແລ້ວຈະຂຶ້ນໃນ Live ທັນທີ.</div>
-        ${U.loading ? `<div class="small-muted" style="margin-top:6px;">ກຳລັງໂຫຼດ...</div>` : (U.rows.length ? U.rows.map(lcfUnlRow).join("") : `<div style="margin-top:6px;">✅ ບໍ່ມີປ້າຍທີ່ຕົກຄ້າງ</div>`)}` : ""}
+        <div class="small-muted" style="margin-top:6px;">ປ້າຍເຫຼົ່ານີ້ມີໃນລາຍການປ້າຍ POS ແຕ່ຍັງບໍ່ມີສິນຄ້າຢູ່ຫຼັງ. ເລືອກ "ເຊື່ອມ" ກັບສິນຄ້າທີ່ມີຢູ່ແລ້ວ ຫຼື "ສ້າງສິນຄ້າໃໝ່" (ຂຶ້ນ Live ທັນທີ) ຫຼື "ບໍ່ເອົາເຂົ້າ Live" (ເຊື່ອງ ບໍ່ລຶບ ເອົາກັບຄືນໄດ້).</div>
+        ${U.loading ? `<div class="small-muted" style="margin-top:6px;">ກຳລັງໂຫຼດ...</div>` : (U.rows.length ? U.rows.map(lcfUnlRow).join("") : `<div style="margin-top:6px;">${U.showHidden ? "ບໍ່ມີປ້າຍທີ່ເຊື່ອງໄວ້" : "✅ ບໍ່ມີປ້າຍທີ່ຕົກຄ້າງ"}</div>`)}` : ""}
       </div>`;
 }
 async function lcfUnlAction(spec){
@@ -15745,6 +15753,18 @@ async function lcfUnlAction(spec){
   const rowOf = ()=> (U.rows||[]).find(x=>x.id===id) || (L.labelResults||[]).find(x=>x.id===id);
   try{
     if(act==="toggle"){ U.open = !U.open; if(U.open && !U.loaded) await lcfUnlLoad(); else render(); }
+    else if(act==="toggle-hidden"){ U.showHidden = !U.showHidden; await lcfUnlLoad(); }
+    else if(act==="hide" || act==="unhide"){
+      const hide = act==="hide";
+      const by = (typeof STATE!=="undefined" && STATE && STATE.currentUser && STATE.currentUser.name) || "";
+      const res = await lcfRpc("cf_label_hide", {p_label_id: id, p_hidden: hide, p_by: by});
+      if(res && res.status==="ok"){
+        U.rows = (U.rows||[]).filter(x=>x.id!==id);
+        const lr = (L.labelResults||[]).find(x=>x.id===id); if(lr) lr.hidden = hide;
+        showToast(hide ? "🚫 ເຊື່ອງແລ້ວ — ເບິ່ງຄືນໄດ້ທີ່ປຸ່ມ \"ເບິ່ງທີ່ເຊື່ອງໄວ້\"" : "↩️ ເອົາກັບຄືນແລ້ວ");
+      } else showToast("ຜົນ: "+(res&&res.status), "error");
+      render();
+    }
     else if(act==="restock"){
       if(!await customConfirm("ເພີ່ມສິນຄ້າທີ່ມີສະຕັອກ ແລະ ຍັງບໍ່ຢູ່ໃນ Live ຂຶ້ນມາທັງໝົດ?")) { U.busy[key] = false; return; }
       const res = await lcfRpc("cf_session_restock", {p_session_id: L.sessionId});
