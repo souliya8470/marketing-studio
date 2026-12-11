@@ -8,6 +8,7 @@
   Marketing Studio — looping list of CF codes for OBS (v1, 2026-12-11, Tar: "a table of the codes we already showed on the live,
   name + CF code + price, scrolling round and round, for customers who join late and did not catch the code").
   OBS: Browser source, URL = the OBS link + &list=1 (overlay/index.html forwards here), e.g. 600 x 900. Text size follows the width.
+  v1.1: texts no longer say "type CF" (comments with just the code, e.g. A11, are captured).
   Rows = codes put on screen in this Live (🎬 or 📌, live_session_products.overlay_shown_at) or every open code (mode "all"),
   in code order; the code on screen now is highlighted. Settings in live_sessions.overlay_list {on, mode, speed, title, theme},
   read every 3 s with cf_overlay_list. URL options: &test=1 checkerboard, &demo=1 sample rows (no database).
@@ -56,7 +57,7 @@
 </style>
 </head>
 <body>
-<div id="panel"><div id="head"><span class="ic">📋</span><span id="title">ລະຫັດສິນຄ້າ CF</span></div><div id="view"><div id="track"></div></div><div id="foot">ພິມ <b>CF + ລະຫັດ</b> ເພື່ອສັ່ງຊື້ 💖</div></div>
+<div id="panel"><div id="head"><span class="ic">📋</span><span id="title">ລະຫັດສິນຄ້າ</span></div><div id="view"><div id="track"></div></div><div id="foot">ພິມແຕ່ລະຫັດສິນຄ້າ ເຊັ່ນ A11 ເພື່ອສັ່ງຊື້ 💖</div></div>
 <script>
 (function(){
   var SUPABASE_URL = "https://swrijpkkufarddsyqhrh.supabase.co";
@@ -106,7 +107,7 @@
     var on = d.on !== false && !d.ended && items.length > 0;
     panel.className = (["gold","red","purple","dark"].indexOf(d.theme) >= 0 ? "th-" + d.theme : "") + (on ? " on" : "");
     sp = SPEED[d.speed] || SPEED[2];
-    document.getElementById("title").textContent = (d.title && String(d.title).trim()) ? String(d.title).trim().slice(0, 30) : "ລະຫັດສິນຄ້າ CF";
+    document.getElementById("title").textContent = (d.title && String(d.title).trim()) ? String(d.title).trim().slice(0, 30) : "ລະຫັດສິນຄ້າ";
     var foot = d.foot == null ? "" : String(d.foot).trim();
     document.getElementById("foot").style.display = foot === "-" ? "none" : "block";
     if(foot && foot !== "-") document.getElementById("foot").textContent = foot.slice(0, 60);

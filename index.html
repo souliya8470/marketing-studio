@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.75"; // v9.75 FIX (Tar 2026-12-11, "the reply-to-the-shop message does not show in OBS"): he saved the 📢 ticker text with 💾 but the bar was still ⚪ off. 💾 now saves AND switches the bar on (button reads "💾 ບັນທຶກ ແລະ ເປີດ" while it is off); same for the 📋 code list box. Turning off stays on the 🟢/⚪ button.
+const APP_VERSION = "9.76"; // v9.76 CHANGE (Tar 2026-12-11, "our system does not need customers to type CF, the code alone is captured — do not make it harder for them"): OBS texts no longer ask to type CF. 📢 ticker default 2nd message "ສັ່ງງ່າຍໆ ພິມແຕ່ລະຫັດສິນຄ້າ ເຊັ່ນ A11 (ຢາກໄດ້ 2 ອັນ ພິມ A11 2)", 📋 code list default title "ລະຫັດສິນຄ້າ" and footer "ພິມແຕ່ລະຫັດສິນຄ້າ ເຊັ່ນ A11 ເພື່ອສັ່ງຊື້ 💖" (overlay/list.html, overlay/ticker.html demo texts too).
+// (previous text of this slot, kept) const APP_VERSION = "9.75"; // v9.75 FIX (Tar 2026-12-11, "the reply-to-the-shop message does not show in OBS"): he saved the 📢 ticker text with 💾 but the bar was still ⚪ off. 💾 now saves AND switches the bar on (button reads "💾 ບັນທຶກ ແລະ ເປີດ" while it is off); same for the 📋 code list box. Turning off stays on the 🟢/⚪ button.
 // (previous text of this slot, kept) const APP_VERSION = "9.74"; // v9.74 NEW (Tar 2026-12-11, picked from the list of what cosmetics live sellers put on OBS: flash-sale countdown, "CF done" pop-ups with the buyer name, stock-left badge, shop logo + frame, starting / break / thank-you screens, "build them all in Marketing Studio, we switch on what we use"): 🎬 ຄວບຄຸມ OBS has a ✨ ລູກຫຼິ້ນໃນໄລຟ໌ box. ONE OBS Browser (OBS link + &fx=1 = overlay/fx.html, canvas size, on top) shows: ⏱️ countdown (1-30 min buttons, title, top/middle/bottom, red shake in the last 10 s, "ໝົດເວລາ!"), 🎉 pop-ups for every new CF in this Live (name shortened to 3 letters + ••• by default), 🖼️ shop logo (upload, corner, size), 🌸 frame (colour also used by the pop-ups/countdown), 📺 full screens ກຳລັງຈະເລີ່ມ / ພັກ / ຂອບໃຈ with editable text. 🔥 stock badge ("ເຫຼືອ N ກ່ອງ" / "ໝົດແລ້ວ") is drawn on the product pictures (main + slots) when stock left <= the chosen number. Settings in live_sessions.overlay_fx (falls back to the newest of the same OBS link); data from cf_overlay_fx (+ CF items of the last 3 min, server clock) and cf_overlay_get (stock_left, stock).
 // (previous text of this slot, kept) const APP_VERSION = "9.73"; // v9.73 NEW (Tar 2026-12-11, "a list box on the live with the name, CF code and price of the products we already showed, looping all the time, for customers who come late and missed the code"): 🎬 ຄວບຄຸມ OBS has a 📋 ຕາຕະລາງລະຫັດ box: on/off, rows = codes put on screen in this Live (🎬 or 📌, new live_session_products.overlay_shown_at, set by cf_overlay_show / cf_overlay_slot_set) or every open code, colour, speed, title, footer text, 🧹 start the list again, preview, 📋 copy the OBS link with &list=1 (overlay/list.html, e.g. 600 x 900; rows scroll up in a loop when they do not fit; the code on screen now is highlighted 🔴). Settings in live_sessions.overlay_list, read by cf_overlay_list.
 // (previous text of this slot, kept) const APP_VERSION = "9.72"; // v9.72 NEW (Tar 2026-12-11, "OBS shows at most 6 pinned codes; when I pin the 7th, can the 1st drop out by itself? now I just keep pinning"): 📌 slot bar has a "ຈຳນວນຊ່ອງໃນ OBS" picker (1-12, default 6, saved in live_sessions.overlay_style.slots + remembered per browser in ms_ovl_slots) = how many slot Browser sources exist in OBS. Pins fill free slots; when all are full the next 📌 replaces the one pinned longest ago (cf_overlay_slot_set already did this, it now gets p_max = that number instead of the fixed 8, so the 7th pin no longer lands in an invisible slot 7). Toast says which code it replaced.
@@ -1832,7 +1833,7 @@ const APP_VERSION = "9.75"; // v9.75 FIX (Tar 2026-12-11, "the reply-to-the-shop
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.74"; // (v9.74 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.75"; // (v9.75 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.68"; // (v9.68 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.67"; // (v9.67 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.66"; // (v9.66 text kept in the history comment lines above)
@@ -2018,7 +2019,7 @@ const APP_VERSION_PREV = "9.74"; // (v9.74 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.73"; // (v9.73 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.74"; // (v9.74 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.67"; // (v9.67 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.66"; // (v9.66 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.65"; // (v9.65 text kept in the history comment lines above)
@@ -15785,7 +15786,7 @@ async function lcfOvlRemoveImage(id){
   render();
 }
 // v9.71: 📢 scrolling message bar for OBS (overlay/ticker.html)
-const LCF_TICKER_DEFAULT = ["CF ຕິດແລ້ວ ກະລຸນາຕອບກັບຂໍ້ຄວາມຂອງຮ້ານ ເພື່ອຮັບຊ່ອງທາງຊຳລະເງິນ 💌", "ພິມ CF + ລະຫັດສິນຄ້າ ເຊັ່ນ CF A11"];
+const LCF_TICKER_DEFAULT = ["CF ຕິດແລ້ວ ກະລຸນາຕອບກັບຂໍ້ຄວາມຂອງຮ້ານ ເພື່ອຮັບຊ່ອງທາງຊຳລະເງິນ 💌", "ສັ່ງງ່າຍໆ ພິມແຕ່ລະຫັດສິນຄ້າ ເຊັ່ນ A11 (ຢາກໄດ້ 2 ອັນ ພິມ A11 2)"];
 const LCF_TICKER_THEMES = [["pink","💗 ຊົມພູ"],["gold","💛 ທອງ"],["red","❤️ ແດງ"],["purple","💜 ມ່ວງ"],["dark","🖤 ດຳທອງ"]];
 function lcfTicker(s){ const t = lcfOvlInherit(s, "overlay_ticker") || {}; return {on: !!t.on, items: Array.isArray(t.items) && t.items.length ? t.items : LCF_TICKER_DEFAULT.slice(), theme: t.theme || "pink", speed: Number(t.speed) || 2, label: t.label == null ? "ແຈ້ງການ" : String(t.label)}; }
 function lcfTickerDemoUrl(t){
@@ -15812,7 +15813,7 @@ function lcfTickerHtml(s){
   </div>`;
 }
 // v9.73: 📋 looping list of CF codes for OBS (overlay/list.html)
-function lcfList(s){ const t = lcfOvlInherit(s, "overlay_list") || {}; return {on: t.on !== false, mode: t.mode === "all" ? "all" : "shown", theme: t.theme || "pink", speed: Number(t.speed) || 2, title: t.title == null ? "ລະຫັດສິນຄ້າ CF" : String(t.title), foot: t.foot == null ? "ພິມ CF + ລະຫັດ ເພື່ອສັ່ງຊື້ 💖" : String(t.foot)}; }
+function lcfList(s){ const t = lcfOvlInherit(s, "overlay_list") || {}; return {on: t.on !== false, mode: t.mode === "all" ? "all" : "shown", theme: t.theme || "pink", speed: Number(t.speed) || 2, title: t.title == null ? "ລະຫັດສິນຄ້າ" : String(t.title), foot: t.foot == null ? "ພິມແຕ່ລະຫັດສິນຄ້າ ເຊັ່ນ A11 ເພື່ອສັ່ງຊື້ 💖" : String(t.foot)}; }
 function lcfListDemoUrl(t){ return LCF_OVL_BASE.replace(/\?t=$/, "") + "list?" + new URLSearchParams({demo:"1", theme:t.theme, speed:String(t.speed), title:t.title}).toString(); }
 function lcfListHtml(s){
   const t = lcfList(s); const L = lcf();

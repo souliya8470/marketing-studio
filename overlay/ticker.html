@@ -102,7 +102,7 @@
   window.addEventListener("resize", build);
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(build);
   if(q.get("demo") === "1"){
-    apply({on: true, items: (q.get("msg") || "CF ຕິດແລ້ວ ກະລຸນາຕອບກັບຂໍ້ຄວາມຂອງຮ້ານ ເພື່ອຮັບຊ່ອງທາງຊຳລະເງິນ 💌|ພິມ CF + ລະຫັດ ເຊັ່ນ CF A11").split("|"),
+    apply({on: true, items: (q.get("msg") || "ລູກຄ້າທີ່ສັ່ງແລ້ວ ກະລຸນາຕອບກັບຂໍ້ຄວາມຂອງຮ້ານ ເພື່ອຮັບຊ່ອງທາງຊຳລະເງິນ 💌|ສັ່ງງ່າຍໆ ພິມແຕ່ລະຫັດສິນຄ້າ ເຊັ່ນ A11").split("|"),
       theme: q.get("theme") || "pink", speed: Number(q.get("speed")) || 2, label: q.get("label")});
     return;
   }
