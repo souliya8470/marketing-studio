@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.79"; // v9.79 NEW (Tar 2026-12-11, "how do I get the real-time comments on the big portrait screen the host watches, like on the phone?"): 🔗 OBS link box has "💬 ກ໊ອບລິ້ງຄອມເມັ້ນ (ຈໍຄົນໄລຟ໌)" = OBS link + &chat=1 (overlay/chat.html: newest Facebook comments of the Live from live_comments via cf_overlay_chat, CF comments green with the code, out-of-stock red, &n= rows, &size= text). It is meant for a separate OBS scene shown with Fullscreen Projector on the host monitor, so it never goes on the live.
+const APP_VERSION = "9.80"; // v9.80 NEW (Tar 2026-12-11, "A232 102,000 -> 99,000: customers who CF'd before the price change should get the new price too"): the ✏️ quick-edit popup of a Live row shows, under the price, how many orders already CF'd this code at another price. Checkbox "ໃຊ້ລາຄາໃໝ່ກັບຄົນທີ່ CF ແລ້ວນຳ" (pre-ticked when the new price is lower than every old price, not ticked for a price rise) -> new RPC cf_reprice_code_orders(p_session_product_id, p_price): for OPEN (not paid) orders the reserved lines of that code get the new unit price and the order total is recalculated (cf_recalc_order); the auto-sender then re-sends bill + QR because the amount differs (when auto is off the app sends via lcfSendPayment, COD skipped). Paid / slip_attached / handed-off orders are NOT changed: a dialog lists them with the over/under-paid difference for staff.
+// (previous text of this slot, kept) const APP_VERSION = "9.79"; // v9.79 NEW (Tar 2026-12-11, "how do I get the real-time comments on the big portrait screen the host watches, like on the phone?"): 🔗 OBS link box has "💬 ກ໊ອບລິ້ງຄອມເມັ້ນ (ຈໍຄົນໄລຟ໌)" = OBS link + &chat=1 (overlay/chat.html: newest Facebook comments of the Live from live_comments via cf_overlay_chat, CF comments green with the code, out-of-stock red, &n= rows, &size= text). It is meant for a separate OBS scene shown with Fullscreen Projector on the host monitor, so it never goes on the live.
 // (previous text of this slot, kept) const APP_VERSION = "9.78"; // v9.78 NEW (Tar 2026-12-11, phone screenshot: the left/right edges and the top/bottom of his portrait live are cut on Facebook although the OBS layout looked fine): ✨ ລູກຫຼິ້ນໃນໄລຟ໌ has a 📐 ເສັ້ນຂອບປອດໄພ switch. overlay/fx.html draws the phone safe area on the canvas: red = cut on phones (10% each side, the FB app fills a taller phone screen with the 9:16 picture) or covered by Facebook buttons (top 12%) and the comment box (bottom 16%), green dashed box = safe. Meant for arranging the layout; it shows on the live too, so switch it off before going live (the button says so).
 // (previous text of this slot, kept) const APP_VERSION = "9.77"; // v9.77 NEW (Tar 2026-12-11, "the shop logo is a PNG but I am not sure its background is transparent — cut it with AI so it is transparent on the live"): 🖼️ logo upload in ✨ ລູກຫຼິ້ນໃນໄລຟ໌ has "✂️ ຕັດພື້ນຫຼັງອັດຕະໂນມັດ" (default on, remembered per browser ms_fx_logocut). lcfFxLogoPrep: (1) picture already transparent at its border -> kept as it is; (2) plain one-colour background (>= 85% of the border within distance 38 of the median border colour) -> that colour is removed by a flood fill from the border with soft edges and colour clean-up, so white letters INSIDE the logo stay; (3) photo-like background -> in-browser AI cut (same imgly module as before, poster/bgremove.bundle.js). Then transparent margins are trimmed (3% kept), max 1024 px, saved as PNG. The toast says which way was used; the preview in the box is on a checkerboard so the transparency is visible. Untick to upload the file unchanged.
 // (previous text of this slot, kept) const APP_VERSION = "9.76"; // v9.76 CHANGE (Tar 2026-12-11, "our system does not need customers to type CF, the code alone is captured — do not make it harder for them"): OBS texts no longer ask to type CF. 📢 ticker default 2nd message "ສັ່ງງ່າຍໆ ພິມແຕ່ລະຫັດສິນຄ້າ ເຊັ່ນ A11 (ຢາກໄດ້ 2 ອັນ ພິມ A11 2)", 📋 code list default title "ລະຫັດສິນຄ້າ" and footer "ພິມແຕ່ລະຫັດສິນຄ້າ ເຊັ່ນ A11 ເພື່ອສັ່ງຊື້ 💖" (overlay/list.html, overlay/ticker.html demo texts too).
@@ -1836,7 +1837,7 @@ const APP_VERSION = "9.79"; // v9.79 NEW (Tar 2026-12-11, "how do I get the real
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.78"; // (v9.78 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.79"; // (v9.79 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.68"; // (v9.68 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.67"; // (v9.67 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.66"; // (v9.66 text kept in the history comment lines above)
@@ -2022,7 +2023,7 @@ const APP_VERSION_PREV = "9.78"; // (v9.78 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.77"; // (v9.77 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.78"; // (v9.78 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.67"; // (v9.67 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.66"; // (v9.66 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.65"; // (v9.65 text kept in the history comment lines above)
@@ -14717,10 +14718,14 @@ function lcfEditModal(lspId){
     <input type="text" id="lcf-ed-name" value="${esc(row.name||"")}" style="width:100%;">
     <label style="${lab}">ລາຄາຂາຍໃນ Live (ກີບ)${hasOv?" — ລາຄາ POS/Excel "+fmt(base):""}</label>
     <input type="number" id="lcf-ed-price" min="0" value="${esc(row.price)}" style="width:100%; font-weight:700;">
+    <div id="lcf-ed-rp" style="display:none; margin-top:8px; background:#fff4e5; border:1px solid #f0b46b; border-radius:8px; padding:8px 10px; font-size:13px;">
+      <label style="display:flex; gap:8px; align-items:flex-start; cursor:pointer;"><input type="checkbox" id="lcf-ed-rp-on" style="margin-top:3px;"><span id="lcf-ed-rp-txt"></span></label>
+      <div class="small-muted" id="lcf-ed-rp-paid" style="margin-top:4px;"></div>
+    </div>
     <label style="${lab}">ສະຕັອກໃນ POS (ຊິ້ນ) — ຕອນນີ້ ${fmt(stock0)}${resv>0?" · ຈອງແລ້ວ "+fmt(resv):""}</label>
     <input type="number" id="lcf-ed-stock" min="0" step="1" value="${esc(stock0)}" style="width:100%; font-weight:700;">
     <div class="small-muted" id="lcf-ed-cost" style="margin-top:10px; background:var(--tint-highlight,#f3efe8); border-radius:8px; padding:6px 10px;">ຕົ້ນທຶນ (ຈາກ POS): ກຳລັງໂຫຼດ…</div>
-    <div class="small-muted" style="margin-top:8px;">ສະຕັອກທີ່ເພີ່ມ ລະບົບໃສ່ໃນ POS ເປັນ LOT ໃໝ່ ດ້ວຍຕົ້ນທຶນເດີມຂອງ POS. ຄົນທີ່ CF ແລ້ວ ຍັງໄດ້ລາຄາເດີມ.</div>
+    <div class="small-muted" style="margin-top:8px;">ສະຕັອກທີ່ເພີ່ມ ລະບົບໃສ່ໃນ POS ເປັນ LOT ໃໝ່ ດ້ວຍຕົ້ນທຶນເດີມຂອງ POS. ຄົນທີ່ CF ແລ້ວ ຍັງໄດ້ລາຄາເດີມ, ເວັ້ນແຕ່ຕິກ "ໃຊ້ລາຄາໃໝ່ກັບຄົນທີ່ CF ແລ້ວ".</div>
     <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:14px;">
       <button type="button" class="btn btn-sm" id="lcf-ed-save">💾 ບັນທຶກ</button>
       <button type="button" class="btn btn-sm btn-outline" id="lcf-ed-cancel">ຍົກເລີກ</button>
@@ -14731,6 +14736,32 @@ function lcfEditModal(lspId){
   el.addEventListener("click", e=>{ if(e.target===el) lcfPromoClose(); });
   $("lcf-ed-cancel").addEventListener("click", lcfPromoClose);
   setTimeout(()=>{ try{ $("lcf-ed-stock").focus(); $("lcf-ed-stock").select(); }catch(e){} }, 30);
+  // v9.80: orders that already CF'd this code at another price (open = not paid yet -> can be re-priced; paid -> listed only)
+  const ordOf = it => (L.orders||[]).find(o=>o.id===it.order_id) || {};
+  const rpLines = (L.items||[]).filter(it=>it.session_product_id===lspId && (it.status==="reserved" || it.status==="handed_off"));
+  let rpTouched = false;
+  const rpUpd = ()=>{
+    const box = $("lcf-ed-rp"); if(!box) return;
+    const np = Math.round(Number($("lcf-ed-price").value)||0);
+    const diff = rpLines.filter(it=>Math.round(Number(it.unit_price_kip)||0)!==np);
+    const open = diff.filter(it=>it.status==="reserved" && ordOf(it).status==="open");
+    const paid = diff.filter(it=>{ const st = ordOf(it).status; return st && st!=="open" && st!=="cancelled"; });
+    if(!(np>0) || (!open.length && !paid.length)){ box.style.display = "none"; return; }
+    box.style.display = "";
+    const nOpen = new Set(open.map(it=>it.order_id)).size;
+    const oldP = [...new Set(open.map(it=>fmt(it.unit_price_kip)))].join(", ");
+    if(!rpTouched) $("lcf-ed-rp-on").checked = nOpen>0 && open.every(it=>(Number(it.unit_price_kip)||0) > np);
+    $("lcf-ed-rp-on").disabled = !nOpen;
+    $("lcf-ed-rp-txt").innerHTML = nOpen
+      ? "<b>ໃຊ້ລາຄາໃໝ່ "+fmt(np)+" ກັບຄົນທີ່ CF ແລ້ວນຳ</b> — "+nOpen+" ອໍເດີ ທີ່ຍັງບໍ່ຈ່າຍ (ລາຄາເກົ່າ "+oldP+"). ລະບົບສົ່ງຍອດ+QR ໃໝ່ໃຫ້ເອງ."
+      : "ບໍ່ມີອໍເດີທີ່ຍັງບໍ່ຈ່າຍ ໃຫ້ປ່ຽນລາຄາ.";
+    $("lcf-ed-rp-paid").innerHTML = paid.length
+      ? "⚠️ ຈ່າຍແລ້ວ / ສົ່ງຕໍ່ແລ້ວ "+new Set(paid.map(it=>it.order_id)).size+" ອໍເດີ: ບໍ່ປ່ຽນ, ພະນັກງານຈັດການສ່ວນຕ່າງເອງ ("+[...new Set(paid.map(it=>ordOf(it).order_no))].join(", ")+")."
+      : "";
+  };
+  $("lcf-ed-price").addEventListener("input", rpUpd);
+  $("lcf-ed-rp-on").addEventListener("change", ()=>{ rpTouched = true; });
+  rpUpd();
   // cost is read-only and comes straight from POS (head lot cost kept in pos_products.avg_cost / cost_baht)
   (async()=>{
     try{
@@ -14753,7 +14784,12 @@ function lcfEditModal(lspId){
     const nameChanged = name !== String(row.name||"").trim();
     const priceChanged = resetPrice ? hasOv : Math.round(priceN) !== Math.round(Number(row.price)||0);
     const stockChanged = newStock !== stock0;
-    if(!nameChanged && !priceChanged && !stockChanged){ lcfPromoClose(); return; }
+    const rpOn = !!($("lcf-ed-rp-on") && $("lcf-ed-rp-on").checked && !$("lcf-ed-rp-on").disabled && $("lcf-ed-rp").style.display!=="none");
+    if(!nameChanged && !priceChanged && !stockChanged){
+      // v9.80: price already changed before -> only give it to the earlier CF orders
+      if(rpOn && !resetPrice){ lcfPromoClose(); await lcfRepriceOrders(lspId, row.code, Math.round(Number(row.price)||0)); await loadLiveCfSessionData(true); render(); return; }
+      lcfPromoClose(); return;
+    }
     // the Live price: a price equal to the POS/Excel price clears the override
     const setPrice = priceChanged;
     const priceVal = resetPrice ? 0 : (Math.round(priceN)===Math.round(base) ? 0 : Math.round(priceN));
@@ -14766,13 +14802,42 @@ function lcfEditModal(lspId){
       if(priceChanged) bits.push("ລາຄາ "+fmt(resetPrice||priceVal===0 ? base : priceVal));
       if(stockChanged) bits.push("ສະຕັອກ "+fmt(res.old_stock)+" → "+fmt(res.new_stock));
       showToast("✅ ແກ້ "+row.code+" ແລ້ວ: "+bits.join(" · "));
+      const effPrice = (resetPrice || priceVal===0) ? Math.round(base) : priceVal;
       lcfPromoClose();
+      if(rpOn && !resetPrice) await lcfRepriceOrders(lspId, row.code, effPrice);
       await loadLiveCfSessionData(true); render();
     }catch(e){ btn.disabled = false; showToast("⚠️ "+lcfErr(e), "error"); }
   };
   $("lcf-ed-save").addEventListener("click", ()=>save(false));
   ["lcf-ed-name","lcf-ed-price","lcf-ed-stock"].forEach(id=>$(id).addEventListener("keydown", e=>{ if(e.key==="Enter") save(false); }));
   const rs = $("lcf-ed-reset"); if(rs) rs.addEventListener("click", ()=>save(true));
+}
+// v9.80 (Tar 2026-12-11): give the new Live price to customers who already CF'd this code. Server cf_reprice_code_orders changes the line price of OPEN (not paid) orders and recalculates their totals;
+// the auto-sender then re-sends bill + QR (amount differs). Paid / handed-off orders are not touched, only listed so staff can settle the difference.
+async function lcfRepriceOrders(lspId, code, price){
+  try{
+    const res = await lcfRpc("cf_reprice_code_orders", {p_session_product_id: lspId, p_price: price});
+    if(!res || res.status!=="ok"){ showToast("⚠️ ປ່ຽນລາຄາອໍເດີເກົ່າບໍ່ໄດ້: "+(res && res.status || "?"), "error"); return; }
+    const orders = res.orders||[], paid = res.paid||[];
+    if(orders.length) showToast("💲 "+code+": ປ່ຽນເປັນ "+fmt(price)+" ກີບ ໃຫ້ "+orders.length+" ອໍເດີ ("+orders.map(o=>o.order_no).join(", ")+")");
+    const s = lcfSession();
+    const auto = s && s.auto_send_payment!==false && (s.status==="live" || s.status==="draft") && s.fb_page_id;
+    if(orders.length){
+      if(auto) showToast("🤖 ລະບົບຈະສົ່ງຍອດ+QR ໃໝ່ໃຫ້ລູກຄ້າເອງ ໃນບໍ່ເທົ່າໃດວິນາທີ");
+      else {
+        await loadLiveCfSessionData(true);
+        for(const o of orders){
+          const full = (lcf().orders||[]).find(x=>x.id===o.id);
+          if(full && full.payment_mode==="cod") continue;
+          try{ await lcfSendPayment(o.id); }catch(e){ showToast("⚠️ "+o.order_no+": "+lcfErr(e), "error"); }
+        }
+      }
+    }
+    if(paid.length){
+      const lines = paid.map(p=>"• "+p.order_no+" "+(p.name||"")+" — "+fmt(p.qty)+" × "+fmt(p.old_price)+(Number(p.diff)>0?" → ຈ່າຍເກີນ "+fmt(p.diff)+" ກີບ":" → ຈ່າຍຂາດ "+fmt(-Number(p.diff))+" ກີບ")).join("\n");
+      await customAlert("ອໍເດີເຫຼົ່ານີ້ ຈ່າຍແລ້ວ ຫຼື ສົ່ງຕໍ່ແລ້ວ, ລະບົບບໍ່ໄດ້ປ່ຽນລາຄາ. ພະນັກງານຈັດການສ່ວນຕ່າງເອງ:\n\n"+lines);
+    }
+  }catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
 }
 // v9.30: change the quantity of ONE reserved order line (customer changed their mind: CF 3 -> 1). Server: cf_set_item_qty (stock + promo limit checked, order total recalculated). Then the new bill + QR is sent again: open orders by the auto-sender (when it is on), slip_attached orders (the auto-sender skips them) right here.
 function lcfQtyModal(itemId){
