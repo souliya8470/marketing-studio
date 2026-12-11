@@ -1036,3 +1036,4 @@ Tar: some customers cannot pay by transfer first; staff need a clear note so nob
 - Sold at zero (MS-LABEL, not deducted): ຄີມແລບໃຫຍ່ຖ 4 (12-10 11:29, 12:09, 22:48, 23:19); ເຊລຳມຸນອາ15ml 9 (12-09 22:17, 22:56, 23:02; 12-10 11:09, 11:43, 16:06, 16:13, 22:45, 23:14).
 - Applied `adjust_product_stock(-4)` (25→21) and `(-9)` (174→165). No pos_stock_movements row written (function does not log).
 - Other products on the 11 labels had stock > 0, no correction needed. v9.66 now blocks new zero-stock sales.
+- Tar then said: deduct exactly ເຊລຳມຸນອາ15ml 6 and ຄີມແລບໃຫຍ່ຖ 5, nothing else. Adjusted: ເຊລຳມຸນ +3 (net -6, now 168), ຄີມແລບໃຫຍ່ຖ -1 (net -5, now 20). Final net correction = 6 and 5.
