@@ -19,6 +19,7 @@
      v3 (2026-12-10): "live-selling" style decoration (crown + glossy code pill, ribbon price banner with bow, gold outlined
      numbers, sparkles), colour theme picked from the product picture, pop-in animation.
      v4 (2026-12-10): code + price sit on the RIGHT of the product (like Papon's live), bigger text; slot mode.
+     v8.1 (2026-12-11, Tar going live in portrait 1080x1920): fitLabels shrinks picture + labels together when they are wider than the screen (they ran off the right edge); a font that cannot load (shop-server font from a PC outside the shop network) can no longer hold the picture back: 2.5 s per source, 3 s in total, then the default font.
      v8 (2026-12-11, Tar: "the picture shows 2-3 items, write clearly that the price is for 1 box / 1 bag / 1 piece"): the price label is "1 <unit>:" (d.unit from cf_overlay_item; "-" or missing -> "ລາຄາ:"); demo mode &unit=.
      v7.1: &demo=1 preview mode for the app's style picker (no database call): &img=<storage path>&code=&price=&preset=&font=&file=&srv=1.
      v7 (2026-12-10): label style presets (crown, ribbon, goldframe, sticker, neon) and any Lao font from Sykhai Editor,
@@ -180,15 +181,25 @@
   var baseU = size/100; // in vh
   pic.style.setProperty("--u", baseU.toFixed(4) + "vh");
   // v6: the code + price size follows the product's shown size, so a small or flat product is not swamped by big labels
+  var imgMaxH = size*0.96; // vh
   function fitLabels(){
+    img.style.maxHeight = imgMaxH.toFixed(2) + "vh";
     var h = img.clientHeight, w = img.clientWidth; if(!h || !w) return;
     var vh = window.innerHeight / 100;
     var want = Math.sqrt(h * Math.min(w * 1.6, h)) * 1.08 / 100 / vh; // tall products: their height; wide/flat products count less
     var u = Math.max(baseU * 0.55, Math.min(baseU, want));
     pic.style.setProperty("--u", u.toFixed(4) + "vh");
+    // v8.1: portrait (1080x1920) or narrow boxes: if picture + code + price is wider than the screen, shrink all of it to fit
+    for(var i = 0; i < 3; i++){
+      var pw = pic.offsetWidth, room = window.innerWidth * (slot ? 0.98 : 0.94);
+      if(!pw || pw <= room) break;
+      var f = room / pw;
+      u *= f; pic.style.setProperty("--u", u.toFixed(4) + "vh");
+      img.style.maxHeight = (img.clientHeight * f / vh).toFixed(2) + "vh";
+    }
   }
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ fitLabels(); });
   window.addEventListener("resize", fitLabels);
-  img.style.maxHeight = (size*0.96).toFixed(2) + "vh";
   if(slot) img.style.maxWidth = "46vw"; // leave room for the code + price on the right inside the slot box
   var THEMES = ["pink","gold","blue","green","purple","red"];
   var presetParam = q.get("preset");
@@ -202,9 +213,12 @@
     var k = id + "|" + file; if(k === fontKey) return Promise.resolve(); fontKey = k;
     if(!fontP[k]){
       var bases = st.srv ? [FONT_BASES.srv, FONT_BASES.web] : [FONT_BASES.web, FONT_BASES.srv];
-      fontP[k] = (async function(){ for(var i=0;i<bases.length;i++){ try{ var ff = new FontFace("LV-" + id, "url(" + bases[i] + file + ")"); await ff.load(); document.fonts.add(ff); return true; }catch(e){} } return false; })();
+      fontP[k] = (async function(){ for(var i=0;i<bases.length;i++){ try{ var ff = new FontFace("LV-" + id, "url(" + bases[i] + file + ")"); await Promise.race([ff.load(), new Promise(function(_, no){ setTimeout(function(){ no(new Error("font timeout")); }, 2500); })]); document.fonts.add(ff); return true; }catch(e){} } return false; })();
     }
-    return fontP[k].then(function(ok){ if(ok && fontKey === k){ pic.style.setProperty("--lf", '"LV-' + id + '"'); pic.style.setProperty("--lfw", "400"); } });
+    // v8.1: never wait more than ~3 s for a font (the shop-server font is not reachable from every PC): show the picture with the default font
+    var late = false; setTimeout(function(){ late = true; }, 3000);
+    fontP[k].then(function(ok){ if(late && ok && fontKey === k){ pic.style.setProperty("--lf", '"LV-' + id + '"'); pic.style.setProperty("--lfw", "400"); fitLabels(); } });
+    return Promise.race([fontP[k], new Promise(function(r){ setTimeout(function(){ r(false); }, 3000); })]).then(function(ok){ if(ok && fontKey === k){ pic.style.setProperty("--lf", '"LV-' + id + '"'); pic.style.setProperty("--lfw", "400"); } });
   }
   function applyStyle(st){
     st = st || {};
