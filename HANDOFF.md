@@ -1008,3 +1008,7 @@ Tar: some customers cannot pay by transfer first; staff need a clear note so nob
 - Approvers: owners + names in table `label_approvers` (Larnoy, Touk). Change with plain SQL insert/delete. Server checks identity from the x-ms-token session (`_ms_sess_user`).
 - Not affected: labels that already have a POS bill (edits go straight to the bill as before - NOTE: adding items to an already-approved label is NOT re-approved; possible follow-up), labels with no POS lines, quick/Pancake/online/Live CF labels, old labels (pos_approval null).
 - DB migration `label_pos_approval_flow`; rollback test passed (submit -> get -> approve -> edit). Browsers still on older version keep the old direct-to-POS behaviour until reload.
+
+### 2026-12-11 — v9.65 edits of labels with a POS bill also need approval
+- `ms_label_pos_submit` v2: label has a POS bill and lines changed -> `pos_approval='pending'`, `pos_change='edit'`, new lines in `pos_pending_items`, OLD BILL UNTOUCHED until approve. Lines unchanged (only address/phone/COD) -> no approval. Manual POS bills keep old behaviour. `ms_label_pos_get` returns waiting lines if any. `ms_label_approvals_list` returns `change` (new|edit), `bill_no`, `diff` (added/removed/changed). `ms_label_pos_approve` checks stock only for the extra qty. Helper `_ms_label_bill`. Column `shipping_labels.pos_change`.
+- UI: approval page badge 🆕 ບິນສ້າງໃໝ່ / ✏️ ແກ້ໄຂບິນ POS #no + list of what changed + who; history badge "(ແກ້ໄຂ)". Rollback-tested (new -> approve -> edit -> diff -> approve -> unchanged).
