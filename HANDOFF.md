@@ -1029,3 +1029,10 @@ Tar: some customers cannot pay by transfer first; staff need a clear note so nob
 - UI (index.html v9.68), in the "➕ ເພີ່ມສິນຄ້າເຂົ້າ Live" box of the Live CF settings view: button "🏷️ ປ້າຍທີ່ຍັງບໍ່ມີສິນຄ້າ (N)" (list; per row: 1-tap link to a similar POS product, small POS search, "➕ ສ້າງສິນຄ້າໃໝ່"), button "🔄 ດຶງສິນຄ້າທີ່ມີສະຕັອກກັບຄືນ", and the search box now also shows CF codes / label names first. Delegated handlers `lcfUnlBind()`.
 - Tested: rolled-back SQL simulation (outsider blocked, A885 create -> in session at 39,000, double create refused, link refused/ok, restock 0) and a mock test of the UI handlers (`scratchpad/unl.js`); NOT yet tried in a real browser with a real login.
 - Open: POS label import (sykhai-pos) may create new unlinked labels again; check that import if the count grows. 56 unlinked labels still to be resolved by staff with the new panel.
+
+## Stock correction for zero-stock label sales (data only, 2026-12-11)
+- Cause: `adjust_product_stock` clamps at 0, so sales at stock 0 deducted nothing; Larnoy's full stock-in on 12-11 08:30 then inflated stock.
+- Rebuilt a clamped running balance from lots + movements (matches current stock exactly for ຄີມແລບໃຫຍ່ຖ).
+- Sold at zero (MS-LABEL, not deducted): ຄີມແລບໃຫຍ່ຖ 4 (12-10 11:29, 12:09, 22:48, 23:19); ເຊລຳມຸນອາ15ml 9 (12-09 22:17, 22:56, 23:02; 12-10 11:09, 11:43, 16:06, 16:13, 22:45, 23:14).
+- Applied `adjust_product_stock(-4)` (25→21) and `(-9)` (174→165). No pos_stock_movements row written (function does not log).
+- Other products on the 11 labels had stock > 0, no correction needed. v9.66 now blocks new zero-stock sales.
