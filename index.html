@@ -1096,7 +1096,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.65"; // v9.65 NEW (Tar 2026-12-11, "edits of a bill must be checked too: staff may add/remove/change items, or use out-of-stock items; tell the checker WHY the bill is waiting, and mark it when it is a newly created bill"): editing the product lines of a label that already has a POS bill no longer changes the POS bill / stock straight away. The edit is kept as WAITING FOR APPROVAL (shipping_labels.pos_change = edit, new lines in pos_pending_items; the old POS bill stays as it is) and the sticker cannot be printed until approved. The ✅ approval page now shows a badge 🆕 ບິນສ້າງໃໝ່ or ✏️ ແກ້ໄຂບິນ POS #no and, for edits, exactly what changed (➕ added / ➖ removed / 🔁 qty or price from -> to) and who edited; stock is checked only for the extra quantity. Approve = ms_label_pos_save edit (new POS bill version, stock adjusted); reject = old bill stays, reason shown to the admin. Changing only address/phone/COD (lines unchanged) needs no approval. Old labels made before v9.64 are covered too. DB: ms_label_pos_submit/get/approve/approvals_list v2, _ms_label_bill, column pos_change.
+const APP_VERSION = "9.66"; // v9.66 FIX (Tar 2026-12-11, "the label page still lets staff make bills for products whose stock is 0 - 11 bills had no stock - add a check"): on the create/edit label page (1) a product whose POS stock is 0 can no longer be added to the lines (error toast), (2) pressing save first asks the DB (RPC ms_label_stock_check) whether every line is covered by the stock - for an edit only the EXTRA quantity compared with the existing POS bill counts - and if not, nothing is saved and the toast names the product, the stock and the quantity needed. The approval page (v9.64) already refuses to approve when the stock is short. Old behaviour was only a warning after saving.
+// (previous text of this slot, kept) const APP_VERSION = "9.65"; // v9.65 NEW (Tar 2026-12-11, "edits of a bill must be checked too: staff may add/remove/change items, or use out-of-stock items; tell the checker WHY the bill is waiting, and mark it when it is a newly created bill"): editing the product lines of a label that already has a POS bill no longer changes the POS bill / stock straight away. The edit is kept as WAITING FOR APPROVAL (shipping_labels.pos_change = edit, new lines in pos_pending_items; the old POS bill stays as it is) and the sticker cannot be printed until approved. The ✅ approval page now shows a badge 🆕 ບິນສ້າງໃໝ່ or ✏️ ແກ້ໄຂບິນ POS #no and, for edits, exactly what changed (➕ added / ➖ removed / 🔁 qty or price from -> to) and who edited; stock is checked only for the extra quantity. Approve = ms_label_pos_save edit (new POS bill version, stock adjusted); reject = old bill stays, reason shown to the admin. Changing only address/phone/COD (lines unchanged) needs no approval. Old labels made before v9.64 are covered too. DB: ms_label_pos_submit/get/approve/approvals_list v2, _ms_label_bill, column pos_change.
 // (previous text of this slot, kept) const APP_VERSION = "9.64"; // v9.64 NEW (Tar 2026-12-11, "admin chat staff accept orders before checking the stock; make a confirm step like the online orders: the label page must NOT create the POS bill / cut stock until the stock checker approves"): labels made on the create-label page with POS products are now saved as WAITING FOR APPROVAL (shipping_labels.pos_approval = pending, lines kept in pos_pending_items; RPC ms_label_pos_submit) - no POS bill, no stock cut, and the sticker CANNOT be printed (print button refuses pending/rejected labels). New page "✅ ອະນຸມັດບິນ POS": the stock checker (owners + names in table label_approvers: Larnoy, Touk) sees each waiting label with the lines and the live POS stock, presses ✅ approve (RPC ms_label_pos_approve: refuses if stock is not enough, otherwise creates the POS bill MS-LABEL and cuts stock exactly like before) or ❌ reject with a reason (RPC ms_label_pos_reject; the label shows the reason in the history list, staff fix and save again = back to waiting). Labels whose POS bill already exists (made before v9.64, or already approved) keep the old behaviour: edits go straight to the POS bill. Labels with no POS lines (typed items, quick labels, Pancake, online, Live CF) are not affected. Nav badge shows the number waiting.
 // (previous text of this slot, kept) const APP_VERSION = "9.63"; // v9.63 FIX (Tar 2026-12-10, phone screenshot: the picture of every product in the Live CF lists showed a broken "?" icon): the lists loaded the full 1-3 MB ChatGPT PNGs (about 150 of them) into 56 px boxes, which the phone gave up on. The lists (📷 table rows, 🖼️ cards, ✨ ChatGPT jobs) now load small previews from t/<path> in the live-overlay bucket (360 px, about 100 KB), made by the server packshot worker (thumb.ps1, right after each pack shot and, when idle, for older pictures via pack_thumb_todo_k). If a preview does not exist yet the full picture is loaded instead (data-full fallback). OBS still uses the full picture.
 // (previous text of this slot, kept) const APP_VERSION = "9.62"; // v9.62 CHANGE (Tar 2026-12-10, "no 7-day / 600 limit on the unsent bills page, show every bill that is still unsent, however old"): ⚠️ ບິນຄ້າງສົ່ງ asks courier_bills_unsent for all days (p_days 36500) and pages through the answer 1000 rows at a time until it is complete, so no unsent bill ever drops off the list; header text no longer says 7 days. Rows leave the list only when sent by the system or marked ✅ ສົ່ງແລ້ວ.
@@ -1821,7 +1822,8 @@ const APP_VERSION = "9.65"; // v9.65 NEW (Tar 2026-12-11, "edits of a bill must 
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.64"; // (v9.64 text kept in the history comment lines above)
+const APP_VERSION_PREV = "9.65"; // (v9.65 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.64"; // (v9.64 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.63"; // (v9.63 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.62"; // (v9.62 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.59"; // (v9.59 text kept in the history comment lines above)
@@ -2003,7 +2005,8 @@ const APP_VERSION_PREV = "9.64"; // (v9.64 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.63"; // (v9.63 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.64"; // (v9.64 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.63"; // (v9.63 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.62"; // (v9.62 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.61"; // (v9.61 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.58"; // (v9.58 text kept in the history comment lines above)
@@ -41537,6 +41540,7 @@ function attachLabelsEvents(){
       const el = ev.target.closest("[data-pos-add]"); if(!el) return;
       const r = (STATE._posResults||[])[Number(el.getAttribute("data-pos-add"))]; if(!r) return;
       const ex = f.posLines.find(l=>l.pid===r.id);
+      if(!ex && !(Number(r.stock_qty)>0)){ showErrorToast("🚫 ສິນຄ້າ \""+r.name+"\" ສະຕັອກເປັນ 0 — ຂາຍບໍ່ໄດ້"); return; } // v9.66
       if(ex) ex.qty = (Number(ex.qty)||0)+1;
       else { const nl = {pid:r.id, name:r.name, qty:1, p1:Number(r.price_1)||0, p2:Number(r.price_2)||0, p3:Number(r.price_3)||0, stock:Number(r.stock_qty)||0}; nl.price = lfPosTierPrice(nl, lfPosTier(f)); f.posLines.push(nl); }
       f.posQ = ""; STATE._posResults = [];
@@ -41729,6 +41733,16 @@ function attachLabelsEvents(){
     if(lfPosMode(f)==="linked" && !posItems.length){
       showErrorToast("ບິນນີ້ເຊື່ອມກັບ POS — ຕ້ອງມີສິນຄ້າ POS ຢ່າງນ້ອຍ 1 ລາຍການ (ຖ້າຕ້ອງການຍົກເລີກບິນ ໃຫ້ລຶບໃບບິນ)");
       return;
+    }
+    // v9.66: stock must cover every POS line (for an edit: only the extra quantity over the existing POS bill)
+    if(posOn && posItems.length){
+      try{
+        const {data:sc, error:se} = await sb.rpc("ms_label_stock_check", {p_label_id: STATE.editingLabelId||"", p_items: posItems});
+        if(!se && sc && sc.ok===false){
+          showErrorToast("🚫 ສະຕັອກບໍ່ພໍ ບັນທຶກບໍ່ໄດ້: "+(sc.shortages||[]).map(x=>x.name+" (ມີ "+x.stock+", ຕ້ອງການ "+x.need+")").join(", ")+" — ລຶບ ຫຼື ຫຼຸດຈຳນວນສິນຄ້ານັ້ນອອກກ່ອນ");
+          return;
+        }
+      }catch(e){ console.error("ms_label_stock_check", e); }
     }
     STATE.labelFormErrors = {};
     STATE.error = "";
