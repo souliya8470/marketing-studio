@@ -1076,3 +1076,8 @@ Tar: some customers cannot pay by transfer first; staff need a clear note so nob
 - DB: RPC `cf_session_copy_products(p_to, p_from)` copies codes/product/position/price_override/max_qty/overlay_unit (skips codes already in p_to; promo rows closed, normal rows open). 814 rows in ~35 ms. Orders/comments are never copied. Pictures are NOT copied (rows fall back to `cf_product_image`, shared per product).
 - App: "➕ Live ໃໝ່" form has a "📋 ເອົາລະຫັດສິນຄ້າຈາກ" select; setup tab 2 has "📋 ເອົາລະຫັດຈາກ Live ອື່ນ".
 - Context: today (11/12) Tar reused the 04/12 Live (186370d7), so its totals mix 04/12 (8 orders) and 11/12 (11 orders). Offered: after the Live ends, move the 11/12 orders into their own Live record (not done yet).
+
+## Arrival messages: day-count wording (edge functions only, 2026-12-12)
+- Tar: order 76095 (COD) got the identical "arrived" text on 12-11 and 12-12 (by the 2026-09-30 rule: COD = one message per day up to day 7). He wants the wording to change per day.
+- `pancake-send-arrival` v11 and `wa-arrival-sender` v8: day N = Laos calendar days since `first_seen_at` (courier arrival scan) + 1. Day 1 = old text. Day >= 2 first line: "📦 ເຄື່ອງອໍເດີເລກ <no> ຮອດສາຂາປາຍທາງໄດ້ N ມື້ແລ້ວເດີ້ ກະລຸນາໄປຮັບເຄື່ອງດ້ວຍເດີ້"; other lines unchanged. Dry-run results now include `day`; preview takes `preview_day`.
+- Rule itself unchanged (COD daily up to day 7; non-COD once). Tested preview text on pancake-send-arrival (day 2 OK); wa-arrival-sender uses identical code. First real day-2 message will go out on the next cron run for bills still waiting.
