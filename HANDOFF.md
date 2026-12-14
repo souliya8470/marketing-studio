@@ -1099,3 +1099,9 @@ Tar: some customers cannot pay by transfer first; staff need a clear note so nob
 - Found: 7 reserved pieces from old test session "ລອງໄລ້" (orders CF000012/17/19/24, `reserved_until` NULL because reserve_minutes was 0) are held forever and reduce the sellable quantity of those products. NOT cancelled yet: asked Tar.
 - Draft "ໂປຣ12.12" (Touk Shop page, session 671d6fc8…) has 0 codes and no video; needs "ເອົາລະຫັດຈາກ Live ອື່ນ" or a new Live.
 - Checklist written for Tar as a Claude Docs doc "ຂັ້ນຕອນກ່ອນ ແລະຫຼັງ Live CF" (artifact CxdgNkY7fMH53TppnDHrBj). Idea not built: a single "start a new Live" wizard / warning when a Live is older than 1 day.
+
+### 2026-12-14 — v9.82 Live CF: one press to start the next Live + guard against re-linking a Live that has orders
+- Root cause of "sales of several Lives mixed": the SAME session (186370d7…) was re-linked from video 2055241001828452 (04/12) to video 2471415513600784 (11/12) instead of making a new session. Dashboards/orders are per `session_id`, so a new session per Facebook Live keeps the totals apart. Several Lives per day are fine (Tar, 12-14): rule is 1 Facebook Live = 1 session.
+- App `index.html` v9.82 (UNTESTED in a real browser, syntax check only): (1) `lcfLinkVideo` asks `customConfirm` before switching a session that already has orders to a different video ID (OK only when a dropped stream restarted as a new video); (2) button "🔁 ເລີ່ມ Live ໃໝ່" (`lcf-next-live`) in the Live picker; (3) `lcfStartNextLive()` creates a draft session on the same page (title = old title minus trailing date + dd/mm hh:mm, same reserve_minutes (0 -> 120) and auto_send_payment), copies codes via `cf_session_copy_products`, opens setup tab.
+- Not done: splitting the old mixed session (04/12 + 11/12 orders) into two records; cancelling the 7 stuck test pieces (CF000012/17/19/24). Both waiting for Tar's OK.
+- Docs checklist doc still says "1 day = 1 Live": update to "1 Facebook Live = 1 session".
