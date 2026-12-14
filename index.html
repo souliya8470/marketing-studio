@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.82"; // v9.82 NEW (Tar 2026-12-14, "one Live per Facebook live, several Lives a day are fine, but each Live must show only its own sales; last time the old Live and the new one were added together; make starting a new Live easy"): ROOT CAUSE found in the data: the 04/12 session was RE-LINKED to the next Facebook video (setup tab 1 -> "ເຊື່ອມ"), so two real Lives (video 2055241001828452 on 04/12 and 2471415513600784 on 11/12) share one session and one set of totals. Fixes: (1) lcfLinkVideo asks for confirmation before switching a session that already has orders to another Video ID (OK only for a dropped stream restarted as a new video; otherwise use 'start a new Live'); (2) new button "🔁 ເລີ່ມ Live ໃໝ່" next to the Live picker (shown for every Live that is not an empty draft): creates a NEW session on the same page (title = old title without its date + dd/mm hh:mm, same hold minutes (0 becomes 120), auto-send flag kept), copies the code list with cf_session_copy_products, selects it and opens setup tab 1 so staff only press "🔍 ຫາ Live ຈາກເພຈ" when the Facebook Live starts. Orders/comments/totals of the new Live start at 0 (routing is by fb_video_id, one session per video). No DB change.
+const APP_VERSION = "9.83"; // v9.83 FIX (Tar 2026-12-14, screenshot of Live CF: "I do not see the orders that were paid / need slip check, where did they go?"): NOTHING was lost - after a Live ended the page opened the newest EMPTY draft Live ("ໂປຣ12.12") instead of the ended Live that still had orders (CF000092, 789,000 kip, slip attached, waiting 3 days). loadLiveCfSessions now picks: Live that is live -> else the Live with the most waiting orders (status open / slip_attached; ties = newest) -> else newest draft -> else newest. The Live dropdown shows "⏳N ຄ້າງ" on every Live that has waiting orders, so they are visible from any selected Live. No DB change.
+// (previous text of this slot, kept) const APP_VERSION = "9.82"; // v9.82 NEW (Tar 2026-12-14, "one Live per Facebook live, several Lives a day are fine, but each Live must show only its own sales; last time the old Live and the new one were added together; make starting a new Live easy"): ROOT CAUSE found in the data: the 04/12 session was RE-LINKED to the next Facebook video (setup tab 1 -> "ເຊື່ອມ"), so two real Lives (video 2055241001828452 on 04/12 and 2471415513600784 on 11/12) share one session and one set of totals. Fixes: (1) lcfLinkVideo asks for confirmation before switching a session that already has orders to another Video ID (OK only for a dropped stream restarted as a new video; otherwise use 'start a new Live'); (2) new button "🔁 ເລີ່ມ Live ໃໝ່" next to the Live picker (shown for every Live that is not an empty draft): creates a NEW session on the same page (title = old title without its date + dd/mm hh:mm, same hold minutes (0 becomes 120), auto-send flag kept), copies the code list with cf_session_copy_products, selects it and opens setup tab 1 so staff only press "🔍 ຫາ Live ຈາກເພຈ" when the Facebook Live starts. Orders/comments/totals of the new Live start at 0 (routing is by fb_video_id, one session per video). No DB change.
 // (previous text of this slot, kept) const APP_VERSION = "9.81"; // v9.81 NEW (Tar 2026-12-11, "the new Live had no codes so we reused the 04/12 Live and its totals mix days; I want every Live to start its own totals but pick the code list of an old Live; pictures must be shared by all Lives/pages"): new RPC cf_session_copy_products(p_to, p_from) copies codes, product, position, price_override, max_qty, overlay_unit of another Live into this Live (codes that already exist are skipped; promo rows come CLOSED, normal rows OPEN, like when they are created). Orders/comments/totals are NOT copied, so each Live counts only its own sales. Pictures are not copied as files: rows without their own picture already show the newest picture of the same product (cf_product_image, ♻️), so pictures stay one shared library. UI: "➕ Live ໃໝ່" form has "📋 ເອົາລະຫັດສິນຄ້າຈາກ" (default = the Live currently selected, or empty Live); setup tab 2 has "📋 ເອົາລະຫັດຈາກ Live ອື່ນ" for an existing Live (e.g. the empty draft "ໂປຣ12.12").
 // (previous text of this slot, kept) const APP_VERSION = "9.80"; // v9.80 NEW (Tar 2026-12-11, "A232 102,000 -> 99,000: customers who CF'd before the price change should get the new price too"): the ✏️ quick-edit popup of a Live row shows, under the price, how many orders already CF'd this code at another price. Checkbox "ໃຊ້ລາຄາໃໝ່ກັບຄົນທີ່ CF ແລ້ວນຳ" (pre-ticked when the new price is lower than every old price, not ticked for a price rise) -> new RPC cf_reprice_code_orders(p_session_product_id, p_price): for OPEN (not paid) orders the reserved lines of that code get the new unit price and the order total is recalculated (cf_recalc_order); the auto-sender then re-sends bill + QR because the amount differs (when auto is off the app sends via lcfSendPayment, COD skipped). Paid / slip_attached / handed-off orders are NOT changed: a dialog lists them with the over/under-paid difference for staff.
 // (previous text of this slot, kept) const APP_VERSION = "9.79"; // v9.79 NEW (Tar 2026-12-11, "how do I get the real-time comments on the big portrait screen the host watches, like on the phone?"): 🔗 OBS link box has "💬 ກ໊ອບລິ້ງຄອມເມັ້ນ (ຈໍຄົນໄລຟ໌)" = OBS link + &chat=1 (overlay/chat.html: newest Facebook comments of the Live from live_comments via cf_overlay_chat, CF comments green with the code, out-of-stock red, &n= rows, &size= text). It is meant for a separate OBS scene shown with Fullscreen Projector on the host monitor, so it never goes on the live.
@@ -1839,7 +1840,8 @@ const APP_VERSION = "9.82"; // v9.82 NEW (Tar 2026-12-14, "one Live per Facebook
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.81"; // (v9.81 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.82"; // (v9.82 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.81"; // (v9.81 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.80"; // (v9.80 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.68"; // (v9.68 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.67"; // (v9.67 text kept in the history comment lines of APP_VERSION above)
@@ -2026,7 +2028,8 @@ const APP_VERSION_PREV = "9.81"; // (v9.81 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.80"; // (v9.80 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.81"; // (v9.81 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.80"; // (v9.80 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.79"; // (v9.79 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.67"; // (v9.67 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.66"; // (v9.66 text kept in the history comment lines above)
@@ -13721,8 +13724,15 @@ async function loadLiveCfSessions(keepSelection){
     const {data, error} = await sb.from("live_sessions").select("*").order("created_at",{ascending:false}).limit(40);
     if(error) throw error;
     L.sessions = data||[];
+    // v9.83: count waiting orders (open / slip_attached) per Live: used to pick the default Live and to label the dropdown
+    L.pendingBySession = {};
+    try{
+      const pr = await sb.from("live_cf_orders").select("session_id").in("status", ["open","slip_attached"]).limit(2000);
+      (pr.data||[]).forEach(o=>{ L.pendingBySession[o.session_id] = (L.pendingBySession[o.session_id]||0) + 1; });
+    }catch(e2){ console.error("pending count failed:", e2); }
     if(!L.sessionId || !keepSelection || !L.sessions.find(s=>s.id===L.sessionId)){
-      const live = L.sessions.find(s=>s.status==="live") || L.sessions.find(s=>s.status==="draft") || L.sessions[0];
+      const pend = L.sessions.filter(s=>L.pendingBySession[s.id]).sort((a,b)=>(L.pendingBySession[b.id]-L.pendingBySession[a.id]) || (String(b.created_at).localeCompare(String(a.created_at))))[0];
+      const live = L.sessions.find(s=>s.status==="live") || pend || L.sessions.find(s=>s.status==="draft") || L.sessions[0];
       L.sessionId = live ? live.id : "";
     }
     if(!L.pages.length) lcfLoadPages(true);
@@ -14109,7 +14119,7 @@ function lcfPickerHtml(s, withVideo){
   const live = s.status==="live";
   return `<div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:${withVideo?"0":"10px"};">
         <select id="lcf-session-select" style="max-width:100%; flex:1; min-width:200px;">
-          ${L.sessions.map(x=>`<option value="${esc(x.id)}" ${x.id===s.id?"selected":""}>${x.status==="live"?"🔴":(x.status==="draft"?"⚪":"⚫")} ${esc(x.title||"(ບໍ່ມີຊື່)")} — ${esc(lcfTime(x.created_at))}</option>`).join("")}
+          ${L.sessions.map(x=>`<option value="${esc(x.id)}" ${x.id===s.id?"selected":""}>${x.status==="live"?"🔴":(x.status==="draft"?"⚪":"⚫")} ${esc(x.title||"(ບໍ່ມີຊື່)")} — ${esc(lcfTime(x.created_at))}${(L.pendingBySession||{})[x.id] ? " · ⏳ "+(L.pendingBySession[x.id])+" ຄ້າງ" : ""}</option>`).join("")}
         </select>
         <span class="small-muted">${live?"🔴 ກຳລັງ Live":(s.status==="draft"?"⚪ ຮ່າງ (ຍັງບໍ່ເຊື່ອມ Live)":"⚫ ຈົບແລ້ວ")}</span>
         ${(s.status!=="draft" || s.fb_video_id) ? `<button type="button" class="btn btn-sm" id="lcf-next-live" title="ສ້າງ Live ໃໝ່ ເອົາລະຫັດຈາກ Live ນີ້ ແຕ່ຍອດຂາຍເລີ່ມຈາກ 0">🔁 ເລີ່ມ Live ໃໝ່</button>` : ""}
