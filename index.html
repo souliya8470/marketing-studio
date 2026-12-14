@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.81"; // v9.81 NEW (Tar 2026-12-11, "the new Live had no codes so we reused the 04/12 Live and its totals mix days; I want every Live to start its own totals but pick the code list of an old Live; pictures must be shared by all Lives/pages"): new RPC cf_session_copy_products(p_to, p_from) copies codes, product, position, price_override, max_qty, overlay_unit of another Live into this Live (codes that already exist are skipped; promo rows come CLOSED, normal rows OPEN, like when they are created). Orders/comments/totals are NOT copied, so each Live counts only its own sales. Pictures are not copied as files: rows without their own picture already show the newest picture of the same product (cf_product_image, ♻️), so pictures stay one shared library. UI: "➕ Live ໃໝ່" form has "📋 ເອົາລະຫັດສິນຄ້າຈາກ" (default = the Live currently selected, or empty Live); setup tab 2 has "📋 ເອົາລະຫັດຈາກ Live ອື່ນ" for an existing Live (e.g. the empty draft "ໂປຣ12.12").
+const APP_VERSION = "9.82"; // v9.82 NEW (Tar 2026-12-14, "one Live per Facebook live, several Lives a day are fine, but each Live must show only its own sales; last time the old Live and the new one were added together; make starting a new Live easy"): ROOT CAUSE found in the data: the 04/12 session was RE-LINKED to the next Facebook video (setup tab 1 -> "ເຊື່ອມ"), so two real Lives (video 2055241001828452 on 04/12 and 2471415513600784 on 11/12) share one session and one set of totals. Fixes: (1) lcfLinkVideo asks for confirmation before switching a session that already has orders to another Video ID (OK only for a dropped stream restarted as a new video; otherwise use 'start a new Live'); (2) new button "🔁 ເລີ່ມ Live ໃໝ່" next to the Live picker (shown for every Live that is not an empty draft): creates a NEW session on the same page (title = old title without its date + dd/mm hh:mm, same hold minutes (0 becomes 120), auto-send flag kept), copies the code list with cf_session_copy_products, selects it and opens setup tab 1 so staff only press "🔍 ຫາ Live ຈາກເພຈ" when the Facebook Live starts. Orders/comments/totals of the new Live start at 0 (routing is by fb_video_id, one session per video). No DB change.
+// (previous text of this slot, kept) const APP_VERSION = "9.81"; // v9.81 NEW (Tar 2026-12-11, "the new Live had no codes so we reused the 04/12 Live and its totals mix days; I want every Live to start its own totals but pick the code list of an old Live; pictures must be shared by all Lives/pages"): new RPC cf_session_copy_products(p_to, p_from) copies codes, product, position, price_override, max_qty, overlay_unit of another Live into this Live (codes that already exist are skipped; promo rows come CLOSED, normal rows OPEN, like when they are created). Orders/comments/totals are NOT copied, so each Live counts only its own sales. Pictures are not copied as files: rows without their own picture already show the newest picture of the same product (cf_product_image, ♻️), so pictures stay one shared library. UI: "➕ Live ໃໝ່" form has "📋 ເອົາລະຫັດສິນຄ້າຈາກ" (default = the Live currently selected, or empty Live); setup tab 2 has "📋 ເອົາລະຫັດຈາກ Live ອື່ນ" for an existing Live (e.g. the empty draft "ໂປຣ12.12").
 // (previous text of this slot, kept) const APP_VERSION = "9.80"; // v9.80 NEW (Tar 2026-12-11, "A232 102,000 -> 99,000: customers who CF'd before the price change should get the new price too"): the ✏️ quick-edit popup of a Live row shows, under the price, how many orders already CF'd this code at another price. Checkbox "ໃຊ້ລາຄາໃໝ່ກັບຄົນທີ່ CF ແລ້ວນຳ" (pre-ticked when the new price is lower than every old price, not ticked for a price rise) -> new RPC cf_reprice_code_orders(p_session_product_id, p_price): for OPEN (not paid) orders the reserved lines of that code get the new unit price and the order total is recalculated (cf_recalc_order); the auto-sender then re-sends bill + QR because the amount differs (when auto is off the app sends via lcfSendPayment, COD skipped). Paid / slip_attached / handed-off orders are NOT changed: a dialog lists them with the over/under-paid difference for staff.
 // (previous text of this slot, kept) const APP_VERSION = "9.79"; // v9.79 NEW (Tar 2026-12-11, "how do I get the real-time comments on the big portrait screen the host watches, like on the phone?"): 🔗 OBS link box has "💬 ກ໊ອບລິ້ງຄອມເມັ້ນ (ຈໍຄົນໄລຟ໌)" = OBS link + &chat=1 (overlay/chat.html: newest Facebook comments of the Live from live_comments via cf_overlay_chat, CF comments green with the code, out-of-stock red, &n= rows, &size= text). It is meant for a separate OBS scene shown with Fullscreen Projector on the host monitor, so it never goes on the live.
 // (previous text of this slot, kept) const APP_VERSION = "9.78"; // v9.78 NEW (Tar 2026-12-11, phone screenshot: the left/right edges and the top/bottom of his portrait live are cut on Facebook although the OBS layout looked fine): ✨ ລູກຫຼິ້ນໃນໄລຟ໌ has a 📐 ເສັ້ນຂອບປອດໄພ switch. overlay/fx.html draws the phone safe area on the canvas: red = cut on phones (10% each side, the FB app fills a taller phone screen with the 9:16 picture) or covered by Facebook buttons (top 12%) and the comment box (bottom 16%), green dashed box = safe. Meant for arranging the layout; it shows on the live too, so switch it off before going live (the button says so).
@@ -1838,7 +1839,8 @@ const APP_VERSION = "9.81"; // v9.81 NEW (Tar 2026-12-11, "the new Live had no c
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.80"; // (v9.80 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.81"; // (v9.81 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.80"; // (v9.80 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.68"; // (v9.68 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.67"; // (v9.67 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.66"; // (v9.66 text kept in the history comment lines above)
@@ -2024,7 +2026,8 @@ const APP_VERSION_PREV = "9.80"; // (v9.80 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.79"; // (v9.79 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.80"; // (v9.80 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.79"; // (v9.79 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.67"; // (v9.67 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.66"; // (v9.66 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.65"; // (v9.65 text kept in the history comment lines above)
@@ -14057,6 +14060,29 @@ async function lcfCopyProducts(toId, fromId){
   showToast("📋 ເອົາລະຫັດມາແລ້ວ "+fmt(res.added)+" ລະຫັດ"+(res.skipped?" (ຂ້າມ "+fmt(res.skipped)+" ທີ່ມີແລ້ວ)":"")+" · ຍອດຂາຍຂອງ Live ນີ້ເລີ່ມຈາກ 0");
   return res;
 }
+// v9.82: start the NEXT Live in one press: new session on the same page, code list copied, totals start at 0
+async function lcfStartNextLive(){
+  const L = lcf(); const s = lcfSession(); if(!s) return;
+  const d = new Date(); const pad = n=>String(n).padStart(2,"0");
+  const stamp = pad(d.getDate())+"/"+pad(d.getMonth()+1)+" "+pad(d.getHours())+":"+pad(d.getMinutes());
+  const base = String(s.title||"Live").replace(/\s*\(\s*\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\s*\)\s*$/,"").replace(/\s+\d{1,2}\/\d{1,2}(?:\/\d{2,4})?(?:\s+\d{1,2}:\d{2})?\s*$/,"").trim() || "Live";
+  const title = base+" "+stamp;
+  if(!await customConfirm("ເລີ່ມ Live ໃໝ່ \""+title+"\" ? (ເອົາລະຫັດ ແລະລາຄາຈາກ \""+(s.title||"Live")+"\" · ອໍເດີ ແລະຍອດຂາຍເລີ່ມຈາກ 0 · ເພຈ ແລະເວລາຈອງຄືເກົ່າ)")) return;
+  try{
+    const {data, error} = await sb.from("live_sessions").insert({
+      title, fb_page_id: String(s.fb_page_id), status:"draft",
+      reserve_minutes: (Number(s.reserve_minutes)||0)>0 ? Number(s.reserve_minutes) : 120,
+      auto_send_payment: s.auto_send_payment!==false,
+      created_by: STATE.currentUser ? STATE.currentUser.name : ""
+    }).select().single();
+    if(error) throw error;
+    L.sessionId = data.id; L.currentProduct = null; L.videos = []; L.drafts = {}; L.webhookInfo = null; L.setupTab = "live"; L.view = "setup"; lcfSetViewPref("setup");
+    await lcfCopyProducts(data.id, s.id);
+    showToast("✅ ສ້າງ Live ໃໝ່ແລ້ວ — ເມື່ອເລີ່ມອອກອາກາດ ກົດ 🔍 ຫາ Live ຈາກເພຈ");
+    await loadLiveCfSessions(true);
+  }catch(e){ showToast("⚠️ ສ້າງບໍ່ສຳເລັດ: "+lcfErr(e), "error"); }
+  render();
+}
 function renderLcfNewForm(){
   const L = lcf(), f = L.newForm;
   return `
@@ -14086,6 +14112,7 @@ function lcfPickerHtml(s, withVideo){
           ${L.sessions.map(x=>`<option value="${esc(x.id)}" ${x.id===s.id?"selected":""}>${x.status==="live"?"🔴":(x.status==="draft"?"⚪":"⚫")} ${esc(x.title||"(ບໍ່ມີຊື່)")} — ${esc(lcfTime(x.created_at))}</option>`).join("")}
         </select>
         <span class="small-muted">${live?"🔴 ກຳລັງ Live":(s.status==="draft"?"⚪ ຮ່າງ (ຍັງບໍ່ເຊື່ອມ Live)":"⚫ ຈົບແລ້ວ")}</span>
+        ${(s.status!=="draft" || s.fb_video_id) ? `<button type="button" class="btn btn-sm" id="lcf-next-live" title="ສ້າງ Live ໃໝ່ ເອົາລະຫັດຈາກ Live ນີ້ ແຕ່ຍອດຂາຍເລີ່ມຈາກ 0">🔁 ເລີ່ມ Live ໃໝ່</button>` : ""}
         ${withVideo ? `<span class="small-muted">${s.fb_video_id?"🔗 ເຊື່ອມ Video ID "+esc(s.fb_video_id):"⚠️ ຍັງບໍ່ໄດ້ເຊື່ອມ Video ID (ໄປແຖບ ⚙️ ຕັ້ງຄ່າ)"}</span>` : ""}
       </div>`;
 }
@@ -16981,6 +17008,15 @@ async function lcfLinkVideo(videoId){
   const s = lcfSession(); if(!s) return;
   const vid = lcfExtractVideoId(videoId);
   if(!vid){ showToast("ໃສ່ Video ID (ຕົວເລກ) ຫຼື ວາງລິ້ງ Live ຂອງ Facebook ໃຫ້ຖືກ", "error"); return; }
+  if(s.fb_video_id && String(s.fb_video_id)!==vid){ // v9.82: one session = one Facebook Live; re-linking would mix the totals of two Lives
+    try{
+      const {count} = await sb.from("live_cf_orders").select("id",{count:"exact",head:true}).eq("session_id", s.id);
+      if((count||0)>0){
+        // a dropped stream that Facebook restarted as a NEW video of the SAME Live may continue here; a real new Live must not
+        if(!await customConfirm("⚠️ Live ນີ້ມີ "+fmt(count)+" ອໍເດີຂອງ Video ເກົ່າແລ້ວ. ຖ້າເປັນ Live ໃໝ່ ໃຫ້ກົດ ຍົກເລີກ ແລ້ວກົດ 🔁 ເລີ່ມ Live ໃໝ່ (ຍອດຈະແຍກກັນ). ກົດ ຕົກລົງ ສະເພາະເມື່ອ Live ເດີມຂາດສາຍ ແລ້ວເປີດຕໍ່ເປັນ Video ໃໝ່")){ render(); return; }
+      }
+    }catch(e){ console.warn("lcf link guard", e); }
+  }
   try{
     const patch = {fb_video_id: vid, status: "live"};
     if(!s.started_at) patch.started_at = new Date().toISOString();
@@ -17033,6 +17069,7 @@ function attachLiveCfEvents(){
     });
   });
   on("lcf-new-toggle", ()=>{ L.showNew = !L.showNew; render(); });
+  on("lcf-next-live", ()=>lcfStartNextLive()); // v9.82
   on("lcf-new-cancel", ()=>{ L.showNew = false; render(); });
   const nt = $("lcf-new-title"); if(nt) nt.addEventListener("input", e=>{ L.newForm.title = e.target.value; });
   const np = $("lcf-new-page"); if(np) np.addEventListener("change", e=>{ L.newForm.pageId = e.target.value; });
