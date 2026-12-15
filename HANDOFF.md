@@ -1140,3 +1140,7 @@ Tar: couriers' branches mark parcels after 18:00, so pickup detection must run 2
   - Customer arrival messages unchanged: cron 42/43 `*/5 1-12 * * *` UTC = 08:00–19:55 Laos.
 - PC `C:\n8n-data`: `arrival-mark-cf.js` window 0–24 h (backup `arrival-mark-cf.js.bak-20261215`); `bridge-server.js` timer no longer limited to 08:30–17:00 (still every 10 min, ports 9222 then 9223). bridge-server.js needs a bridge restart (restart-bridge.bat) to take effect; the script change is picked up on the next run.
 - Watch: night scans share Chrome lanes with the 01:00 catch-up jobs; if night scans fail repeatedly (Anousith/HAL logout, circuit breaker), the tagger simply does nothing (guard: newest scan <45 min old). Rollback: restore `bridge-server.js.bak-20261215` + `arrival-mark-cf.js.bak-20261215`.
+
+### 2026-12-15 — Live price = POS "price 1" for every Live (DB only, index.html NOT touched)
+- Tar chose "every Live always uses price 1". `cf_live_price` now returns `pos_products.price_1` (fallback online price, then the newest POS live-label price ≥ 1000). Before: the POS live-label price came first (e.g. A232 label 102,000 vs price 1 97,000).
+- Used by cf_session_products / cf_create_item / cf_overlay_item / cf_overlay_list / _cf_label_ensure, so the table, the OBS price tag and new CF orders all follow price 1. A per-code price (`price_override`, ✏️ / promo 🔥) still wins; orders already placed keep their price.
