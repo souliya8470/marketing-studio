@@ -9,6 +9,8 @@
   name + CF code + price, scrolling round and round, for customers who join late and did not catch the code").
   OBS: Browser source, URL = the OBS link + &list=1 (overlay/index.html forwards here), e.g. 600 x 900. Text size follows the width.
   v1.1: texts no longer say "type CF" (comments with just the code, e.g. A11, are captured).
+  v1.2 (2026-12-15, Tar: "while the list is scrolling at A900 and I add A100, A100 must pop up at once"): rows come newest first; when a NEW code
+  arrives the list jumps back to the top, holds still for 6 s and the new row glows.
   Rows = codes put on screen in this Live (🎬 or 📌, live_session_products.overlay_shown_at) or every open code (mode "all"),
   in code order; the code on screen now is highlighted. Settings in live_sessions.overlay_list {on, mode, speed, title, theme},
   read every 3 s with cf_overlay_list. URL options: &test=1 checkerboard, &demo=1 sample rows (no database).
@@ -37,6 +39,9 @@
   #view{position:relative; flex:1 1 auto; overflow:hidden;
     -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 4%,#000 96%,transparent 100%); mask-image:linear-gradient(180deg,transparent 0,#000 4%,#000 96%,transparent 100%);}
   #track{position:absolute; left:0; right:0; top:0; will-change:transform;}
+  @keyframes freshGlow{0%{transform:scale(.6); opacity:0;} 25%{transform:scale(1.06); opacity:1;} 40%{transform:scale(1);} 100%{transform:scale(1);}}
+  @keyframes freshPulse{0%,100%{box-shadow:0 0 0 .4vw #ffe066, 0 0 3vw #ffd43b;} 50%{box-shadow:0 0 0 .9vw #fff3bf, 0 0 6vw #ffd43b;}}
+  .row.fresh{animation:freshGlow .7s ease-out both, freshPulse 1s ease-in-out .7s 5;}
   .row{display:flex; align-items:center; gap:2.4vw; margin:2.2vw 2.6vw; padding:1.6vw 2.4vw 1.6vw 1.6vw; border-radius:3.4vw; background:var(--row);
     box-shadow:0 .6vw 1.4vw rgba(0,0,0,.3); color:var(--rowtxt);}
   .row.now{background:linear-gradient(90deg,#fff7d6,#ffe27a); box-shadow:0 0 0 .7vw #ff3d8b, 0 0 3vw rgba(255,61,139,.8);}
@@ -84,10 +89,11 @@
     var thumb = it.img ? '<img alt="" src="' + esc(pub("t/" + it.img)) + '" data-full="' + esc(pub(it.img)) + '" onerror="if(this.dataset.full){this.src=this.dataset.full;this.dataset.full=\'\';}">' : '<span class="nc">' + esc(it.code) + '</span>';
     var unit = it.unit && it.unit !== "-" ? "1 " + esc(it.unit) : "ລາຄາ";
     var old = it.promo && Number(it.base_price) > Number(it.price) ? "<s>" + fmt(it.base_price) + "</s>" : "";
-    return '<div class="row' + (it.now ? ' now' : '') + '"><div class="th">' + thumb + '</div><div class="mid"><span class="code">' + (it.now ? "🔴 " : "") + esc(it.code) + '</span><span class="nm">' + esc(it.name || "") + '</span></div>'
+    var fresh = freshUntil > Date.now() && freshCodes.indexOf(String(it.code)) >= 0;
+    return '<div class="row' + (it.now ? ' now' : '') + (fresh ? ' fresh' : '') + '"><div class="th">' + thumb + '</div><div class="mid"><span class="code">' + (it.now ? "🔴 " : "") + esc(it.code) + '</span><span class="nm">' + esc(it.name || "") + '</span></div>'
       + '<div class="pr"><span class="u">' + unit + '</span>' + old + '<span class="v">' + fmt(it.price) + '<span class="k">ກີບ</span></span></div></div>';
   }
-  var rowsHtml = "";
+  var rowsHtml = "", prevCodes = null, freshCodes = [], freshUntil = 0, lastItems = [], freshTimer = null;
   function measure(){
     if(!rowsHtml){ track.innerHTML = ""; loopH = 0; return; }
     track.innerHTML = '<div class="grp">' + rowsHtml + '</div>';
@@ -112,6 +118,17 @@
     document.getElementById("foot").style.display = foot === "-" ? "none" : "block";
     if(foot && foot !== "-") document.getElementById("foot").textContent = foot.slice(0, 60);
     loadFont(d.style || {});
+    var codes = items.map(function(it){ return String(it.code); });
+    if(prevCodes){
+      var nw = codes.filter(function(c){ return !prevCodes[c]; });
+      if(nw.length){ // v1.2: a new code -> back to the top, hold 6 s, glow
+        freshCodes = nw; freshUntil = Date.now() + 6000; y = 0; pauseUntil = performance.now() + 6000;
+        track.style.transform = "translate3d(0,0,0)";
+        clearTimeout(freshTimer); freshTimer = setTimeout(function(){ freshCodes = []; var h2 = lastItems.map(rowHtml).join(""); if(h2 !== rowsHtml){ rowsHtml = h2; measure(); } }, 6100);
+      }
+    }
+    prevCodes = {}; codes.forEach(function(c){ prevCodes[c] = 1; });
+    lastItems = items;
     var h = items.map(rowHtml).join("");
     if(h !== rowsHtml){ rowsHtml = h; measure(); }
   }
