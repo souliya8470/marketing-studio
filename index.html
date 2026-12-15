@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.84"; // v9.84 NEW (Tar 2026-12-15, "products, pictures, names and CF codes should live in ONE place set up once; for each new Live I tick only the codes I sell; the price must be selectable per Live: the Excel price or POS price 1 like the shop counter"): (1) new Live CF view "📚 ຄັງສິນຄ້າ Live" = the central catalog (every POS live label: code, name, Excel price = pos_live_labels.price, POS price 1, stock, picture). Search, filter no-picture/picture/hidden, 📷 upload per row, 📤 many pictures at once (file name = code), ✏️ edit code + Excel price (RPC cf_catalog_set, code unique per shop), 🗑 remove picture. Pictures go to the new table live_catalog_images (one per product, path cat/<product>-<ts>) and cf_product_image now prefers it, so every Live/page shows it (a Live row with its own picture still wins). (2) ⚙️ setup → products: "📚 ດຶງຈາກຄັງສິນຄ້າ" picker with search/chips, tick boxes, "select all shown", codes already in the Live are greyed; RPC cf_session_add_from_catalog adds the ticked labels with their catalog code. A new Live opens this picker right after it is created. (3) per-Live price source live_sessions.price_source (pos1 = POS price 1 default, excel = POS live-label/Excel price, the old rule) via cf_price_by_source, used by cf_session_products / cf_create_item / cf_overlay_item / cf_overlay_list; buttons "💲 ລາຄາໃນ Live ນີ້" in the products tab and a select in the new-Live form. ✏️ / 🔥 per-code prices still win. The new-Live form no longer pre-selects "copy codes from" (the catalog picker replaces it; the copy option stays).
+const APP_VERSION = "9.85"; // v9.85 CHANGE (Tar 2026-12-15, "the new-Live box 'copy codes from' lists old Lives of other pages that we never used; I want it to say: codes from the Live catalog"): the "➕ Live ໃໝ່" form field is now "📚 ລະຫັດສິນຄ້າ" with 3 choices: 📚 pick from the Live catalog (default, opens the tick picker after create) / 📚 take every visible catalog code (cf_session_add_from_catalog with all labels) / empty Live. Old Lives are no longer listed there. The "📋 ເອົາລະຫັດຈາກ Live ອື່ນ" list in setup only shows Lives that were really used (not a never-started draft).
+// (previous text of this slot, kept) const APP_VERSION = "9.84"; // v9.84 NEW (Tar 2026-12-15, "products, pictures, names and CF codes should live in ONE place set up once; for each new Live I tick only the codes I sell; the price must be selectable per Live: the Excel price or POS price 1 like the shop counter"): (1) new Live CF view "📚 ຄັງສິນຄ້າ Live" = the central catalog (every POS live label: code, name, Excel price = pos_live_labels.price, POS price 1, stock, picture). Search, filter no-picture/picture/hidden, 📷 upload per row, 📤 many pictures at once (file name = code), ✏️ edit code + Excel price (RPC cf_catalog_set, code unique per shop), 🗑 remove picture. Pictures go to the new table live_catalog_images (one per product, path cat/<product>-<ts>) and cf_product_image now prefers it, so every Live/page shows it (a Live row with its own picture still wins). (2) ⚙️ setup → products: "📚 ດຶງຈາກຄັງສິນຄ້າ" picker with search/chips, tick boxes, "select all shown", codes already in the Live are greyed; RPC cf_session_add_from_catalog adds the ticked labels with their catalog code. A new Live opens this picker right after it is created. (3) per-Live price source live_sessions.price_source (pos1 = POS price 1 default, excel = POS live-label/Excel price, the old rule) via cf_price_by_source, used by cf_session_products / cf_create_item / cf_overlay_item / cf_overlay_list; buttons "💲 ລາຄາໃນ Live ນີ້" in the products tab and a select in the new-Live form. ✏️ / 🔥 per-code prices still win. The new-Live form no longer pre-selects "copy codes from" (the catalog picker replaces it; the copy option stays).
 // (previous text of this slot, kept) const APP_VERSION = "9.83"; // v9.83 FIX (Tar 2026-12-14, screenshot of Live CF: "I do not see the orders that were paid / need slip check, where did they go?"): NOTHING was lost - after a Live ended the page opened the newest EMPTY draft Live ("ໂປຣ12.12") instead of the ended Live that still had orders (CF000092, 789,000 kip, slip attached, waiting 3 days). loadLiveCfSessions now picks: Live that is live -> else the Live with the most waiting orders (status open / slip_attached; ties = newest) -> else newest draft -> else newest. The Live dropdown shows "⏳N ຄ້າງ" on every Live that has waiting orders, so they are visible from any selected Live. No DB change.
 // (previous text of this slot, kept) const APP_VERSION = "9.82"; // v9.82 NEW (Tar 2026-12-14, "one Live per Facebook live, several Lives a day are fine, but each Live must show only its own sales; last time the old Live and the new one were added together; make starting a new Live easy"): ROOT CAUSE found in the data: the 04/12 session was RE-LINKED to the next Facebook video (setup tab 1 -> "ເຊື່ອມ"), so two real Lives (video 2055241001828452 on 04/12 and 2471415513600784 on 11/12) share one session and one set of totals. Fixes: (1) lcfLinkVideo asks for confirmation before switching a session that already has orders to another Video ID (OK only for a dropped stream restarted as a new video; otherwise use 'start a new Live'); (2) new button "🔁 ເລີ່ມ Live ໃໝ່" next to the Live picker (shown for every Live that is not an empty draft): creates a NEW session on the same page (title = old title without its date + dd/mm hh:mm, same hold minutes (0 becomes 120), auto-send flag kept), copies the code list with cf_session_copy_products, selects it and opens setup tab 1 so staff only press "🔍 ຫາ Live ຈາກເພຈ" when the Facebook Live starts. Orders/comments/totals of the new Live start at 0 (routing is by fb_video_id, one session per video). No DB change.
 // (previous text of this slot, kept) const APP_VERSION = "9.81"; // v9.81 NEW (Tar 2026-12-11, "the new Live had no codes so we reused the 04/12 Live and its totals mix days; I want every Live to start its own totals but pick the code list of an old Live; pictures must be shared by all Lives/pages"): new RPC cf_session_copy_products(p_to, p_from) copies codes, product, position, price_override, max_qty, overlay_unit of another Live into this Live (codes that already exist are skipped; promo rows come CLOSED, normal rows OPEN, like when they are created). Orders/comments/totals are NOT copied, so each Live counts only its own sales. Pictures are not copied as files: rows without their own picture already show the newest picture of the same product (cf_product_image, ♻️), so pictures stay one shared library. UI: "➕ Live ໃໝ່" form has "📋 ເອົາລະຫັດສິນຄ້າຈາກ" (default = the Live currently selected, or empty Live); setup tab 2 has "📋 ເອົາລະຫັດຈາກ Live ອື່ນ" for an existing Live (e.g. the empty draft "ໂປຣ12.12").
@@ -1841,7 +1842,7 @@ const APP_VERSION = "9.84"; // v9.84 NEW (Tar 2026-12-15, "products, pictures, n
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.83"; // (v9.83 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.84"; // (v9.84 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.81"; // (v9.81 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.80"; // (v9.80 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.68"; // (v9.68 text kept in the history comment lines of APP_VERSION above)
@@ -2029,7 +2030,7 @@ const APP_VERSION_PREV = "9.83"; // (v9.83 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.82"; // (v9.82 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.83"; // (v9.83 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.80"; // (v9.80 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.79"; // (v9.79 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.67"; // (v9.67 text kept in the history comment lines above)
@@ -14297,7 +14298,7 @@ function lcfTrackBind(){
 function lcfCopyFromOpts(excludeId, sel){
   const L = lcf();
   const d = x=>{ try{ return new Date(x).toLocaleDateString("en-GB"); }catch(e){ return ""; } };
-  return (L.sessions||[]).filter(x=>x.id!==excludeId && !/__test/i.test(x.title||"")).map(x=>`<option value="${esc(x.id)}" ${sel===x.id?"selected":""}>${esc(x.title||"Live")} · ${d(x.created_at)}${x.status==="live"?" 🔴":x.status==="ended"?" (ຈົບແລ້ວ)":""}</option>`).join("");
+  return (L.sessions||[]).filter(x=>x.id!==excludeId && !/__test/i.test(x.title||"") && (x.status!=="draft" || x.fb_video_id)).map(x=>`<option value="${esc(x.id)}" ${sel===x.id?"selected":""}>${esc(x.title||"Live")} · ${d(x.created_at)}${x.status==="live"?" 🔴":x.status==="ended"?" (ຈົບແລ້ວ)":""}</option>`).join("");
 }
 async function lcfCopyProducts(toId, fromId){
   const res = await lcfRpc("cf_session_copy_products", {p_to: toId, p_from: fromId});
@@ -14340,7 +14341,7 @@ function renderLcfNewForm(){
             : `<input type="text" id="lcf-new-page-text" value="${esc(f.pageId)}" placeholder="Page ID">`}
         </label>
         <label>ຈອງສະຕັອກ (ນາທີ, 0 = ບໍ່ປ່ອຍ)<input type="number" id="lcf-new-hold" min="0" value="${esc(f.holdMinutes)}"></label>
-        <label>📋 ເອົາລະຫັດສິນຄ້າຈາກ<select id="lcf-new-from"><option value="">— ບໍ່ເອົາ (Live ເປົ່າ) —</option>${lcfCopyFromOpts("", f.copyFrom||"")}</select></label>
+        <label>📚 ລະຫັດສິນຄ້າ<select id="lcf-new-from">${[["pick","📚 ເລືອກຈາກຄັງສິນຄ້າ Live (ຕິກເອງ)"],["all","📚 ເອົາທັງໝົດຈາກຄັງສິນຄ້າ Live"],["none","— Live ເປົ່າ (ເພີ່ມເອງ) —"]].map(([k,t])=>`<option value="${k}" ${(f.copyFrom||"pick")===k?"selected":""}>${t}</option>`).join("")}</select></label>
         <label>💲 ລາຄາໃນ Live<select id="lcf-new-psrc">${LCF_PRICE_SRC.map(([k,t])=>`<option value="${k}" ${(f.priceSource||"pos1")===k?"selected":""}>${t}</option>`).join("")}</select></label>
       </div>
       <div class="small-muted" style="margin-top:6px;">ສ້າງແລ້ວ ໄປ ⚙️ ຕັ້ງຄ່າ Live → ສິນຄ້າ → 📚 ດຶງຈາກຄັງສິນຄ້າ ເພື່ອເລືອກລະຫັດທີ່ຈະໄລຟ໌. ອໍເດີ ແລະ ຍອດຂາຍ ຂອງ Live ໃໝ່ ເລີ່ມຈາກ 0.</div>
@@ -17337,10 +17338,14 @@ function attachLiveCfEvents(){
         price_source: (nps && nps.value) || f.priceSource || "pos1"
       }).select().single();
       if(error) throw error;
-      const fromId = nf ? nf.value : "";
-      L.showNew = false; L.newForm.title = ""; L.newForm.copyFrom = ""; L.sessionId = data.id; L.view = "setup"; L.catPick = true; L.setupTab = "products"; lcfSetViewPref("setup"); lcfSetSetupTabPref("products");
+      const fromId = nf ? nf.value : "pick"; // v9.85: pick = open the catalog picker, all = every visible catalog code, none = empty Live
+      L.showNew = false; L.newForm.title = ""; L.newForm.copyFrom = ""; L.sessionId = data.id; L.view = "setup"; L.catPick = fromId==="pick"; L.setupTab = "products"; lcfSetViewPref("setup"); lcfSetSetupTabPref("products");
       showToast("✅ ສ້າງ Live ແລ້ວ — ກົດ 🔍 ຫາ Live ຈາກເພຈ ເມື່ອເລີ່ມອອກອາກາດ");
-      if(fromId) await lcfCopyProducts(data.id, fromId);
+      if(fromId==="all"){
+        await lcfCatLoad(true);
+        const ids = (lcfCat().rows||[]).filter(r=>!r.hidden).map(r=>r.label_id);
+        if(ids.length){ const r = await lcfRpc("cf_session_add_from_catalog", {p_session_id: data.id, p_label_ids: ids}); if(r && r.status==="ok") showToast("📚 ເອົາຈາກຄັງສິນຄ້າແລ້ວ "+fmt(r.added)+" ລະຫັດ"); }
+      } else if(fromId==="pick") lcfCatLoad(true).then(lcfCatPickRefresh);
       await loadLiveCfSessions(true);
     }catch(e){ showToast("⚠️ ສ້າງບໍ່ສຳເລັດ: "+lcfErr(e), "error"); }
   });
