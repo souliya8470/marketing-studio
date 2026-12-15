@@ -1124,3 +1124,8 @@ Why: 12-14 Facebook/Pancake outage ("no page session" on WhatsApp 11:35–13:10)
 ## 2026-12-15 — Arrival queue delay (T109156 arrived/seen 08:30, sent 10:05)
 Cause: each 5-min run sent only 3 per sender, and the queue was ordered by bill id (not by time), with a big scan at 08:30 (16 new bills) plus day-2/3 backlog from the 12-14 outage. Not a per-bill scan/check: the courier scan itself runs every 30 min (first scan of the day ≈08:30).
 Fix (migration `arrival_queue_order_and_limit`): `pancake_arrivals_to_send` / `wa_arrivals_to_send` now order today's new arrivals (day 1) first, then oldest first; cron jobs 42 and 43 `limit` 3 → 8 per run (5 min). No edge function change. Not changed: courier scan every 30 min.
+
+## 2026-12-15 — Arrival scan every 10 min (Tar: "tell customers sooner after the courier scans the parcel in")
+- Root cause of part of the delay: scan every 30 min + SQL `arrival_still_waiting` only allows sends while the newest scan is <=15 min old, so sends happen in a 15-min window after each scan (plus queue limit, fixed earlier today).
+- PC `C:\n8n-data\bridge-server.js`: `arrivalMarkTick` interval constant `ARRIVAL_SCAN_EVERY_MS = 10 * 60 * 1000` (was 30 min), window still 08:30-17:00 Laos, ports 9222 then 9223. Backup `bridge-server.js.bak-20261215`. Written to the PC but NOT active until the bridge is restarted (restart-bridge.bat) — Tar to do it at a quiet moment (restart interrupts running Chrome jobs). Verify afterwards: `courier_bill_arrivals.last_seen_at` moves every ~10 min.
+- Caveat: scans share the Chrome lanes (9222/9223) with COD/returns/bill-image scripts; if scans start timing out, go back to 15 min.
