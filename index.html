@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.83"; // v9.83 FIX (Tar 2026-12-14, screenshot of Live CF: "I do not see the orders that were paid / need slip check, where did they go?"): NOTHING was lost - after a Live ended the page opened the newest EMPTY draft Live ("ໂປຣ12.12") instead of the ended Live that still had orders (CF000092, 789,000 kip, slip attached, waiting 3 days). loadLiveCfSessions now picks: Live that is live -> else the Live with the most waiting orders (status open / slip_attached; ties = newest) -> else newest draft -> else newest. The Live dropdown shows "⏳N ຄ້າງ" on every Live that has waiting orders, so they are visible from any selected Live. No DB change.
+const APP_VERSION = "9.84"; // v9.84 NEW (Tar 2026-12-15, "products, pictures, names and CF codes should live in ONE place set up once; for each new Live I tick only the codes I sell; the price must be selectable per Live: the Excel price or POS price 1 like the shop counter"): (1) new Live CF view "📚 ຄັງສິນຄ້າ Live" = the central catalog (every POS live label: code, name, Excel price = pos_live_labels.price, POS price 1, stock, picture). Search, filter no-picture/picture/hidden, 📷 upload per row, 📤 many pictures at once (file name = code), ✏️ edit code + Excel price (RPC cf_catalog_set, code unique per shop), 🗑 remove picture. Pictures go to the new table live_catalog_images (one per product, path cat/<product>-<ts>) and cf_product_image now prefers it, so every Live/page shows it (a Live row with its own picture still wins). (2) ⚙️ setup → products: "📚 ດຶງຈາກຄັງສິນຄ້າ" picker with search/chips, tick boxes, "select all shown", codes already in the Live are greyed; RPC cf_session_add_from_catalog adds the ticked labels with their catalog code. A new Live opens this picker right after it is created. (3) per-Live price source live_sessions.price_source (pos1 = POS price 1 default, excel = POS live-label/Excel price, the old rule) via cf_price_by_source, used by cf_session_products / cf_create_item / cf_overlay_item / cf_overlay_list; buttons "💲 ລາຄາໃນ Live ນີ້" in the products tab and a select in the new-Live form. ✏️ / 🔥 per-code prices still win. The new-Live form no longer pre-selects "copy codes from" (the catalog picker replaces it; the copy option stays).
+// (previous text of this slot, kept) const APP_VERSION = "9.83"; // v9.83 FIX (Tar 2026-12-14, screenshot of Live CF: "I do not see the orders that were paid / need slip check, where did they go?"): NOTHING was lost - after a Live ended the page opened the newest EMPTY draft Live ("ໂປຣ12.12") instead of the ended Live that still had orders (CF000092, 789,000 kip, slip attached, waiting 3 days). loadLiveCfSessions now picks: Live that is live -> else the Live with the most waiting orders (status open / slip_attached; ties = newest) -> else newest draft -> else newest. The Live dropdown shows "⏳N ຄ້າງ" on every Live that has waiting orders, so they are visible from any selected Live. No DB change.
 // (previous text of this slot, kept) const APP_VERSION = "9.82"; // v9.82 NEW (Tar 2026-12-14, "one Live per Facebook live, several Lives a day are fine, but each Live must show only its own sales; last time the old Live and the new one were added together; make starting a new Live easy"): ROOT CAUSE found in the data: the 04/12 session was RE-LINKED to the next Facebook video (setup tab 1 -> "ເຊື່ອມ"), so two real Lives (video 2055241001828452 on 04/12 and 2471415513600784 on 11/12) share one session and one set of totals. Fixes: (1) lcfLinkVideo asks for confirmation before switching a session that already has orders to another Video ID (OK only for a dropped stream restarted as a new video; otherwise use 'start a new Live'); (2) new button "🔁 ເລີ່ມ Live ໃໝ່" next to the Live picker (shown for every Live that is not an empty draft): creates a NEW session on the same page (title = old title without its date + dd/mm hh:mm, same hold minutes (0 becomes 120), auto-send flag kept), copies the code list with cf_session_copy_products, selects it and opens setup tab 1 so staff only press "🔍 ຫາ Live ຈາກເພຈ" when the Facebook Live starts. Orders/comments/totals of the new Live start at 0 (routing is by fb_video_id, one session per video). No DB change.
 // (previous text of this slot, kept) const APP_VERSION = "9.81"; // v9.81 NEW (Tar 2026-12-11, "the new Live had no codes so we reused the 04/12 Live and its totals mix days; I want every Live to start its own totals but pick the code list of an old Live; pictures must be shared by all Lives/pages"): new RPC cf_session_copy_products(p_to, p_from) copies codes, product, position, price_override, max_qty, overlay_unit of another Live into this Live (codes that already exist are skipped; promo rows come CLOSED, normal rows OPEN, like when they are created). Orders/comments/totals are NOT copied, so each Live counts only its own sales. Pictures are not copied as files: rows without their own picture already show the newest picture of the same product (cf_product_image, ♻️), so pictures stay one shared library. UI: "➕ Live ໃໝ່" form has "📋 ເອົາລະຫັດສິນຄ້າຈາກ" (default = the Live currently selected, or empty Live); setup tab 2 has "📋 ເອົາລະຫັດຈາກ Live ອື່ນ" for an existing Live (e.g. the empty draft "ໂປຣ12.12").
 // (previous text of this slot, kept) const APP_VERSION = "9.80"; // v9.80 NEW (Tar 2026-12-11, "A232 102,000 -> 99,000: customers who CF'd before the price change should get the new price too"): the ✏️ quick-edit popup of a Live row shows, under the price, how many orders already CF'd this code at another price. Checkbox "ໃຊ້ລາຄາໃໝ່ກັບຄົນທີ່ CF ແລ້ວນຳ" (pre-ticked when the new price is lower than every old price, not ticked for a price rise) -> new RPC cf_reprice_code_orders(p_session_product_id, p_price): for OPEN (not paid) orders the reserved lines of that code get the new unit price and the order total is recalculated (cf_recalc_order); the auto-sender then re-sends bill + QR because the amount differs (when auto is off the app sends via lcfSendPayment, COD skipped). Paid / slip_attached / handed-off orders are NOT changed: a dialog lists them with the over/under-paid difference for staff.
@@ -1840,7 +1841,7 @@ const APP_VERSION = "9.83"; // v9.83 FIX (Tar 2026-12-14, screenshot of Live CF:
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.82"; // (v9.82 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.83"; // (v9.83 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.81"; // (v9.81 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.80"; // (v9.80 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.68"; // (v9.68 text kept in the history comment lines of APP_VERSION above)
@@ -2028,7 +2029,7 @@ const APP_VERSION_PREV = "9.82"; // (v9.82 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.81"; // (v9.81 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.82"; // (v9.82 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.80"; // (v9.80 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.79"; // (v9.79 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.67"; // (v9.67 text kept in the history comment lines above)
@@ -13697,8 +13698,8 @@ function attachOnlineOrdersEvents(){
    Data is loaded only on page open / manual reload (no polling); live updates are an opt-in Realtime toggle.
    Schema + functions: live_cf_migration.sql (tables live_sessions, live_cf_orders, live_cf_items, live_comments). */
 // v9.18: the Live CF page has two views: "setup" (page/video, product list + codes) and "monitor" (money, CF customers, live comments, AI questions, slips). The choice is remembered per device.
-function lcfViewPref(){ try{ const v = localStorage.getItem("lcf_view"); return (v==="monitor"||v==="orders"||v==="track"||v==="overlay") ? v : "setup"; }catch(e){ return "setup"; } }
-function lcfSetViewPref(v){ try{ localStorage.setItem("lcf_view", (v==="monitor"||v==="orders"||v==="track"||v==="overlay")?v:"setup"); }catch(e){} }
+function lcfViewPref(){ try{ const v = localStorage.getItem("lcf_view"); return (v==="monitor"||v==="orders"||v==="track"||v==="overlay"||v==="catalog") ? v : "setup"; }catch(e){ return "setup"; } }
+function lcfSetViewPref(v){ try{ localStorage.setItem("lcf_view", (v==="monitor"||v==="orders"||v==="track"||v==="overlay"||v==="catalog")?v:"setup"); }catch(e){} }
 function lcf(){
   if(!STATE.liveCf) STATE.liveCf = {
     view:lcfViewPref(),
@@ -13912,6 +13913,7 @@ function renderLiveCf(){
         <button type="button" class="btn btn-sm ${L.view==="setup"?"":"btn-outline"}" id="lcf-view-setup">⚙️ ຕັ້ງຄ່າ Live (ສິນຄ້າ / ລະຫັດ)</button>
         <button type="button" class="btn btn-sm ${L.view==="monitor"?"":"btn-outline"}" id="lcf-view-monitor">📺 ຕິດຕາມ Live (ຍອດເງິນ / ລູກຄ້າ CF)</button>
         <button type="button" class="btn btn-sm ${L.view==="overlay"?"":"btn-outline"}" id="lcf-view-overlay">🎬 ຮູບໃນ Live (OBS)</button>
+        <button type="button" class="btn btn-sm ${L.view==="catalog"?"":"btn-outline"}" id="lcf-view-catalog">📚 ຄັງສິນຄ້າ Live</button>
         <button type="button" class="btn btn-sm ${L.view==="track"?"":"btn-outline"}" id="lcf-view-track">📦 ຕິດຕາມອໍເດີ CF</button>
         <button type="button" class="btn btn-sm ${L.view==="orders"?"":"btn-outline"}" id="lcf-view-orders">🧾 ອໍເດີ / ສະລິບ${lcfOrdersTodo()?` <span style="background:var(--danger,#c0392b); color:#fff; border-radius:10px; padding:0 7px; margin-left:4px; font-size:12px;">${fmt(lcfOrdersTodo())}</span>`:""}</button>
       </div>
@@ -13921,10 +13923,243 @@ function renderLiveCf(){
       </div>
     </div>
     ${L.showNew ? renderLcfNewForm() : ""}
-    ${L.view==="track" ? renderLcfTrack() : L.loading ? `<div class="card"><p class="small-muted">ກຳລັງໂຫຼດ...</p></div>` : (L.sessions.length===0
+    ${L.view==="track" ? renderLcfTrack() : L.view==="catalog" && !L.loading ? renderLcfCatalog() : L.loading ? `<div class="card"><p class="small-muted">ກຳລັງໂຫຼດ...</p></div>` : (L.sessions.length===0
       ? `<div class="card"><p class="small-muted">ຍັງບໍ່ມີ Live — ກົດ "➕ ເປີດ Live ໃໝ່"</p></div>`
       : renderLcfSession(s))}
   `;
+}
+/* ---------- v9.84: 📚 Live catalog (one place for code / name / picture / Excel price, shared by every Live) + per-Live price source ---------- */
+const LCF_PRICE_SRC = [["pos1","🏪 ລາຄາ 1 POS (ໜ້າຮ້ານ)"],["excel","📄 ລາຄາ Excel"]];
+function lcfShopId(){ const L = lcf(); const s = lcfSession(); return (s && s.shop_id) || ((L.sessions||[]).find(x=>x.shop_id)||{}).shop_id || null; }
+function lcfCat(){ const L = lcf(); if(!L.cat) L.cat = {rows:[], loading:false, loaded:false, err:"", q:"", f:"all", sel:new Set(), pq:"", pf:"all"}; return L.cat; }
+async function lcfCatLoad(force){
+  const C = lcfCat(); if(C.loading || (C.loaded && !force)) return;
+  const shop = lcfShopId(); if(!shop){ C.err = "ບໍ່ພົບຮ້ານ"; return; }
+  C.loading = true;
+  try{ C.rows = await lcfRpc("cf_catalog_list", {p_shop_id: shop}) || []; C.loaded = true; C.err = ""; }
+  catch(e){ C.err = lcfErr(e); }
+  C.loading = false;
+}
+function lcfCatMatch(r, q){
+  if(!q) return true; q = q.trim().toUpperCase(); if(!q) return true;
+  return String(r.code||"").toUpperCase().includes(q) || String(r.name||"").toUpperCase().includes(q);
+}
+function lcfCatFiltered(q, f){
+  const C = lcfCat();
+  return (C.rows||[]).filter(r=>(f==="hidden" ? r.hidden : !r.hidden) && (f==="noimg" ? !r.image : f==="img" ? !!r.image : true) && lcfCatMatch(r, q));
+}
+function lcfCatChips(cur, attr){
+  const C = lcfCat(); const vis = (C.rows||[]).filter(r=>!r.hidden);
+  const opts = [["all","ທັງໝົດ "+fmt(vis.length)],["noimg","📷 ບໍ່ມີຮູບ "+fmt(vis.filter(r=>!r.image).length)],["img","🖼 ມີຮູບ "+fmt(vis.filter(r=>r.image).length)]];
+  if(attr==="data-cat-f") opts.push(["hidden","🚫 ເຊື່ອງ "+fmt((C.rows||[]).filter(r=>r.hidden).length)]);
+  return opts.map(([k,t])=>`<button type="button" class="btn btn-sm ${cur===k?"":"btn-outline"}" ${attr}="${k}">${t}</button>`).join("");
+}
+function lcfCatRowsHtml(){
+  const C = lcfCat(); const rows = lcfCatFiltered(C.q, C.f); const max = 150;
+  if(!rows.length) return `<p class="small-muted">ບໍ່ມີລາຍການ</p>`;
+  return rows.slice(0, max).map(r=>`
+    <div class="cat-row" style="display:flex; gap:10px; align-items:center; padding:8px 0; border-bottom:1px solid var(--border,#eee);">
+      <div style="width:64px; height:64px; flex:none; border-radius:10px; overflow:hidden; background:#f1ece4; display:flex; align-items:center; justify-content:center;">
+        ${r.image ? lcfOvlThumbImg(r.image, 'style="width:100%; height:100%; object-fit:contain;"') : `<b style="font-size:13px; opacity:.6;">${esc(r.code)}</b>`}
+      </div>
+      <div style="flex:1; min-width:0;">
+        <div><b>${esc(r.code)}</b> · ${esc(r.name||"")}</div>
+        <div class="small-muted">📄 Excel ${r.excel_price!=null?fmt(r.excel_price):"—"} · 🏪 ລາຄາ 1 ${fmt(r.price_1||0)} · ສະຕັອກ ${fmt(r.stock||0)}${r.image && !r.own_image ? " · ♻️ ຮູບຈາກ Live ກ່ອນ" : ""}</div>
+      </div>
+      <div style="display:flex; gap:4px; flex:none;">
+        <label class="btn btn-sm btn-outline" style="cursor:pointer; margin:0;" title="ອັບຮູບ">📷<input type="file" accept="image/*" data-cat-up="${esc(r.product_id)}" style="display:none;"></label>
+        <button type="button" class="btn btn-sm btn-outline" data-cat-edit="${esc(r.label_id)}" title="ແກ້ລະຫັດ / ລາຄາ Excel">✏️</button>
+        ${r.own_image ? `<button type="button" class="btn btn-sm btn-outline" data-cat-delimg="${esc(r.product_id)}" title="ລຶບຮູບ" style="color:#d63a45; border-color:#d63a45;">🗑</button>` : ""}
+      </div>
+    </div>`).join("") + (rows.length>max ? `<p class="small-muted">ສະແດງ ${max} ຈາກ ${fmt(rows.length)} — ພິມຄົ້ນຫາເພື່ອຊອກ</p>` : "");
+}
+function renderLcfCatalog(){
+  const C = lcfCat();
+  if(!C.loaded && !C.loading) setTimeout(()=>lcfCatLoad().then(render), 0);
+  return `<div class="card">
+    <h3 style="margin-top:0;">📚 ຄັງສິນຄ້າ Live</h3>
+    <p class="small-muted" style="margin-top:-6px;">ຕັ້ງ <b>ລະຫັດ CF, ຮູບ ແລະ ລາຄາ Excel</b> ຢູ່ນີ້ເທື່ອດຽວ. ເລີ່ມ Live ໃໝ່ ໄປ ⚙️ ຕັ້ງຄ່າ Live → ສິນຄ້າ → <b>📚 ດຶງຈາກຄັງສິນຄ້າ</b> ແລ້ວຕິກເລືອກສະເພາະທີ່ຈະໄລຟ໌. ຊື່ ແລະ ລາຄາ 1 ມາຈາກ POS.</p>
+    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px;">
+      <input type="text" id="cat-q" value="${esc(C.q)}" placeholder="ຄົ້ນຫາ ລະຫັດ ຫຼື ຊື່" style="flex:1; min-width:180px;">
+      <label class="btn btn-sm" style="cursor:pointer; margin:0;">📤 ອັບຫຼາຍຮູບ (ຊື່ໄຟລ໌ = ລະຫັດ)<input type="file" accept="image/*" multiple id="cat-up-many" style="display:none;"></label>
+      <button type="button" class="btn btn-sm btn-outline" id="cat-reload">🔄</button>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;">${lcfCatChips(C.f, "data-cat-f")}</div>
+    ${C.err ? `<p style="color:var(--danger);">⚠️ ${esc(C.err)}</p>` : ""}
+    <div id="cat-body">${C.loading && !C.loaded ? `<p class="small-muted">ກຳລັງໂຫຼດ...</p>` : lcfCatRowsHtml()}</div>
+  </div>`;
+}
+async function lcfCatUploadOne(productId, file){
+  const {blob, type} = await lcfOvlPrepare(file);
+  const ext = type==="image/jpeg" ? "jpg" : (type==="image/webp" ? "webp" : "png");
+  const path = "cat/"+productId+"-"+Date.now()+"."+ext;
+  const {error} = await sb.storage.from("live-overlay").upload(path, blob, {contentType:type, upsert:false});
+  if(error) throw error;
+  const C = lcfCat(); const row = (C.rows||[]).find(r=>r.product_id===productId);
+  const old = row && row.own_image ? row.image : null;
+  const {error:e2} = await sb.from("live_catalog_images").upsert({product_id: productId, image_path: path, updated_at: new Date().toISOString(), updated_by: STATE.currentUser ? STATE.currentUser.name : null});
+  if(e2) throw e2;
+  if(old && old.startsWith("cat/")){ try{ await sb.storage.from("live-overlay").remove([old, "t/"+old]); }catch(e){} }
+  (C.rows||[]).filter(r=>r.product_id===productId).forEach(r=>{ r.image = path; r.own_image = true; });
+}
+async function lcfCatUploadMany(files){
+  const C = lcfCat(); const list = Array.from(files||[]); if(!list.length) return;
+  const byCode = new Map((C.rows||[]).map(r=>[String(r.code).toUpperCase(), r]));
+  const missed = []; let ok = 0, fail = 0;
+  for(let i=0; i<list.length; i++){
+    const f = list[i]; const base = f.name.replace(/\.[^.]+$/,"").trim().toUpperCase();
+    let row = byCode.get(base); if(!row){ const m = base.match(/^[A-Z0-9]+/); row = m ? byCode.get(m[0]) : null; }
+    if(!row){ missed.push(f.name); continue; }
+    showToast("📤 ກຳລັງອັບໂຫຼດ "+(i+1)+" / "+list.length+" ("+row.code+")");
+    try{ await lcfCatUploadOne(row.product_id, f); ok++; }catch(e){ fail++; showToast("⚠️ "+row.code+": "+lcfErr(e), "error"); }
+  }
+  const parts = [];
+  if(ok) parts.push("✅ ອັບໂຫຼດແລ້ວ "+ok+" ຮູບ");
+  if(fail) parts.push("⚠️ ບໍ່ສຳເລັດ "+fail+" ໄຟລ໌");
+  if(missed.length) parts.push("⚠️ ບໍ່ພົບລະຫັດຂອງ "+missed.length+" ໄຟລ໌: "+missed.slice(0,4).join(", ")+(missed.length>4?" ...":""));
+  showToast(parts.join(" · ")||"ບໍ່ມີໄຟລ໌", (fail||missed.length)&&!ok ? "error" : undefined);
+  render();
+}
+function lcfCatEditModal(labelId){
+  const C = lcfCat(); const r = (C.rows||[]).find(x=>x.label_id===labelId); if(!r) return;
+  lcfPromoClose();
+  const el = document.createElement("div"); el.id = "lcf-promo-modal";
+  el.style.cssText = "position:fixed; inset:0; z-index:550; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; padding:16px;";
+  const lab = "display:block; font-size:12px; margin:10px 0 3px; opacity:.8;";
+  el.innerHTML = `<div style="background:var(--card-bg,#fff); color:var(--text,#222); border-radius:14px; padding:18px; width:min(420px,100%); box-shadow:0 10px 40px rgba(0,0,0,.35);">
+    <div style="font-size:17px; font-weight:800; margin-bottom:4px;">✏️ ${esc(r.code)} · ${esc(r.name||"")}</div>
+    <label style="${lab}">ລະຫັດ CF</label><input type="text" id="cat-ed-code" value="${esc(r.code)}" style="width:100%; font-weight:700; text-transform:uppercase;">
+    <label style="${lab}">ລາຄາ Excel (ກີບ)</label><input type="number" id="cat-ed-price" min="0" value="${r.excel_price!=null?esc(r.excel_price):""}" style="width:100%; font-weight:700;">
+    <div class="small-muted" style="margin-top:8px;">ລາຄາ 1 POS: ${fmt(r.price_1||0)} ກີບ (ແກ້ໃນ POS). ລະຫັດໃໝ່ມີຜົນກັບ Live ທີ່ດຶງຫຼັງຈາກນີ້, Live ທີ່ດຶງໄປແລ້ວຍັງໃຊ້ລະຫັດເກົ່າ.</div>
+    <div style="display:flex; gap:8px; margin-top:14px;"><button type="button" class="btn btn-sm" id="cat-ed-save">💾 ບັນທຶກ</button><button type="button" class="btn btn-sm btn-outline" id="cat-ed-cancel">ຍົກເລີກ</button></div>
+  </div>`;
+  document.body.appendChild(el);
+  const $ = id=>document.getElementById(id);
+  el.addEventListener("click", e=>{ if(e.target===el) lcfPromoClose(); });
+  $("cat-ed-cancel").addEventListener("click", lcfPromoClose);
+  $("cat-ed-save").addEventListener("click", async ()=>{
+    const code = String($("cat-ed-code").value||"").trim().toUpperCase(); const pr = String($("cat-ed-price").value||"").trim();
+    if(!code){ showToast("⚠️ ໃສ່ລະຫັດ", "error"); return; }
+    if(pr!=="" && !(Number(pr)>=0)){ showToast("⚠️ ລາຄາເປັນຕົວເລກ", "error"); return; }
+    try{
+      const res = await lcfRpc("cf_catalog_set", {p_label_id: labelId, p_code: code, p_excel_price: pr==="" ? null : Math.round(Number(pr))});
+      if(res.status==="code_taken"){ showToast("⚠️ ລະຫັດ "+code+" ມີສິນຄ້າອື່ນໃຊ້ແລ້ວ", "error"); return; }
+      if(res.status==="bad_code"){ showToast("⚠️ ລະຫັດບໍ່ຖືກ (ໃຊ້ A-Z, 0-9)", "error"); return; }
+      if(res.status!=="ok"){ showToast("ຜົນ: "+res.status, "error"); return; }
+      r.code = res.code; if(pr!=="") r.excel_price = Math.round(Number(pr));
+      lcfPromoClose(); showToast("✅ ບັນທຶກ "+r.code+" ແລ້ວ"); render();
+    }catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
+  });
+}
+async function lcfCatDelImg(productId){
+  const C = lcfCat(); const r = (C.rows||[]).find(x=>x.product_id===productId); if(!r || !r.own_image) return;
+  if(!await customConfirm("ລຶບຮູບຂອງ "+r.code+" ອອກຈາກຄັງ?")) return;
+  try{
+    const {error} = await sb.from("live_catalog_images").delete().eq("product_id", productId); if(error) throw error;
+    if(String(r.image||"").startsWith("cat/")){ try{ await sb.storage.from("live-overlay").remove([r.image, "t/"+r.image]); }catch(e){} }
+    await lcfCatLoad(true); showToast("🗑 ລຶບຮູບແລ້ວ"); render();
+  }catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
+}
+let lcfCatHooked = false;
+function lcfCatHook(){
+  if(lcfCatHooked) return; lcfCatHooked = true;
+  document.addEventListener("click", e=>{
+    if(STATE.page!=="liveCf" || !e.target || !e.target.closest) return;
+    const C = lcfCat();
+    const f = e.target.closest("[data-cat-f]"); if(f){ C.f = f.getAttribute("data-cat-f"); render(); return; }
+    const ed = e.target.closest("[data-cat-edit]"); if(ed){ lcfCatEditModal(ed.getAttribute("data-cat-edit")); return; }
+    const di = e.target.closest("[data-cat-delimg]"); if(di){ lcfCatDelImg(di.getAttribute("data-cat-delimg")); return; }
+    const pf = e.target.closest("[data-catp-f]"); if(pf){ C.pf = pf.getAttribute("data-catp-f"); lcfCatPickRefresh(); return; }
+    if(e.target.closest("#cat-reload")){ lcfCatLoad(true).then(render); return; }
+    if(e.target.closest("#catp-all")){ lcfCatPickRows().forEach(r=>{ if(!r.inLive) C.sel.add(r.label_id); }); lcfCatPickRefresh(); return; }
+    if(e.target.closest("#catp-none")){ C.sel.clear(); lcfCatPickRefresh(); return; }
+    if(e.target.closest("#catp-add")){ lcfCatPickAdd(); return; }
+    const ps = e.target.closest("[data-lcf-psrc]");
+    if(ps){
+      const v = ps.getAttribute("data-lcf-psrc"); const cur = lcfSession(); if(!cur || (cur.price_source||"pos1")===v) return;
+      lcfUpdateSession({price_source: v}, "💲 ລາຄາໃນ Live ນີ້: "+((LCF_PRICE_SRC.find(x=>x[0]===v)||[])[1]||v))
+        .then(()=>loadLiveCfSessionData(true)).then(render).catch(err=>showToast("⚠️ "+lcfErr(err), "error"));
+      return;
+    }
+  });
+  document.addEventListener("change", e=>{
+    if(STATE.page!=="liveCf" || !e.target) return;
+    const C = lcfCat();
+    const up = e.target.getAttribute && e.target.getAttribute("data-cat-up");
+    if(up && e.target.files && e.target.files[0]){
+      const r = (C.rows||[]).find(x=>x.product_id===up);
+      showToast("📤 ກຳລັງອັບຮູບ "+(r?r.code:"")+"...");
+      lcfCatUploadOne(up, e.target.files[0]).then(()=>{ showToast("✅ ອັບຮູບ "+(r?r.code:"")+" ແລ້ວ — ໃຊ້ໄດ້ທຸກ Live"); render(); }).catch(err=>showToast("⚠️ "+lcfErr(err), "error"));
+      return;
+    }
+    if(e.target.id==="cat-up-many"){ lcfCatUploadMany(e.target.files); return; }
+    const ck = e.target.getAttribute && e.target.getAttribute("data-catp-ck");
+    if(ck){ if(e.target.checked) C.sel.add(ck); else C.sel.delete(ck); const b = document.getElementById("catp-add"); if(b) b.textContent = "➕ ເພີ່ມ "+C.sel.size+" ລະຫັດເຂົ້າ Live"; return; }
+  });
+  document.addEventListener("input", e=>{
+    if(STATE.page!=="liveCf" || !e.target) return;
+    const C = lcfCat();
+    if(e.target.id==="cat-q"){ C.q = e.target.value; const b = document.getElementById("cat-body"); if(b) b.innerHTML = lcfCatRowsHtml(); return; }
+    if(e.target.id==="catp-q"){ C.pq = e.target.value; lcfCatPickRefresh(true); return; }
+  });
+}
+// picker inside ⚙️ setup → products: tick only the codes for this Live
+function lcfCatPickRows(){
+  const C = lcfCat(); const L = lcf();
+  const codes = new Set((L.lsp||[]).map(r=>String(r.code).toUpperCase()));
+  const prods = new Set((L.lsp||[]).filter(r=>r.price_override==null).map(r=>r.product_id));
+  return lcfCatFiltered(C.pq, C.pf).map(r=>Object.assign(r, {inLive: codes.has(String(r.code).toUpperCase()) || prods.has(r.product_id)}));
+}
+function lcfCatPickListHtml(){
+  const C = lcfCat(); const rows = lcfCatPickRows(); const max = 300;
+  if(C.loading && !C.loaded) return `<p class="small-muted">ກຳລັງໂຫຼດຄັງສິນຄ້າ...</p>`;
+  if(!rows.length) return `<p class="small-muted">ບໍ່ມີລາຍການ</p>`;
+  return rows.slice(0, max).map(r=>`<label style="display:flex; gap:8px; align-items:center; padding:5px 0; border-bottom:1px solid var(--border,#eee); ${r.inLive?"opacity:.5;":""}">
+      <input type="checkbox" data-catp-ck="${esc(r.label_id)}" ${r.inLive?"disabled checked":C.sel.has(r.label_id)?"checked":""}>
+      <span style="width:40px; height:40px; flex:none; border-radius:8px; overflow:hidden; background:#f1ece4; display:flex; align-items:center; justify-content:center;">${r.image ? lcfOvlThumbImg(r.image, 'style="width:100%; height:100%; object-fit:contain;"') : ""}</span>
+      <span style="flex:1; min-width:0;"><b>${esc(r.code)}</b> ${esc(r.name||"")}<br><span class="small-muted">📄 ${r.excel_price!=null?fmt(r.excel_price):"—"} · 🏪 ${fmt(r.price_1||0)}${r.inLive?" · ✓ ມີໃນ Live ແລ້ວ":""}</span></span>
+    </label>`).join("") + (rows.length>max ? `<p class="small-muted">ສະແດງ ${max} ຈາກ ${fmt(rows.length)} — ພິມຄົ້ນຫາເພື່ອຊອກ</p>` : "");
+}
+function lcfCatPickHtml(s){
+  const C = lcfCat();
+  if(!C.loaded && !C.loading) setTimeout(()=>lcfCatLoad().then(lcfCatPickRefresh), 0);
+  return `<div style="background:var(--tint-highlight); border-radius:8px; padding:10px 14px; margin-bottom:10px;">
+    <div style="font-weight:700; margin-bottom:6px;">📚 ດຶງຈາກຄັງສິນຄ້າ — ຕິກສະເພາະລະຫັດທີ່ຈະໄລຟ໌</div>
+    <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:6px;">
+      <input type="text" id="catp-q" value="${esc(C.pq)}" placeholder="ຄົ້ນຫາ ລະຫັດ ຫຼື ຊື່" style="flex:1; min-width:160px;">
+      <button type="button" class="btn btn-sm btn-outline" id="catp-all">☑️ ເລືອກທັງໝົດທີ່ສະແດງ</button>
+      <button type="button" class="btn btn-sm btn-outline" id="catp-none">ລ້າງ</button>
+    </div>
+    <div id="catp-chips" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:6px;">${lcfCatChips(C.pf, "data-catp-f")}</div>
+    <div id="catp-list" style="max-height:420px; overflow:auto; background:var(--card-bg,#fff); border-radius:8px; padding:0 8px;">${lcfCatPickListHtml()}</div>
+    <div style="margin-top:8px;"><button type="button" class="btn btn-sm" id="catp-add">➕ ເພີ່ມ ${C.sel.size} ລະຫັດເຂົ້າ Live</button></div>
+  </div>`;
+}
+function lcfCatPickRefresh(keepFocus){
+  const C = lcfCat();
+  const l = document.getElementById("catp-list"); if(l) l.innerHTML = lcfCatPickListHtml();
+  const ch = document.getElementById("catp-chips"); if(ch) ch.innerHTML = lcfCatChips(C.pf, "data-catp-f");
+  const b = document.getElementById("catp-add"); if(b) b.textContent = "➕ ເພີ່ມ "+C.sel.size+" ລະຫັດເຂົ້າ Live";
+}
+async function lcfCatPickAdd(){
+  const C = lcfCat(); const L = lcf(); const ids = Array.from(C.sel);
+  if(!ids.length){ showToast("ຕິກເລືອກລະຫັດກ່ອນ", "error"); return; }
+  const b = document.getElementById("catp-add"); if(b) b.disabled = true;
+  try{
+    const res = await lcfRpc("cf_session_add_from_catalog", {p_session_id: L.sessionId, p_label_ids: ids});
+    if(!res || res.status!=="ok"){ if(b) b.disabled = false; showToast("ຜົນ: "+(res && res.status || "?"), "error"); return; }
+    showToast("✅ ເພີ່ມເຂົ້າ Live ແລ້ວ "+fmt(res.added)+" ລະຫັດ"+(res.asked>res.added?" (ຂ້າມ "+fmt(res.asked-res.added)+" ທີ່ມີແລ້ວ)":""));
+    C.sel.clear(); L.catPick = false;
+    await loadLiveCfSessionData(true); render();
+  }catch(e){ if(b) b.disabled = false; showToast("⚠️ "+lcfErr(e), "error"); }
+}
+function lcfPriceSrcHtml(s){
+  const cur = s.price_source || "pos1";
+  return `<div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:10px;">
+    <span><b>💲 ລາຄາໃນ Live ນີ້:</b></span>
+    ${LCF_PRICE_SRC.map(([k,t])=>`<button type="button" class="btn btn-sm ${cur===k?"":"btn-outline"}" data-lcf-psrc="${k}" ${s.status==="ended"?"disabled":""}>${cur===k?"✅ ":""}${t}</button>`).join("")}
+    <span class="small-muted" style="flex-basis:100%;">ລະຫັດທີ່ແກ້ລາຄາດ້ວຍ ✏️ ຫຼື ລະຫັດໂປຣ 🔥 ຍັງໃຊ້ລາຄາທີ່ແກ້ໄວ້. ອໍເດີທີ່ CF ແລ້ວບໍ່ປ່ຽນ.</span>
+  </div>`;
 }
 /* ---------- v9.34: 📦 order tracking view (all Live CF orders of all Lives) ---------- */
 const LCF_TRACK_FILTERS = [
@@ -14105,9 +14340,10 @@ function renderLcfNewForm(){
             : `<input type="text" id="lcf-new-page-text" value="${esc(f.pageId)}" placeholder="Page ID">`}
         </label>
         <label>ຈອງສະຕັອກ (ນາທີ, 0 = ບໍ່ປ່ອຍ)<input type="number" id="lcf-new-hold" min="0" value="${esc(f.holdMinutes)}"></label>
-        <label>📋 ເອົາລະຫັດສິນຄ້າຈາກ<select id="lcf-new-from"><option value="">— ບໍ່ເອົາ (Live ເປົ່າ) —</option>${lcfCopyFromOpts("", f.copyFrom===undefined ? (L.sessionId||"") : f.copyFrom)}</select></label>
+        <label>📋 ເອົາລະຫັດສິນຄ້າຈາກ<select id="lcf-new-from"><option value="">— ບໍ່ເອົາ (Live ເປົ່າ) —</option>${lcfCopyFromOpts("", f.copyFrom||"")}</select></label>
+        <label>💲 ລາຄາໃນ Live<select id="lcf-new-psrc">${LCF_PRICE_SRC.map(([k,t])=>`<option value="${k}" ${(f.priceSource||"pos1")===k?"selected":""}>${t}</option>`).join("")}</select></label>
       </div>
-      <div class="small-muted" style="margin-top:6px;">ລະຫັດ, ລາຄາ, ລະຫັດໂປຣ 🔥 ແລະ ຮູບ ໃຊ້ຄືນໄດ້. ອໍເດີ ແລະ ຍອດຂາຍ ຂອງ Live ໃໝ່ ເລີ່ມຈາກ 0.</div>
+      <div class="small-muted" style="margin-top:6px;">ສ້າງແລ້ວ ໄປ ⚙️ ຕັ້ງຄ່າ Live → ສິນຄ້າ → 📚 ດຶງຈາກຄັງສິນຄ້າ ເພື່ອເລືອກລະຫັດທີ່ຈະໄລຟ໌. ອໍເດີ ແລະ ຍອດຂາຍ ຂອງ Live ໃໝ່ ເລີ່ມຈາກ 0.</div>
       <div style="margin-top:12px; display:flex; gap:8px;">
         <button class="btn btn-sm" id="lcf-new-save">💾 ສ້າງ</button>
         <button class="btn btn-sm btn-outline" id="lcf-new-cancel">ຍົກເລີກ</button>
@@ -14200,6 +14436,7 @@ function renderLcfSetup(s){
       </div>`}`;
   } else if(tab==="products"){
     body = `
+      ${lcfPriceSrcHtml(s)}
       ${sec("ສິນຄ້າທີ່ໄລ້ໃນ Live ນີ້", "ເລືອກສິນຄ້າ ແລະ ກຳນົດລະຫັດ — ລູກຄ້າພິມລະຫັດ (ເຊັ່ນ A1 ຫຼື A1 2) ເພື່ອສັ່ງ")}
       <div style="background:var(--tint-highlight); border-radius:8px; padding:10px 14px; margin-bottom:10px;">
         <span class="small-muted">ສິນຄ້າທີ່ກຳລັງຂາຍ (ຄອມເມັ້ນ "CF" ເປົ່າໆ ຈະຖືກນັບເປັນສິນຄ້ານີ້)</span>
@@ -14208,9 +14445,11 @@ function renderLcfSetup(s){
       <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
         <a class="btn btn-sm" href="https://pos.touktashop.online/#stock/live" target="_blank" rel="noopener" style="text-decoration:none;">🏪 ເລືອກສິນຄ້າຈາກ POS (ແນະນຳ)</a>
         <button class="btn btn-sm btn-outline" id="lcf-set-product">➕ ເພີ່ມສິນຄ້າເຂົ້າ Live</button>
+        ${s.status!=="ended" ? `<button class="btn btn-sm ${L.catPick?"":"btn-outline"}" id="lcf-catpick-toggle">📚 ດຶງຈາກຄັງສິນຄ້າ</button>` : ""}
         ${s.status!=="ended" ? `<button class="btn btn-sm btn-outline" id="lcf-copy-toggle">📋 ເອົາລະຫັດຈາກ Live ອື່ນ</button>` : ""}
         ${L.currentProduct ? `<button class="btn btn-sm btn-outline" id="lcf-clear-product">ລ້າງສິນຄ້າທີ່ກຳລັງຂາຍ</button>` : ""}
       </div>
+      ${L.catPick && s.status!=="ended" ? lcfCatPickHtml(s) : ""}
       ${L.copyOpen && s.status!=="ended" ? `<div style="background:var(--tint-highlight); border-radius:8px; padding:10px 14px; margin-bottom:10px; display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
         <span>📋 ເອົາລະຫັດ + ລາຄາ ຈາກ:</span>
         <select id="lcf-copy-from" style="flex:1; min-width:200px;"><option value="">— ເລືອກ Live —</option>${lcfCopyFromOpts(s.id, "")}</select>
@@ -17044,7 +17283,7 @@ function attachLiveCfEvents(){
   const L = lcf();
   const $ = id => document.getElementById(id);
   const on = (id, fn) => { const el=$(id); if(el) el.addEventListener("click", fn); };
-  lcfPromoHook();
+  lcfPromoHook(); lcfCatHook(); // v9.84
   on("lcf-reload", ()=>{ loadLiveCfSessions(true); if(L.view==="track") lcfTrackLoad(); });
   if(L.view==="track"){ // v9.34: tracking view
     const T = lcfTrackState();
@@ -17086,6 +17325,7 @@ function attachLiveCfEvents(){
   const npt = $("lcf-new-page-text"); if(npt) npt.addEventListener("input", e=>{ L.newForm.pageId = e.target.value.trim(); });
   const nh = $("lcf-new-hold"); if(nh) nh.addEventListener("input", e=>{ L.newForm.holdMinutes = e.target.value; });
   const nf = $("lcf-new-from"); if(nf) nf.addEventListener("change", e=>{ L.newForm.copyFrom = e.target.value; });
+  const nps = $("lcf-new-psrc"); if(nps) nps.addEventListener("change", e=>{ L.newForm.priceSource = e.target.value; });
   on("lcf-new-save", async ()=>{
     const f = L.newForm;
     if(!f.title.trim()){ showToast("ໃສ່ຊື່ Live ກ່ອນ", "error"); return; }
@@ -17093,11 +17333,12 @@ function attachLiveCfEvents(){
     try{
       const {data, error} = await sb.from("live_sessions").insert({
         title: f.title.trim(), fb_page_id: String(f.pageId), status:"draft",
-        reserve_minutes: Math.max(0, parseInt(f.holdMinutes,10)||0), created_by: STATE.currentUser ? STATE.currentUser.name : ""
+        reserve_minutes: Math.max(0, parseInt(f.holdMinutes,10)||0), created_by: STATE.currentUser ? STATE.currentUser.name : "",
+        price_source: (nps && nps.value) || f.priceSource || "pos1"
       }).select().single();
       if(error) throw error;
       const fromId = nf ? nf.value : "";
-      L.showNew = false; L.newForm.title = ""; L.newForm.copyFrom = undefined; L.sessionId = data.id;
+      L.showNew = false; L.newForm.title = ""; L.newForm.copyFrom = ""; L.sessionId = data.id; L.view = "setup"; L.catPick = true; L.setupTab = "products"; lcfSetViewPref("setup"); lcfSetSetupTabPref("products");
       showToast("✅ ສ້າງ Live ແລ້ວ — ກົດ 🔍 ຫາ Live ຈາກເພຈ ເມື່ອເລີ່ມອອກອາກາດ");
       if(fromId) await lcfCopyProducts(data.id, fromId);
       await loadLiveCfSessions(true);
@@ -17117,6 +17358,7 @@ function attachLiveCfEvents(){
     render();
   });
   on("lcf-copy-toggle", ()=>{ L.copyOpen = !L.copyOpen; render(); });
+  on("lcf-catpick-toggle", ()=>{ L.catPick = !L.catPick; if(L.catPick) lcfCatLoad(true).then(lcfCatPickRefresh); render(); });
   on("lcf-copy-go", async ()=>{
     const from = ($("lcf-copy-from")||{}).value; if(!from){ showToast("ເລືອກ Live ກ່ອນ", "error"); return; }
     const btn = $("lcf-copy-go"); if(btn) btn.disabled = true;
@@ -17219,6 +17461,7 @@ function attachLiveCfEvents(){
   on("lcf-view-monitor", ()=>{ L.view = "monitor"; lcfSetViewPref("monitor"); render(); });
   on("lcf-view-orders", ()=>{ L.view = "orders"; lcfSetViewPref("orders"); render(); });
   on("lcf-view-track", ()=>{ L.view = "track"; lcfSetViewPref("track"); render(); });
+  on("lcf-view-catalog", ()=>{ L.view = "catalog"; lcfSetViewPref("catalog"); lcfCatLoad(true).then(render); render(); });
   on("lcf-view-overlay", ()=>{ L.view = "overlay"; lcfSetViewPref("overlay"); render(); });
   on("lcf-voice-open", ()=>{ lcfVoice.open = !lcfVoice.open; if(lcfVoice.open) lcfVoiceLoad(); render(); });
   // v9.40: product list filters (in place)

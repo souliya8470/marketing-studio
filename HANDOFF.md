@@ -1144,3 +1144,8 @@ Tar: couriers' branches mark parcels after 18:00, so pickup detection must run 2
 ### 2026-12-15 — Live price = POS "price 1" for every Live (DB only, index.html NOT touched)
 - Tar chose "every Live always uses price 1". `cf_live_price` now returns `pos_products.price_1` (fallback online price, then the newest POS live-label price ≥ 1000). Before: the POS live-label price came first (e.g. A232 label 102,000 vs price 1 97,000).
 - Used by cf_session_products / cf_create_item / cf_overlay_item / cf_overlay_list / _cf_label_ensure, so the table, the OBS price tag and new CF orders all follow price 1. A per-code price (`price_override`, ✏️ / promo 🔥) still wins; orders already placed keep their price.
+
+### 2026-12-15 — v9.84 Live catalog (📚 ຄັງສິນຄ້າ Live) + price source per Live
+- DB: `live_sessions.price_source` ('pos1' default | 'excel'); `cf_price_by_source(src, shop, product)` (plpgsql; SQL CASE version was 3x slower) now used by cf_session_products / cf_create_item / cf_overlay_item / cf_overlay_list (cf_session_products ~100 ms for 814 rows). 'excel' = old label rule, 'pos1' = cf_live_price (price 1).
+- DB: table `live_catalog_images(product_id pk, image_path, ...)` (RLS any_session_ok); `cf_product_image` prefers it; `pack_thumb_todo_k` also thumbnails it. RPCs `cf_catalog_list(shop)`, `cf_catalog_set(label_id, code, excel_price)` (edits pos_live_labels = POS label list), `cf_session_add_from_catalog(session, label_ids[])`.
+- App: view "📚 ຄັງສິນຄ້າ Live"; setup → products: "💲 ລາຄາໃນ Live ນີ້" buttons + "📚 ດຶງຈາກຄັງສິນຄ້າ" picker; new-Live form has price select and opens the picker after create.
