@@ -1129,3 +1129,14 @@ Fix (migration `arrival_queue_order_and_limit`): `pancake_arrivals_to_send` / `w
 - Root cause of part of the delay: scan every 30 min + SQL `arrival_still_waiting` only allows sends while the newest scan is <=15 min old, so sends happen in a 15-min window after each scan (plus queue limit, fixed earlier today).
 - PC `C:\n8n-data\bridge-server.js`: `arrivalMarkTick` interval constant `ARRIVAL_SCAN_EVERY_MS = 10 * 60 * 1000` (was 30 min), window still 08:30-17:00 Laos, ports 9222 then 9223. Backup `bridge-server.js.bak-20261215`. Written to the PC but NOT active until the bridge is restarted (restart-bridge.bat) — Tar to do it at a quiet moment (restart interrupts running Chrome jobs). Verify afterwards: `courier_bill_arrivals.last_seen_at` moves every ~10 min.
 - Caveat: scans share the Chrome lanes (9222/9223) with COD/returns/bill-image scripts; if scans start timing out, go back to 15 min.
+
+## 2026-12-15 — Arrival scan + pickup tagging 24 h, pickup rule 30 min (Tar)
+Tar: couriers' branches mark parcels after 18:00, so pickup detection must run 24 h; tag swap after the bill is gone must take at most ~30 min, not 90.
+- Migration `arrival_24h_scan_pickup_30min`:
+  - `arrival_pickups_to_tag`: bill missing from the courier's arrived scans > 30 min (was 90; scans every 10 min = 3 scans). Guards unchanged (scan <45 min old, same courier's other bills still listed, not returned/cancelled; staff status 3/4 = immediate).
+  - cron job 44 `arrival-pickup-tagger-every-10min` schedule `*/10 * * * *` (24 h; was `*/10 1-11 * * *`).
+  - `cf_arrivals_to_send`: Live CF arrival Messenger message only 08:00–19:55 Laos (scans now run at night; arrived_at is still marked at night, the message waits for the morning).
+  - `pancake_arrivals_to_send` / `wa_arrivals_to_send`: returned `first_seen_at` is moved into sending hours (seen before 08:00 -> that day 08:00; seen after 19:50 -> next day 08:00) so a parcel that arrives at night gets "day 1" text in the morning, not "2 ມື້". Edge functions unchanged (v12 / v9).
+  - Customer arrival messages unchanged: cron 42/43 `*/5 1-12 * * *` UTC = 08:00–19:55 Laos.
+- PC `C:\n8n-data`: `arrival-mark-cf.js` window 0–24 h (backup `arrival-mark-cf.js.bak-20261215`); `bridge-server.js` timer no longer limited to 08:30–17:00 (still every 10 min, ports 9222 then 9223). bridge-server.js needs a bridge restart (restart-bridge.bat) to take effect; the script change is picked up on the next run.
+- Watch: night scans share Chrome lanes with the 01:00 catch-up jobs; if night scans fail repeatedly (Anousith/HAL logout, circuit breaker), the tagger simply does nothing (guard: newest scan <45 min old). Rollback: restore `bridge-server.js.bak-20261215` + `arrival-mark-cf.js.bak-20261215`.
