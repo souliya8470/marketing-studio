@@ -1110,3 +1110,12 @@ Tar: some customers cannot pay by transfer first; staff need a clear note so nob
 - Tar's screenshot showed Live CF with every tab at 0. Nothing was lost: the 12-11 Live orders sit in the ENDED session "Live Touk Shop (04/12/2026)" (11 orders: CF000092 Mai Phetmany 789,000 kip `slip_attached` since 12-11 17:50 = still waiting for staff to confirm/hand off; 6 cancelled tests; 4 expired with total 0). The page had defaulted to the newest empty draft "ໂປຣ12.12" (old rule: live -> newest draft -> newest).
 - New rule in `loadLiveCfSessions`: live -> Live with the most waiting orders (status open/slip_attached, from `live_cf_orders`) -> newest draft -> newest. Dropdown options show "· ⏳ N ຄ້າງ" for Lives with waiting orders (`L.pendingBySession`).
 - NOT tested in a logged-in browser (syntax check only). Open: CF000092 slip still needs a person to confirm (`✅ ຢືນຢັນສະລິບ`).
+
+## 2026-12-15 — Arrival messages: same-day auto-retry (session_01GD55sr3b2sR2jARNUGwfdf)
+Why: 12-14 Facebook/Pancake outage ("no page session" on WhatsApp 11:35–13:10) made 8 bills fail; a failed row blocked the bill for the rest of the day, so they went out next day as "2 ມື້".
+- Migration `arrival_retry_failed_same_day`: `pancake_arrival_msgs.attempts`, `last_try_at`; `arrival_retryable(status,error,attempts,last_try_at)`; `arrival_claim(...)` (atomic claim / takeover); rewrote `pancake_arrivals_to_send` + `wa_arrivals_to_send`.
+- Retried: failed with "no page session" / "Server internal error" / timeout / temporary / fetch failed; max 3 tries, ≥25 min apart; 'sending' stuck >15 min. NOT retried: "(#10) outside allowed window", "(#551) cannot contact", other errors.
+- Non-retryable rows of today now block the bill for the day (no more starving the limit of 3).
+- Edge functions: `pancake-send-arrival` v12, `wa-arrival-sender` v9 (both use RPC `arrival_claim`). Cron unchanged (every 5 min, Laos 08:00–19:55).
+- Tested: `arrival_retryable` truth table only; no live outage test yet.
+- Not built: alert when WhatsApp page session drops.
