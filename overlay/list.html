@@ -11,6 +11,9 @@
   v1.1: texts no longer say "type CF" (comments with just the code, e.g. A11, are captured).
   v1.2 (2026-12-15, Tar: "while the list is scrolling at A900 and I add A100, A100 must pop up at once"): rows come newest first; when a NEW code
   arrives the list jumps back to the top, holds still for 6 s and the new row glows.
+  v1.3 (same evening, Tar: "do not put it on top; let it come up from the bottom smoothly like the others"): the list keeps its own order
+  (oldest first, the server sends newest first); a new code is slotted in right after the row now at the bottom edge, so it scrolls
+  in from below with the normal movement, no jump, no pause; it still glows for 6 s.
   Rows = codes put on screen in this Live (🎬 or 📌, live_session_products.overlay_shown_at) or every open code (mode "all"),
   in code order; the code on screen now is highlighted. Settings in live_sessions.overlay_list {on, mode, speed, title, theme},
   read every 3 s with cf_overlay_list. URL options: &test=1 checkerboard, &demo=1 sample rows (no database).
@@ -93,7 +96,15 @@
     return '<div class="row' + (it.now ? ' now' : '') + (fresh ? ' fresh' : '') + '"><div class="th">' + thumb + '</div><div class="mid"><span class="code">' + (it.now ? "🔴 " : "") + esc(it.code) + '</span><span class="nm">' + esc(it.name || "") + '</span></div>'
       + '<div class="pr"><span class="u">' + unit + '</span>' + old + '<span class="v">' + fmt(it.price) + '<span class="k">ກີບ</span></span></div></div>';
   }
-  var rowsHtml = "", prevCodes = null, freshCodes = [], freshUntil = 0, lastItems = [], freshTimer = null;
+  var rowsHtml = "", order = null, freshCodes = [], freshUntil = 0, lastItems = [], freshTimer = null;
+  // v1.3: index (in order) after which a new row must go so it comes in next from the bottom edge
+  function insertAt(){
+    var rows = track.firstChild ? track.firstChild.querySelectorAll(".row") : [];
+    if(!loopH || !rows.length) return order.length;          // no scrolling: just add at the end (visible at the bottom)
+    var vb = (y + view.clientHeight) % loopH;                  // bottom edge, inside one copy of the list
+    for(var i = 0; i < rows.length; i++){ if(rows[i].offsetTop + rows[i].offsetHeight > vb) return Math.min(order.length, i + 1); }
+    return order.length;
+  }
   function measure(){
     if(!rowsHtml){ track.innerHTML = ""; loopH = 0; return; }
     track.innerHTML = '<div class="grp">' + rowsHtml + '</div>';
@@ -118,19 +129,27 @@
     document.getElementById("foot").style.display = foot === "-" ? "none" : "block";
     if(foot && foot !== "-") document.getElementById("foot").textContent = foot.slice(0, 60);
     loadFont(d.style || {});
-    var codes = items.map(function(it){ return String(it.code); });
-    if(prevCodes){
-      var nw = codes.filter(function(c){ return !prevCodes[c]; });
-      if(nw.length){ // v1.2: a new code -> back to the top, hold 6 s, glow
-        freshCodes = nw; freshUntil = Date.now() + 6000; y = 0; pauseUntil = performance.now() + 6000;
-        track.style.transform = "translate3d(0,0,0)";
+    var by = {}; items.forEach(function(it){ by[String(it.code)] = it; });
+    if(!order){
+      order = items.map(function(it){ return String(it.code); });
+      if(d.mode !== "all") order.reverse();                    // oldest first, newest at the end
+    } else {
+      order = order.filter(function(c){ return by[c]; });
+      var have = {}; order.forEach(function(c){ have[c] = 1; });
+      var nw = items.map(function(it){ return String(it.code); }).filter(function(c){ return !have[c]; });
+      if(d.mode !== "all") nw.reverse();
+      if(nw.length){
+        var at = insertAt(); order.splice.apply(order, [at, 0].concat(nw));
+        var oldLoop = loopH, wrapped = loopH && (y + view.clientHeight > loopH); // view spans the end of copy 1 + start of copy 2
+        freshCodes = nw; freshUntil = Date.now() + 6000;
         clearTimeout(freshTimer); freshTimer = setTimeout(function(){ freshCodes = []; var h2 = lastItems.map(rowHtml).join(""); if(h2 !== rowsHtml){ rowsHtml = h2; measure(); } }, 6100);
       }
     }
-    prevCodes = {}; codes.forEach(function(c){ prevCodes[c] = 1; });
+    items = order.map(function(c){ return by[c]; });
     lastItems = items;
     var h = items.map(rowHtml).join("");
     if(h !== rowsHtml){ rowsHtml = h; measure(); }
+    if(typeof wrapped !== "undefined" && wrapped && loopH && oldLoop){ y = (y + (loopH - oldLoop)) % loopH; track.style.transform = "translate3d(0," + (-y).toFixed(1) + "px,0)"; } // keep what is on screen still
   }
   window.addEventListener("resize", measure);
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(measure);

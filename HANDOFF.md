@@ -1160,3 +1160,4 @@ Tar: couriers' branches mark parcels after 18:00, so pickup detection must run 2
 - 2026-12-15 (DB): `cf_overlay_list` orders the CF code table by the time the code was ticked 📋 (manual) / shown (shown mode), newest on top.
 - 2026-12-15 (DB): cf_overlay_ticker prepends a message with the names of customers of the live Live whose payment message failed (open, total>0, payment_msg_status failed, last 90 min): '📩 ຮ້ານສົ່ງຂໍ້ຄວາມຫາບໍ່ໄດ້: names — ກະລຸນາທັກແຊັດມາຫາເພຈກ່ອນເດີ້ 💌'. Turn off per ticker config with unreach:false (no UI yet).
 - 2026-12-15 overlay/list.html v1.2: when a new code joins the CF table, the list jumps to the top, holds 6 s and the new row glows (rows are newest first from cf_overlay_list).
+- 2026-12-15 overlay/list.html v1.3: no jump to top any more; list keeps its own order (oldest first) and a new code is slotted in right after the row at the bottom edge, so it scrolls in from below smoothly and glows 6 s.
