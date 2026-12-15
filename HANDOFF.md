@@ -1151,3 +1151,4 @@ Tar: couriers' branches mark parcels after 18:00, so pickup detection must run 2
 - App: view "📚 ຄັງສິນຄ້າ Live"; setup → products: "💲 ລາຄາໃນ Live ນີ້" buttons + "📚 ດຶງຈາກຄັງສິນຄ້າ" picker; new-Live form has price select and opens the picker after create.
 - 2026-12-15 v9.85: new-Live form field is now "📚 ລະຫັດສິນຄ້າ" (pick from catalog / take all catalog codes / empty), no old Lives listed; setup "copy from Live" lists only used Lives.
 - 2026-12-15 v9.86: CF code table (overlay/list) mode "manual": 📋 button per row in the 🎬 tab sets `live_session_products.overlay_listed_at`; `cf_overlay_list` mode manual shows only those (pins don't touch it). `cf_session_products` returns overlay_listed_at. Live "toukshop 15/12/2026" (63fb4dce) set to manual.
+- 2026-12-15 v9.87: Live CF remembers the last opened Live across reloads (localStorage lcf_session_id), unless ended.

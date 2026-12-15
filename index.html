@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.86"; // v9.86 NEW (Tar 2026-12-15, "the pinned pictures are the products I push; the CF code table must be a separate choice, pinning must not put the code into the table"): table mode "manual" (📋 ເລືອກເອງ): new 📋 button on every row of the 🎬 tab toggles live_session_products.overlay_listed_at; cf_overlay_list mode manual shows only those rows, 📌 / 🎬 no longer change it. "🧹 ເລີ່ມລາຍການໃໝ່" clears both overlay_shown_at and overlay_listed_at. The modes "shown" (pinned/shown codes) and "all" stay. Today's Live "toukshop 15/12/2026" was switched to manual in the DB.
+const APP_VERSION = "9.87"; // v9.87 FIX (Tar 2026-12-15, "after a refresh the Live dropdown jumps to another Live and I have to pick mine again"): the Live last opened is remembered (localStorage lcf_session_id, written in loadLiveCfSessionData) and chosen first after a reload, as long as it is not ended; otherwise the old rule (live -> Live with waiting orders -> draft -> newest).
+// (previous text of this slot, kept) const APP_VERSION = "9.86"; // v9.86 NEW (Tar 2026-12-15, "the pinned pictures are the products I push; the CF code table must be a separate choice, pinning must not put the code into the table"): table mode "manual" (📋 ເລືອກເອງ): new 📋 button on every row of the 🎬 tab toggles live_session_products.overlay_listed_at; cf_overlay_list mode manual shows only those rows, 📌 / 🎬 no longer change it. "🧹 ເລີ່ມລາຍການໃໝ່" clears both overlay_shown_at and overlay_listed_at. The modes "shown" (pinned/shown codes) and "all" stay. Today's Live "toukshop 15/12/2026" was switched to manual in the DB.
 // (previous text of this slot, kept) const APP_VERSION = "9.85"; // v9.85 CHANGE (Tar 2026-12-15, "the new-Live box 'copy codes from' lists old Lives of other pages that we never used; I want it to say: codes from the Live catalog"): the "➕ Live ໃໝ່" form field is now "📚 ລະຫັດສິນຄ້າ" with 3 choices: 📚 pick from the Live catalog (default, opens the tick picker after create) / 📚 take every visible catalog code (cf_session_add_from_catalog with all labels) / empty Live. Old Lives are no longer listed there. The "📋 ເອົາລະຫັດຈາກ Live ອື່ນ" list in setup only shows Lives that were really used (not a never-started draft).
 // (previous text of this slot, kept) const APP_VERSION = "9.84"; // v9.84 NEW (Tar 2026-12-15, "products, pictures, names and CF codes should live in ONE place set up once; for each new Live I tick only the codes I sell; the price must be selectable per Live: the Excel price or POS price 1 like the shop counter"): (1) new Live CF view "📚 ຄັງສິນຄ້າ Live" = the central catalog (every POS live label: code, name, Excel price = pos_live_labels.price, POS price 1, stock, picture). Search, filter no-picture/picture/hidden, 📷 upload per row, 📤 many pictures at once (file name = code), ✏️ edit code + Excel price (RPC cf_catalog_set, code unique per shop), 🗑 remove picture. Pictures go to the new table live_catalog_images (one per product, path cat/<product>-<ts>) and cf_product_image now prefers it, so every Live/page shows it (a Live row with its own picture still wins). (2) ⚙️ setup → products: "📚 ດຶງຈາກຄັງສິນຄ້າ" picker with search/chips, tick boxes, "select all shown", codes already in the Live are greyed; RPC cf_session_add_from_catalog adds the ticked labels with their catalog code. A new Live opens this picker right after it is created. (3) per-Live price source live_sessions.price_source (pos1 = POS price 1 default, excel = POS live-label/Excel price, the old rule) via cf_price_by_source, used by cf_session_products / cf_create_item / cf_overlay_item / cf_overlay_list; buttons "💲 ລາຄາໃນ Live ນີ້" in the products tab and a select in the new-Live form. ✏️ / 🔥 per-code prices still win. The new-Live form no longer pre-selects "copy codes from" (the catalog picker replaces it; the copy option stays).
 // (previous text of this slot, kept) const APP_VERSION = "9.83"; // v9.83 FIX (Tar 2026-12-14, screenshot of Live CF: "I do not see the orders that were paid / need slip check, where did they go?"): NOTHING was lost - after a Live ended the page opened the newest EMPTY draft Live ("ໂປຣ12.12") instead of the ended Live that still had orders (CF000092, 789,000 kip, slip attached, waiting 3 days). loadLiveCfSessions now picks: Live that is live -> else the Live with the most waiting orders (status open / slip_attached; ties = newest) -> else newest draft -> else newest. The Live dropdown shows "⏳N ຄ້າງ" on every Live that has waiting orders, so they are visible from any selected Live. No DB change.
@@ -1843,7 +1844,7 @@ const APP_VERSION = "9.86"; // v9.86 NEW (Tar 2026-12-15, "the pinned pictures a
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.85"; // (v9.85 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.86"; // (v9.86 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.81"; // (v9.81 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.80"; // (v9.80 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.68"; // (v9.68 text kept in the history comment lines of APP_VERSION above)
@@ -2031,7 +2032,7 @@ const APP_VERSION_PREV = "9.85"; // (v9.85 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.84"; // (v9.84 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.85"; // (v9.85 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.80"; // (v9.80 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.79"; // (v9.79 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.67"; // (v9.67 text kept in the history comment lines above)
@@ -13734,8 +13735,11 @@ async function loadLiveCfSessions(keepSelection){
       (pr.data||[]).forEach(o=>{ L.pendingBySession[o.session_id] = (L.pendingBySession[o.session_id]||0) + 1; });
     }catch(e2){ console.error("pending count failed:", e2); }
     if(!L.sessionId || !keepSelection || !L.sessions.find(s=>s.id===L.sessionId)){
+      // v9.87: after a refresh keep the Live the user chose last (unless it has ended)
+      let mem = null; try{ mem = localStorage.getItem("lcf_session_id"); }catch(e){}
+      const memS = mem ? L.sessions.find(s=>s.id===mem && s.status!=="ended") : null;
       const pend = L.sessions.filter(s=>L.pendingBySession[s.id]).sort((a,b)=>(L.pendingBySession[b.id]-L.pendingBySession[a.id]) || (String(b.created_at).localeCompare(String(a.created_at))))[0];
-      const live = L.sessions.find(s=>s.status==="live") || pend || L.sessions.find(s=>s.status==="draft") || L.sessions[0];
+      const live = memS || L.sessions.find(s=>s.status==="live") || pend || L.sessions.find(s=>s.status==="draft") || L.sessions[0];
       L.sessionId = live ? live.id : "";
     }
     if(!L.pages.length) lcfLoadPages(true);
@@ -13751,6 +13755,7 @@ async function loadLiveCfSessionData(silent, _retried){
   const L = lcf();
   const s = lcfSession();
   if(!s){ L.orders=[]; L.items=[]; L.comments=[]; L.feed=[]; L.lsp=[]; L.currentProduct=null; if(!silent) render(); return; }
+  try{ localStorage.setItem("lcf_session_id", s.id); }catch(e){} // v9.87
   try{
     const [oRes, iRes, cRes, lRes, fRes, aRes, flRes] = await Promise.all([
       sb.from("live_cf_orders").select("*, payments:live_cf_payments(id,slip_url,amount_kip,paid_at,ref,bank,verified,via,created_at,voided_at)").eq("session_id", s.id).order("created_at",{ascending:true}),
