@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.89"; // v9.89 NEW (Tar 2026-12-15, "I put 50 codes into the CF table and want to take out only 7-8, now I can only clear them all"): the 📋 table box in the 🎬 tab lists the codes now in the table (manual mode: overlay_listed_at, shown mode: overlay_shown_at, oldest first like the OBS table) as chips with ✕; ✕ clears that one row's timestamp. "All" mode explains to use 🔒 instead.
+const APP_VERSION = "9.90"; // v9.90 NEW (Tar 2026-12-15, "with many codes in the table I cannot find the one to take out: add a small search box"): 🔍 input in the "📋 ໃນຕາຕະລາງຕອນນີ້" box filters the chips by code or name as you type (L.lsInQ kept across re-renders), ✕ works as before.
+// (previous text of this slot, kept) const APP_VERSION = "9.89"; // v9.89 NEW (Tar 2026-12-15, "I put 50 codes into the CF table and want to take out only 7-8, now I can only clear them all"): the 📋 table box in the 🎬 tab lists the codes now in the table (manual mode: overlay_listed_at, shown mode: overlay_shown_at, oldest first like the OBS table) as chips with ✕; ✕ clears that one row's timestamp. "All" mode explains to use 🔒 instead.
 // (previous text of this slot, kept) const APP_VERSION = "9.88"; // v9.88 NEW (Tar 2026-12-15, "ChatGPT already drew the code and price into the pictures of A766 / A767: let me switch off our crown/code/price tag only for some codes"): 🏷️ button on every row of the 🎬 tab (next to 📌 / 📋) toggles live_product_opts.no_tag for that PRODUCT (so it stays off in every Live); cf_overlay_item returns notag and cf_overlay_get sets tag=false for it; cf_session_products returns no_tag. The Live-wide checkbox "🏷️ ໃສ່ລະຫັດ + ລາຄາ..." still switches the tag off for all.
 // (previous text of this slot, kept) const APP_VERSION = "9.87"; // v9.87 FIX (Tar 2026-12-15, "after a refresh the Live dropdown jumps to another Live and I have to pick mine again"): the Live last opened is remembered (localStorage lcf_session_id, written in loadLiveCfSessionData) and chosen first after a reload, as long as it is not ended; otherwise the old rule (live -> Live with waiting orders -> draft -> newest).
 // (previous text of this slot, kept) const APP_VERSION = "9.86"; // v9.86 NEW (Tar 2026-12-15, "the pinned pictures are the products I push; the CF code table must be a separate choice, pinning must not put the code into the table"): table mode "manual" (📋 ເລືອກເອງ): new 📋 button on every row of the 🎬 tab toggles live_session_products.overlay_listed_at; cf_overlay_list mode manual shows only those rows, 📌 / 🎬 no longer change it. "🧹 ເລີ່ມລາຍການໃໝ່" clears both overlay_shown_at and overlay_listed_at. The modes "shown" (pinned/shown codes) and "all" stay. Today's Live "toukshop 15/12/2026" was switched to manual in the DB.
@@ -1846,7 +1847,7 @@ const APP_VERSION = "9.89"; // v9.89 NEW (Tar 2026-12-15, "I put 50 codes into t
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.88"; // (v9.88 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.89"; // (v9.89 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.81"; // (v9.81 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.80"; // (v9.80 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.68"; // (v9.68 text kept in the history comment lines of APP_VERSION above)
@@ -2034,7 +2035,7 @@ const APP_VERSION_PREV = "9.88"; // (v9.88 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.87"; // (v9.87 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.88"; // (v9.88 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.80"; // (v9.80 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.79"; // (v9.79 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.67"; // (v9.67 text kept in the history comment lines above)
@@ -16226,9 +16227,16 @@ function lcfListInHtml(t){
   const rows = lcfListInRows(t);
   if(!rows) return `<div class="small-muted">ໂໝດ "ທຸກລະຫັດທີ່ເປີດຂາຍ": ຢາກເອົາລະຫັດອອກຈາກຕາຕະລາງ ໃຫ້ກົດ 🔒 ປິດລະຫັດນັ້ນ.</div>`;
   return `<div style="background:#fff; border:1px solid #e5d4ef; border-radius:8px; padding:8px 10px;">
-    <div style="font-weight:700; margin-bottom:6px;">📋 ໃນຕາຕະລາງຕອນນີ້ (${rows.length}) <span class="small-muted" style="font-weight:400;">— ກົດ ✕ ເພື່ອເອົາອອກສະເພາະລະຫັດນັ້ນ</span></div>
-    ${rows.length ? `<div style="display:flex; flex-wrap:wrap; gap:6px; max-height:180px; overflow:auto;">${rows.map(r=>`<span style="display:inline-flex; align-items:center; gap:4px; padding:3px 4px 3px 10px; border-radius:999px; background:#f3e8fb; border:1px solid #d0a8e6; font-weight:700;" title="${esc(r.name||"")}">${esc(r.code)}<button type="button" data-ls-rm="${esc(r.id)}" title="ເອົາ ${esc(r.code)} ອອກຈາກຕາຕະລາງ" style="border:0; background:#d63a45; color:#fff; border-radius:999px; width:22px; height:22px; line-height:22px; padding:0; cursor:pointer; font-size:12px;">✕</button></span>`).join("")}</div>` : `<div class="small-muted">ຍັງບໍ່ມີ — ກົດ 📋 ຢູ່ແຖວສິນຄ້າ ເພື່ອໃສ່.</div>`}
+    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:6px;"><b>📋 ໃນຕາຕະລາງຕອນນີ້ (${rows.length})</b> <span class="small-muted">— ກົດ ✕ ເພື່ອເອົາອອກສະເພາະລະຫັດນັ້ນ</span>
+      ${rows.length ? `<input type="text" id="ls-in-q" value="${esc(lcf().lsInQ||"")}" placeholder="🔍 ຊອກລະຫັດ / ຊື່" oninput="lcfListInFilter(this.value)" style="margin-left:auto; width:170px; padding:4px 8px;">` : ""}</div>
+    ${rows.length ? `<div style="display:flex; flex-wrap:wrap; gap:6px; max-height:180px; overflow:auto;">${rows.map(r=>`<span data-ls-chip="${esc((String(r.code)+" "+(r.name||"")).toUpperCase())}" style="display:${lcfListInHit(r)?"inline-flex":"none"}; align-items:center; gap:4px; padding:3px 4px 3px 10px; border-radius:999px; background:#f3e8fb; border:1px solid #d0a8e6; font-weight:700;" title="${esc(r.name||"")}">${esc(r.code)}<button type="button" data-ls-rm="${esc(r.id)}" title="ເອົາ ${esc(r.code)} ອອກຈາກຕາຕະລາງ" style="border:0; background:#d63a45; color:#fff; border-radius:999px; width:22px; height:22px; line-height:22px; padding:0; cursor:pointer; font-size:12px;">✕</button></span>`).join("")}</div>` : `<div class="small-muted">ຍັງບໍ່ມີ — ກົດ 📋 ຢູ່ແຖວສິນຄ້າ ເພື່ອໃສ່.</div>`}
   </div>`;
+}
+// v9.90: small search box for the chips (many codes)
+function lcfListInHit(r){ const q = String(lcf().lsInQ||"").trim().toUpperCase(); return !q || (String(r.code)+" "+(r.name||"")).toUpperCase().includes(q); }
+function lcfListInFilter(v){
+  lcf().lsInQ = v; const q = String(v||"").trim().toUpperCase();
+  document.querySelectorAll("[data-ls-chip]").forEach(el=>{ el.style.display = (!q || el.getAttribute("data-ls-chip").includes(q)) ? "inline-flex" : "none"; });
 }
 async function lcfListRowRemove(id){
   const L = lcf(); const s = lcfSession(); const t = lcfList(s); const r = (L.lsp||[]).find(x=>x.id===id); if(!r) return;
