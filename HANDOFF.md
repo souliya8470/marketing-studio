@@ -1154,3 +1154,4 @@ Tar: couriers' branches mark parcels after 18:00, so pickup detection must run 2
 - 2026-12-15 v9.87: Live CF remembers the last opened Live across reloads (localStorage lcf_session_id), unless ended.
 - 2026-12-15 v9.88: per-product 🏷️ tag off (table live_product_opts.no_tag; cf_overlay_item 'notag', cf_overlay_get tag=false, cf_session_products no_tag).
 - 2026-12-15 (DB only): promo codes (price_override) on the OBS picture hide themselves when sold out (cap max_qty reached or stock gone): cf_overlay_item 'sold_out', cf_overlay_get returns visible false (main + slots).
+- 2026-12-15 (DB): cf_session_add_product lets a catalog code with no POS product (pos_live_labels.product_id null; 46 such codes from the Excel import, e.g. A853-A889, A904, A975-A987) be claimed: no dup_code, the label gets linked to the product. A994 now = ເຊລຳມຸນອາ 30ml (added to Live 63fb4dce).
