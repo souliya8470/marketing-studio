@@ -1120,3 +1120,7 @@ Why: 12-14 Facebook/Pancake outage ("no page session" on WhatsApp 11:35–13:10)
 - Tested: `arrival_retryable` truth table only; no live outage test yet.
 - Not built: alert when WhatsApp page session drops.
 - 2026-12-15 later (Tar: "retry until the sending window ends, not max 3"): migration `arrival_retry_until_window_end` — `arrival_retryable` no longer caps attempts (attempts column kept for info only) and spacing is now 15 min (was 25). Retries continue all day until the cron window ends (Laos 19:55, `*/5 1-12 * * *` UTC). Next day the bill gets the normal day-N message. Edge functions unchanged (v12 / v9).
+
+## 2026-12-15 — Arrival queue delay (T109156 arrived/seen 08:30, sent 10:05)
+Cause: each 5-min run sent only 3 per sender, and the queue was ordered by bill id (not by time), with a big scan at 08:30 (16 new bills) plus day-2/3 backlog from the 12-14 outage. Not a per-bill scan/check: the courier scan itself runs every 30 min (first scan of the day ≈08:30).
+Fix (migration `arrival_queue_order_and_limit`): `pancake_arrivals_to_send` / `wa_arrivals_to_send` now order today's new arrivals (day 1) first, then oldest first; cron jobs 42 and 43 `limit` 3 → 8 per run (5 min). No edge function change. Not changed: courier scan every 30 min.
