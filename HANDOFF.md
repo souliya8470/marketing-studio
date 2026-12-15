@@ -1153,3 +1153,4 @@ Tar: couriers' branches mark parcels after 18:00, so pickup detection must run 2
 - 2026-12-15 v9.86: CF code table (overlay/list) mode "manual": 📋 button per row in the 🎬 tab sets `live_session_products.overlay_listed_at`; `cf_overlay_list` mode manual shows only those (pins don't touch it). `cf_session_products` returns overlay_listed_at. Live "toukshop 15/12/2026" (63fb4dce) set to manual.
 - 2026-12-15 v9.87: Live CF remembers the last opened Live across reloads (localStorage lcf_session_id), unless ended.
 - 2026-12-15 v9.88: per-product 🏷️ tag off (table live_product_opts.no_tag; cf_overlay_item 'notag', cf_overlay_get tag=false, cf_session_products no_tag).
+- 2026-12-15 (DB only): promo codes (price_override) on the OBS picture hide themselves when sold out (cap max_qty reached or stock gone): cf_overlay_item 'sold_out', cf_overlay_get returns visible false (main + slots).
