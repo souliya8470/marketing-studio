@@ -1119,3 +1119,4 @@ Why: 12-14 Facebook/Pancake outage ("no page session" on WhatsApp 11:35–13:10)
 - Edge functions: `pancake-send-arrival` v12, `wa-arrival-sender` v9 (both use RPC `arrival_claim`). Cron unchanged (every 5 min, Laos 08:00–19:55).
 - Tested: `arrival_retryable` truth table only; no live outage test yet.
 - Not built: alert when WhatsApp page session drops.
+- 2026-12-15 later (Tar: "retry until the sending window ends, not max 3"): migration `arrival_retry_until_window_end` — `arrival_retryable` no longer caps attempts (attempts column kept for info only) and spacing is now 15 min (was 25). Retries continue all day until the cron window ends (Laos 19:55, `*/5 1-12 * * *` UTC). Next day the bill gets the normal day-N message. Edge functions unchanged (v12 / v9).
