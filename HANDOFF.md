@@ -1234,3 +1234,10 @@ Why (Tar 13:42, Anousith bill 8263488529018 / label T109277): the courier app sa
 - Dry-run tested (no `live`): preview day 0 = "arrived" text, day 1 = "1 ມື້" text, both functions give the same text. No message was sent as a test.
 - Applies from the next messages only; messages already sent keep their old numbers.
 - Edge case to watch: a bill that arrived at 22:00 gets its first message at 08:00 next day with "arrived" wording; if it is still there the following day the text says "1 ມື້" (courier says 1 day on that date too).
+
+## 2026-12-16 Z9 promo review (Pany / Bua) - who cancelled what (data check only, nothing changed)
+- Live 63fb4dce "toukshop 15/12/2026", code Z9 (price_override 9000, max_qty 3). Before 2026-12-16 06:39Z there was NO per-person limit on promo codes (only the max_qty cap); `cf_promo_one_piece_per_person` is the first such rule.
+- Pany Hthaluexay (CF000166) got Z9 pieces at 13:15:22 and 13:15:24; Bua (CF000159) at 13:15:23. 3 pieces = Pany 2 + Bua 1. Her next ~14 comments (13:15:27-13:15:59) were over the cap (oos) and were later cancelled by staff on 12-16 02:13Z.
+- Pany's 2nd piece (comment 1677772273828545) was cancelled 12-15 13:37:47Z by the one-off CLEANUP that came with migration `cf_create_item_dedupe_repeat_comments` (13:37:28Z, see HANDOFF line "repeat-comment dedupe in cf_create_item"): 5 items cancelled (CF000158 A917, CF000166 Z9, CF000232 A834 x3) = same fb_user + same code + same qty within 2 min. Not a promo limit and not a person pressing cancel. The label "CF ຊ້ຳ: ຄອມເມັ້ນດຽວກັນຖືກນັບ 2 ເທື່ອ" was added later by the 12-16 backfill and is inaccurate: the comment ids differ (repeat comments, 2-30 s apart).
+- That is also why `cf_dup` did not stop the 2nd item at 13:15:24: the 2-minute dedupe did not exist yet during that Live.
+- Result: 1 of 3 Z9 pieces freed and never re-taken (oos customers such as Saengphachun Keozaiyavong CF000169 were not re-offered). Not changed; only if Tar asks, staff can add it by hand.
