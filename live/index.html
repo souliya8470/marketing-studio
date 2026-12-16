@@ -102,7 +102,7 @@
 "use strict";
 const SUPABASE_URL = "https://swrijpkkufarddsyqhrh.supabase.co";
 const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3cmlqcGtrdWZhcmRkc3lxaHJoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI5MDQ4ODYsImV4cCI6MjA5ODQ4MDg4Nn0.GoGsR4Z4u4UiCJ03-jZkJAgjJtjD8J4MosiBh4cpths";
-const APP_VERSION = "1.4";
+const APP_VERSION = "1.5";
 const MS = "../";                                   // Marketing Studio (same site, relative: works on marketing.touktashop.online/ and souliya8470.github.io/marketing-studio/)
 const TOKEN = (()=>{ try{ return localStorage.getItem("ms_token_v1")||""; }catch(e){ return ""; } })();
 // same session header as Marketing Studio (ms_ok() policy) — REST gets x-ms-token, Edge Functions get ?t=
@@ -204,6 +204,15 @@ function renderTop(){ const tb = $("todo-badge"); if(tb){ const n = todoCount();
 
 /* ---------------- 2 control room ---------------- */
 const PF = [["all","ທັງໝົດ"],["sold","ຂາຍແລ້ວ"],["promo","🔥 ໂປຣ"],["closed","🔒 ປິດ"],["low","ໃກ້ໝົດ"],["img","ບໍ່ມີຮູບ"]];
+const codeCmp = (a,b) => String(a.code||"").localeCompare(String(b.code||""), "en", {numeric:true, sensitivity:"base"});
+function nextCodeHtml(q){
+  const m = String(q||"").trim().toUpperCase().match(/^([A-Z]+)\d*$/); if(!m) return "";
+  const pre = m[1]; let max = 0, n = 0; const used = new Set();
+  S.lsp.forEach(r=>{ const mm = String(r.code||"").toUpperCase().match(/^([A-Z]+)(\d+)$/); if(mm && mm[1]===pre){ const v = Number(mm[2]); used.add(v); n++; if(v>max) max = v; } });
+  if(!n) return `🆕 ຍັງບໍ່ມີລະຫັດ ${esc(pre)} — ເລີ່ມ <b>${esc(pre)}1</b> ໄດ້`;
+  let gap = 0; for(let i=1;i<max;i++){ if(!used.has(i)){ gap = i; break; } }
+  return `🔢 ລະຫັດ ${esc(pre)}: ມີ ${fmt(n)} · ສູງສຸດ <b>${esc(pre)}${max}</b> · ຕໍ່ໄປ <b>${esc(pre)}${max+1}</b>${gap?` · ຍັງວ່າງ ${esc(pre)}${gap}`:""}`;
+}
 function prodRows(){
   const q = S.q.trim().toUpperCase();
   let rows = S.lsp.slice();
@@ -212,6 +221,8 @@ function prodRows(){
   else if(S.pf==="closed") rows = rows.filter(r=>r.is_open===false);
   else if(S.pf==="low") rows = rows.filter(r=>left(r)<=3);
   else if(S.pf==="img") rows = rows.filter(r=>!imgOf(r));
+  const srt = lsGet("lcf_cfp_sort","asc"); // v1.5: natural code order (B1 … B9, B10), same setting as Marketing Studio
+  if(srt!=="pos") rows.sort((a,b)=> srt==="desc" ? codeCmp(b,a) : codeCmp(a,b));
   if(q){ rows = rows.filter(r=>String(r.code).toUpperCase().includes(q) || String(r.name||"").toUpperCase().includes(q) || String(r.barcode||"")===q);
     rows.sort((a,b)=>(String(b.code).toUpperCase()===q) - (String(a.code).toUpperCase()===q) || (String(b.code).toUpperCase().startsWith(q)) - (String(a.code).toUpperCase().startsWith(q))); }
   return rows;
@@ -244,6 +255,7 @@ function renderProducts(){
   const rows = prodRows(); const max = 120;
   el.innerHTML = rows.length ? rows.slice(0,max).map(prodRowHtml).join("") + (rows.length>max?`<div class="muted" style="padding:8px;">ສະແດງ ${max} ຈາກ ${fmt(rows.length)} — ພິມຄົ້ນຫາ</div>`:"") : `<div class="muted" style="padding:10px;">ບໍ່ພົບສິນຄ້າ</div>`;
   const c = $("prod-count"); if(c) c.textContent = fmt(rows.length) + " / " + fmt(S.lsp.length);
+  const nx = $("next-code"); if(nx) nx.innerHTML = nextCodeHtml(S.q);
 }
 function renderObs(){
   const el = $("obs-now"); if(!el) return; const s = sess(); if(!s){ el.innerHTML = ""; return; }
@@ -284,7 +296,8 @@ function ctrlHtml(){
   return `<div class="grid3">
     <div class="card"><h3>🛍️ ສິນຄ້າໃນ Live <span class="muted" id="prod-count"></span></h3>
       <div style="display:flex; gap:6px; margin-bottom:8px;"><input id="q" placeholder="🔍 ພິມລະຫັດ / ຊື່ / ຍິງບາໂຄດ ແລ້ວ Enter = ຂຶ້ນຈໍ" value="${esc(S.q)}" style="flex:1;" autocomplete="off"><button class="sm" data-act="q-clear">✕</button></div>
-      <div class="seg" style="margin-bottom:6px;">${PF.map(([k,t])=>`<button data-pf="${k}" class="${S.pf===k?"on":""}">${t}</button>`).join("")}</div>
+      <div id="next-code" style="font-size:13.5px; margin:-2px 0 6px;"></div>
+      <div class="seg" style="margin-bottom:6px;">${PF.map(([k,t])=>`<button data-pf="${k}" class="${S.pf===k?"on":""}">${t}</button>`).join("")}<select id="code-sort" style="padding:4px 8px; font-size:13px;">${[["asc","↑ ນ້ອຍ→ໃຫຍ່"],["desc","↓ ໃຫຍ່→ນ້ອຍ"],["pos","ລຳດັບທີ່ເພີ່ມ"]].map(([k,t])=>`<option value="${k}" ${lsGet("lcf_cfp_sort","asc")===k?"selected":""}>${t}</option>`).join("")}</select></div>
       <div class="kbd">Enter = 🎬 ຂຶ້ນຈໍລະຫັດທຳອິດ · Shift+Enter = 📌 ປັກ</div>
       <div id="prod-list" class="scroll"></div></div>
     <div class="card sticky"><h3>📺 ຕອນນີ້ຢູ່ໃນ OBS</h3><div id="obs-now"></div></div>
@@ -620,6 +633,7 @@ document.addEventListener("change", e=>{
   const t = e.target;
   if(t.id==="sel-sess"){ S.sid = t.value; lsSet("lcf_session_id", t.value); S.sess = S.sessions.find(x=>x.id===t.value) || null; S.lsp = []; S.orders = []; S.items = []; S.feed = []; render(); boot(true); return; }
   if(t.id==="slot-max") return setSlotMax(t.value);
+  if(t.id==="code-sort"){ lsSet("lcf_cfp_sort", t.value); renderProducts(); return; }
   if(t.id==="list-mode") return setListMode(t.value);
   if(t.dataset && t.dataset.act==="flag"){ const k = t.dataset.k; return act(async()=>{ const {error} = await sb.from("live_sessions").update({[k]: t.checked}).eq("id", sess().id); if(error) throw error; }, "💾 ບັນທຶກແລ້ວ"); }
 });

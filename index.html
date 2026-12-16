@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.92"; // v9.92 FIX (Tar 2026-12-16, opened the new app from Marketing Studio on souliya8470.github.io/marketing-studio/ and got GitHub 404 at souliya8470.github.io/live/): the "🚀 ເປີດແອັບ Live CF" link is now relative ("live/") so it opens <current site>/live/ on both marketing.touktashop.online and the github.io copy (same origin = same login). live/index.html: links back to Marketing Studio are relative ("../") for the same reason.
+const APP_VERSION = "9.93"; // v9.93 NEW (Tar 2026-12-16, "when I type B in the code search I want the numbers in order, with a choice small→big or big→small, so I can see which codes are used; the letter is not fixed: A, B, C …"): the 📋 product list of the Live CF setup is sorted NATURALLY by code (B1, B2 … B9, B10 — not B1, B10, B2) with a select "↑ ລະຫັດ ນ້ອຍ→ໃຫຍ່" (default) / "↓ ໃຫຍ່→ນ້ອຍ" / "ລຳດັບທີ່ເພີ່ມ" (old order), remembered per device (localStorage lcf_cfp_sort). Typing only a letter prefix (B, or B12) shows under the search: how many B codes exist, the highest (B9) and the next code (B10), plus the first unused number below it. Display only, no DB change.
+// (previous text of this slot, kept) const APP_VERSION = "9.92"; // v9.92 FIX (Tar 2026-12-16, opened the new app from Marketing Studio on souliya8470.github.io/marketing-studio/ and got GitHub 404 at souliya8470.github.io/live/): the "🚀 ເປີດແອັບ Live CF" link is now relative ("live/") so it opens <current site>/live/ on both marketing.touktashop.online and the github.io copy (same origin = same login). live/index.html: links back to Marketing Studio are relative ("../") for the same reason.
 // (previous text of this slot, kept) const APP_VERSION = "9.91"; // v9.91 NEW (Tar 2026-12-16, "Live CF should be its own program with its own menus, like the dedicated live-selling tools"): new standalone app live/index.html served at https://marketing.touktashop.online/live/ (same login: reads ms_token_v1, same RPCs/tables; stages 1 ກຽມໄລຟ໌ / 2 ຫ້ອງຄວບຄຸມ / 3 ອໍເດີ & ເງິນ / 4 ແພັກ & ສົ່ງ / 5 ສະຫຼຸບ). Here only: a big button "🚀 ເປີດແອັບ Live CF" in the 🔴 Live CF page head opens it in a new tab (remembers the selected Live via lcf_session_id). Nothing else changed.
 // (previous text of this slot, kept) const APP_VERSION = "9.90"; // v9.90 NEW (Tar 2026-12-15, "with many codes in the table I cannot find the one to take out: add a small search box"): 🔍 input in the "📋 ໃນຕາຕະລາງຕອນນີ້" box filters the chips by code or name as you type (L.lsInQ kept across re-renders), ✕ works as before.
 // (previous text of this slot, kept) const APP_VERSION = "9.89"; // v9.89 NEW (Tar 2026-12-15, "I put 50 codes into the CF table and want to take out only 7-8, now I can only clear them all"): the 📋 table box in the 🎬 tab lists the codes now in the table (manual mode: overlay_listed_at, shown mode: overlay_shown_at, oldest first like the OBS table) as chips with ✕; ✕ clears that one row's timestamp. "All" mode explains to use 🔒 instead.
@@ -1849,7 +1850,7 @@ const APP_VERSION = "9.92"; // v9.92 FIX (Tar 2026-12-16, opened the new app fro
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.91"; // (v9.91 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.92"; // (v9.92 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.81"; // (v9.81 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.80"; // (v9.80 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.68"; // (v9.68 text kept in the history comment lines of APP_VERSION above)
@@ -2037,7 +2038,7 @@ const APP_VERSION_PREV = "9.91"; // (v9.91 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.90"; // (v9.90 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.91"; // (v9.91 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.80"; // (v9.80 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.79"; // (v9.79 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.67"; // (v9.67 text kept in the history comment lines above)
@@ -15398,8 +15399,19 @@ function lcfCfpFilterOk(r, st, f, q){
   if(q){ const hay = (String(r.code||"")+" "+String(r.name||"")).toLowerCase(); if(!hay.includes(q)) return false; }
   return true;
 }
+// v9.93 (Tar 2026-12-16): sort the code list naturally (B1, B2 … B9, B10) small→big or big→small, and show the highest / next free code of the typed prefix
+function lcfCfpSort(){ try{ return localStorage.getItem("lcf_cfp_sort") || "asc"; }catch(e){ return "asc"; } }
+function lcfCodeCmp(a, b){ return String(a.code||"").localeCompare(String(b.code||""), "en", {numeric:true, sensitivity:"base"}); }
+function lcfCfpNextHtml(q){
+  const m = String(q||"").trim().toUpperCase().match(/^([A-Z]+)\d*$/); if(!m) return "";
+  const pre = m[1]; let max = 0, n = 0; const used = new Set();
+  (lcf().lsp||[]).forEach(r=>{ const mm = String(r.code||"").toUpperCase().match(/^([A-Z]+)(\d+)$/); if(mm && mm[1]===pre){ const v = Number(mm[2]); used.add(v); n++; if(v>max) max = v; } });
+  if(!n) return `🆕 ຍັງບໍ່ມີລະຫັດ ${esc(pre)} — ເລີ່ມ <b>${esc(pre)}1</b> ໄດ້`;
+  let gap = 0; for(let i=1;i<max;i++){ if(!used.has(i)){ gap = i; break; } }
+  return `🔢 ລະຫັດ ${esc(pre)}: ມີ ${fmt(n)} ລະຫັດ · ສູງສຸດ <b>${esc(pre)}${max}</b> · ລະຫັດຕໍ່ໄປ <b>${esc(pre)}${max+1}</b>${gap?` · ຍັງວ່າງ ${esc(pre)}${gap}`:""}`;
+}
 function renderLcfProductList(s){
-  const L = lcf(); const rows = L.lsp||[]; const ended = s.status==="ended";
+  const L = lcf(); const srt = lcfCfpSort(); const rows = srt==="pos" ? (L.lsp||[]) : (L.lsp||[]).slice().sort((a,b)=> srt==="desc" ? lcfCodeCmp(b,a) : lcfCodeCmp(a,b)); const ended = s.status==="ended";
   if(!rows.length) return `<div class="cfp-head"><b>📋 ລາຍການສິນຄ້າຂອງ Live ນີ້ (0)</b></div><div class="small-muted" style="margin-top:6px;">ຍັງບໍ່ມີ — ກົດ "🏪 ເລືອກສິນຄ້າຈາກ POS" ຫຼື "➕ ເພີ່ມສິນຄ້າເຂົ້າ Live" ເພື່ອເລືອກສິນຄ້າທີ່ຈະໄລ້. ເມື່ອເພີ່ມແລ້ວ ລູກຄ້າ CF ໄດ້ສະເພາະສິນຄ້າໃນລາຍການ.</div>`;
   const f = L.cfpF || "all", q = String(L.cfpQ||"").trim().toLowerCase();
   const sts = rows.map(r=>lcfCfpState(r));
@@ -15442,7 +15454,9 @@ function renderLcfProductList(s){
     <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
       <input type="text" id="cfp-q" value="${esc(L.cfpQ||"")}" placeholder="🔍 ຄົ້ນຫາ ລະຫັດ ຫຼື ຊື່ສິນຄ້າ" style="flex:1; min-width:220px;">
       <button type="button" class="btn btn-sm btn-outline" id="cfp-q-clear" title="ລ້າງ">✕</button>
+      <select id="cfp-sort" title="ລຽງລະຫັດ">${[["asc","↑ ລະຫັດ ນ້ອຍ→ໃຫຍ່"],["desc","↓ ລະຫັດ ໃຫຍ່→ນ້ອຍ"],["pos","ລຳດັບທີ່ເພີ່ມ"]].map(([k,t])=>`<option value="${k}" ${lcfCfpSort()===k?"selected":""}>${t}</option>`).join("")}</select>
     </div>
+    <div id="cfp-next" class="small-muted" style="margin:-4px 0 8px; font-size:14px;">${lcfCfpNextHtml(L.cfpQ)}</div>
     <div class="cfp-chipbar">${chips.map(([k,label,c])=>`<button type="button" class="cfp-fchip ${f===k?"on":""}" data-cfp-f="${k}" style="--c:${c};">${label} <span>${fmt(cnt[k])}</span></button>`).join("")}</div>
     ${ended ? "" : `<div class="cfp-bulk">
       <b>🔓 ເປີດ ${fmt(rows.filter(r=>r.is_open!==false).length)} · 🔒 ປິດ ${fmt(cnt.closed)}</b>
@@ -15470,6 +15484,7 @@ function lcfCfpApply(){
     el.style.display = ok ? "" : "none"; if(ok) shown++;
   });
   const c = document.getElementById("cfp-count"); if(c) c.textContent = "ສະແດງ "+fmt(shown)+" / "+fmt(total)+" ລາຍການ";
+  const nx = document.getElementById("cfp-next"); if(nx) nx.innerHTML = lcfCfpNextHtml(L.cfpQ); // v9.93
   document.querySelectorAll("[data-cfp-f]").forEach(b=>b.classList.toggle("on", b.getAttribute("data-cfp-f")===f));
 }
 async function lcfLspSetCode(id, raw){
@@ -17615,6 +17630,7 @@ function attachLiveCfEvents(){
     if(L.cfpFocus){ try{ cfpq.focus(); cfpq.setSelectionRange(cfpq.value.length, cfpq.value.length); }catch(e){} }
   }
   on("cfp-q-clear", ()=>{ L.cfpQ = ""; if(cfpq) cfpq.value = ""; lcfCfpApply(); });
+  const cfps = $("cfp-sort"); if(cfps) cfps.addEventListener("change", ()=>{ try{ localStorage.setItem("lcf_cfp_sort", cfps.value); }catch(e){} render(); }); // v9.93
   document.querySelectorAll("[data-cfp-f]").forEach(el=>el.addEventListener("click", ()=>{ L.cfpF = el.getAttribute("data-cfp-f"); lcfCfpApply(); }));
   // v9.39: setup view step tabs
   document.querySelectorAll("[data-lcf-stab]").forEach(el=>el.addEventListener("click", ()=>{
