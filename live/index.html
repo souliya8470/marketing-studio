@@ -102,7 +102,7 @@
 "use strict";
 const SUPABASE_URL = "https://swrijpkkufarddsyqhrh.supabase.co";
 const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3cmlqcGtrdWZhcmRkc3lxaHJoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI5MDQ4ODYsImV4cCI6MjA5ODQ4MDg4Nn0.GoGsR4Z4u4UiCJ03-jZkJAgjJtjD8J4MosiBh4cpths";
-const APP_VERSION = "1.1";
+const APP_VERSION = "1.2";
 const MS = "../";                                   // Marketing Studio (same site, relative: works on marketing.touktashop.online/ and souliya8470.github.io/marketing-studio/)
 const TOKEN = (()=>{ try{ return localStorage.getItem("ms_token_v1")||""; }catch(e){ return ""; } })();
 // same session header as Marketing Studio (ms_ok() policy) — REST gets x-ms-token, Edge Functions get ?t=
@@ -160,7 +160,7 @@ async function loadData(){
     sb.from("live_sessions").select("*").eq("id", s.id).maybeSingle(),
     sb.rpc("cf_session_products", {p_session_id: s.id}),
     sb.from("live_cf_orders").select("*, payments:live_cf_payments(id,slip_url,amount_kip,verified,voided_at)").eq("session_id", s.id).order("created_at", {ascending:false}),
-    sb.from("live_cf_items").select("id,order_id,product_id,product_name,qty,unit_price_kip,line_total_kip,status,session_product_id,created_at").eq("session_id", s.id),
+    sb.from("live_cf_items").select("id,order_id,product_id,product_name,qty,unit_price_kip,line_total_kip,status,session_product_id,created_at,updated_at,cancel_reason,cancelled_at").eq("session_id", s.id),
   ]);
   for(const r of [sr, pr, or, ir]) if(r.error) throw r.error;
   if(sr.data){ Object.assign(s, sr.data); const i = S.sessions.findIndex(x=>x.id===s.id); if(i>=0) S.sessions[i] = s; }
@@ -307,9 +307,10 @@ function failWhy(err){
 function plan(o){
   const s = sess() || {}; const now = Date.now(); const total = Math.round(Number(o.total_kip)||0);
   const sentAmt = Math.round(Number(o.payment_msg_amount_kip)||0);
-  if(o.status==="cancelled") return {b:"cancel", why:"ຍົກເລີກແລ້ວ"+(o.cancel_reason?": "+o.cancel_reason:"")};
+  if(o.status==="cancelled") return {b:"cancel", why:"ຍົກເລີກທັງອໍເດີ"+(o.updated_at?" ("+hhmm(o.updated_at)+")":"")+(o.cancel_reason?": "+o.cancel_reason:"")+" — ລາຍການສິນຄ້າຢູ່ລຸ່ມນີ້"};
   if(o.status==="handed_off") return {b:"done", why:"ສົ່ງຕໍ່ POS ແລ້ວ"};
-  if(total<=0) return {b:"empty", why:"CF ແຕ່ບໍ່ໄດ້ເຄື່ອງ (ໝົດ / ຍົກເລີກລາຍການ) — ບໍ່ຕ້ອງເຮັດຫຍັງ"};
+  if(total<=0){ const g = S.items.filter(i=>i.order_id===o.id); const n1 = g.filter(i=>i.status==="oos").length, n2 = g.filter(i=>i.status==="cancelled").length, n3 = g.filter(i=>i.status==="released").length;
+    return {b:"empty", why:"ລູກຄ້າ CF ແຕ່ບໍ່ມີເຄື່ອງໃນບິນ: "+[n1?n1+" ລາຍການເຄື່ອງໝົດ":"", n2?n2+" ລາຍການຖືກຍົກເລີກ":"", n3?n3+" ລາຍການໝົດເວລາຈອງ":""].filter(Boolean).join(", ")+" — ເບິ່ງເຫດຜົນແຕ່ລະລາຍການລຸ່ມນີ້"}; }
   if(o.status==="slip_attached"){
     const paid = Math.round(Number(o.slip_amount_kip)||0);
     if(paid>0 && paid<total){
@@ -347,10 +348,21 @@ function trackMoves(){
   if(moved.length && S.tab==="orders") toast("🔀 ຍ້າຍລາຍການ: " + moved.slice(0,4).join(" · ") + (moved.length>4?" …":""));
 }
 function codeOf(i){ const r = i.session_product_id ? rowById(i.session_product_id) : null; return r ? r.code : (S.lsp.find(x=>x.product_id===i.product_id)||{}).code || ""; }
+// v1.2 (Tar 2026-12-16): every item that is NOT in the bill is listed with its reason and time (CF time → cancel time)
+function goneWhy(i){
+  if(i.status==="oos"){ const r = i.session_product_id ? rowById(i.session_product_id) : null; return r && r.price_override!=null && r.max_qty ? "ບໍ່ໄດ້ເຄື່ອງ: ໂປຣຄົບ "+r.max_qty+" ອັນແລ້ວ ຫຼື ເຄື່ອງໝົດ ຕອນລູກຄ້າ CF" : "ບໍ່ໄດ້ເຄື່ອງ: ສະຕັອກໝົດ ຕອນລູກຄ້າ CF"; }
+  if(i.status==="released") return "ໝົດເວລາຈອງ (ລູກຄ້າບໍ່ໂອນທັນ) — ປ່ອຍສະຕັອກຄືນ";
+  if(i.status==="cancelled") return "ຍົກເລີກ"+(i.cancelled_at?" "+hhmm(i.cancelled_at):"")+": "+(i.cancel_reason||"ບໍ່ມີບັນທຶກເຫດຜົນ");
+  return i.status;
+}
+function goneHtml(i){
+  return `<div class="it" style="color:#8d7f78;"><b style="min-width:52px; text-decoration:line-through;">${esc(codeOf(i))}</b><span style="flex:1; min-width:0;"><span style="text-decoration:line-through;">${esc(i.product_name||"")} × ${fmt(i.qty)}</span><br><span style="font-size:12.5px; color:${i.status==="oos"?"var(--bad)":"var(--warn)"};">${i.status==="oos"?"❌":i.status==="released"?"⏰":"🚫"} ${esc(goneWhy(i))}</span> <span style="font-size:11.5px;">· CF ${hhmm(i.created_at)}</span></span></div>`;
+}
 function lastChat(o){ const t = String(o.chat_text||"").trim(); if(!t) return ""; const l = t.split("\n").pop(); return l.length>120 ? l.slice(0,120)+"…" : l; }
 function ordHtml(o){
   const p = plan(o); const meta = OF.find(x=>x[0]===p.b) || OF[0];
   const its = S.items.filter(i=>i.order_id===o.id && (i.status==="reserved"||i.status==="handed_off"));
+  const gone = S.items.filter(i=>i.order_id===o.id && !(i.status==="reserved"||i.status==="handed_off")).sort((x,y)=>tms(x.created_at)-tms(y.created_at));
   const canEdit = o.status==="open";
   const pays = (o.payments||[]).filter(x=>!x.voided_at);
   const isNew = S.moved && S.moved[o.id] && Date.now()-S.moved[o.id] < 90000;
@@ -364,11 +376,11 @@ function ordHtml(o){
     ${p.slip && o.slip_hint ? `<div class="muted" style="margin-top:3px; white-space:pre-line;">${esc(String(o.slip_hint).slice(0,300))}</div>` : ""}
     <div style="margin-top:6px;">${its.length ? its.map(i=>`<div class="it"><b style="min-width:52px;">${esc(codeOf(i))}</b><span class="name" style="flex:1;">${esc(i.product_name||"")}</span>
         ${canEdit && i.status==="reserved" ? `<span class="q"><button class="sm" data-act="qty" data-iid="${esc(i.id)}" data-d="-1">−</button><b style="min-width:22px; text-align:center;">${fmt(i.qty)}</b><button class="sm" data-act="qty" data-iid="${esc(i.id)}" data-d="1">+</button><button class="sm" data-act="item-x" data-iid="${esc(i.id)}" title="ເອົາອອກ" style="color:var(--bad);">✕</button></span>` : `<span>× ${fmt(i.qty)}</span>`}
-        <span style="min-width:80px; text-align:right;">${fmt(i.line_total_kip)}</span></div>`).join("") : `<div class="muted">ບໍ່ມີສິນຄ້າທີ່ຈອງໄດ້</div>`}</div>
+        <span style="min-width:80px; text-align:right;">${fmt(i.line_total_kip)}</span></div>`).join("") : (gone.length ? "" : `<div class="muted">ບໍ່ມີສິນຄ້າ</div>`)}${gone.map(goneHtml).join("")}</div>
     ${pays.length ? `<div class="muted">💳 ${pays.map(x=>`<a href="${esc(x.slip_url||"#")}" target="_blank" rel="noopener">${fmt(x.amount_kip)} ກີບ${x.verified?" ✅":""}</a>`).join(" · ")}</div>` : ""}
     <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; align-items:center;">
       ${(o.status==="open"||(o.status==="slip_attached" && Number(o.slip_amount_kip||0)<Number(o.total_kip))) && Number(o.total_kip)>0 ? `<button class="sm ${p.b==="todo"&&!p.slip?"pri":""}" data-act="send" ${S.busy[o.id]?"disabled":""}>📤 ສົ່ງຍອດ+QR${o.payment_msg_sent_at?" ອີກຄັ້ງ":""}</button>` : ""}
-      ${o.pay_token && (o.status==="open"||o.status==="slip_attached") ? `<button class="sm" data-act="paylink">🔗 ກ໊ອບລິ້ງຈ່າຍເງິນ</button>` : ""}
+      ${o.pay_token && Number(o.total_kip)>0 && (o.status==="open"||o.status==="slip_attached") ? `<button class="sm" data-act="paylink">🔗 ກ໊ອບລິ້ງຈ່າຍເງິນ</button>` : ""}
       ${p.follow ? `<button class="sm ${p.b==="follow"?"pri":""}" data-act="followed">✅ ທວງແລ້ວ</button>` : ""}
       ${p.slip ? `<button class="sm pri" data-act="ms" data-view="orders">↗ ກວດສະລິບໃນ Marketing Studio</button>` : ""}
       ${o.status==="open" ? `<button class="sm" data-act="cancel" style="color:var(--bad);">❌ ຍົກເລີກອໍເດີ</button>` : ""}
@@ -560,7 +572,7 @@ document.addEventListener("click", async e=>{
     const autoOn = s.auto_send_payment!==false && s.fb_page_id;
     const ok = await act(async()=>{ const r = await rpc("cf_set_item_qty", {p_item_id:it.id, p_qty:n}); if(r && r.status!=="ok") throw new Error(r.status==="cf_oos" ? "ສະຕັອກບໍ່ພໍ (ເຫຼືອ "+r.available+")" : r.status); return true; }, autoOn ? "✏️ ປ່ຽນຈຳນວນແລ້ວ — ລະບົບຈະສົ່ງຍອດໃໝ່ເອງ" : "✏️ ປ່ຽນຈຳນວນແລ້ວ");
     if(ok && !autoOn) await sendBill(oid); return; }
-  if(a==="item-x"){ if(!confirm("ເອົາສິນຄ້ານີ້ອອກຈາກອໍເດີ?")) return; return act(()=>rpc("cf_cancel_item", {p_item_id:t.dataset.iid}), "✕ ເອົາອອກແລ້ວ"); }
+  if(a==="item-x"){ const it = S.items.find(i=>i.id===t.dataset.iid); const why = prompt("ເຫດຜົນທີ່ເອົາ "+(it?codeOf(it)+" ":"")+"ອອກ (ສະແດງໃນອໍເດີ):", "ລູກຄ້າບໍ່ເອົາແລ້ວ"); if(why==null) return; return act(()=>rpc("cf_cancel_item", {p_item_id:t.dataset.iid, p_reason:why}), "✕ ເອົາອອກແລ້ວ"); }
   if(a==="send") return sendBill(oid);
   if(a==="followed") return act(()=>rpc("cf_mark_followed", {p_order_id:oid, p_on:true}), "✅ ບັນທຶກວ່າທວງແລ້ວ");
   if(a==="paylink"){ const o = S.orders.find(x=>x.id===oid); const url = "https://marketing.touktashop.online/pay?t=" + o.pay_token; try{ await navigator.clipboard.writeText(url); toast("🔗 ກ໊ອບລິ້ງແລ້ວ"); }catch(err){ prompt("ກ໊ອບລິ້ງນີ້:", url); } return; }
