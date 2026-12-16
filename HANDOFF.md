@@ -1208,3 +1208,12 @@ Why (Tar 13:29, Pancake screenshot of customer 99511960): label T109071 got TWO 
 - On purpose NOT captured: glued digit "A12" (it is code A12 if in the list; never A1 x 2) and questions ("A321ລາຄາທໍ່ໃດ", "A896 ບົວ", "A901ມີຈັກຊ່ອງ").
 - Only the Pancake path (cf-pancake-poll) changed; fb-live-webhook / cf_parse.ts (comments with "CF") unchanged.
 - Not seen running on a real comment yet: right after deploy cf-pancake-poll was inside the Pancake 429 back-off (also seen with cf-qr-on-reply the day before). Pancake rate limit is the next thing to look at.
+
+## Live CF: promo code = 1 piece per person (2026-12-16, DB only, no index.html bump; migration `cf_promo_one_piece_per_person`)
+- Tar: a promo code like Z9 (price_override set) may be CF'd by ONE piece per person. Yesterday Z9 (9,000, max_qty 3) was spammed (e.g. one customer 20+ comments) and items were created/cancelled again and again.
+- Rule: effective per-person cap = `live_session_products.per_user_max` (new nullable column) else 1 for promo rows (price_override not null), unlimited for normal rows. Counts the person's items on that code in status reserved + handed_off (cancelled/expired/oos free the allowance).
+- Enforced in `cf_create_item` ONLY when the transaction flag `app.cf_comment_limit='1'` is set; `cf_register_comment_for_session` (customers' comments from Pancake/webhook) sets it. Staff booking by hand (`cf_assign_comment`, quick add) is NOT limited.
+- Over the cap -> NO order/item is created, comment `parse_status='cf_limit'` (comment is stored, no ack message since ack only covers cf_ok/cf_oos). "Z9 3" from a person with 0 held -> reserves 1 (clamped). The 2-minute `cf_dup` check still runs first (same qty within 2 min = cf_dup).
+- `cf_session_copy_products` now copies per_user_max as well.
+- Tested in a rolled-back DO block: user1 "Z9 2" -> ok qty 1; again after 10 min -> cf_limit; user2 same; staff manual add still ok. Nothing leaked.
+- NOT done (index.html is being edited by another chat, v9.97): UI label for `cf_limit` in the comment feed (now shows as plain 💬 chat) and a field "ຈຳກັດຕໍ່ຄົນ" in the promo modal (per_user_max). Both are for a later index.html edit.
