@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.93"; // v9.93 NEW (Tar 2026-12-16, "when I type B in the code search I want the numbers in order, with a choice small→big or big→small, so I can see which codes are used; the letter is not fixed: A, B, C …"): the 📋 product list of the Live CF setup is sorted NATURALLY by code (B1, B2 … B9, B10 — not B1, B10, B2) with a select "↑ ລະຫັດ ນ້ອຍ→ໃຫຍ່" (default) / "↓ ໃຫຍ່→ນ້ອຍ" / "ລຳດັບທີ່ເພີ່ມ" (old order), remembered per device (localStorage lcf_cfp_sort). Typing only a letter prefix (B, or B12) shows under the search: how many B codes exist, the highest (B9) and the next code (B10), plus the first unused number below it. Display only, no DB change.
+const APP_VERSION = "9.94"; // v9.94 FIX (Tar 2026-12-16, "labels still waiting for approval can still be printed"): the print guard of v9.64 read the approval state from the copy kept in the browser, and that copy was EMPTY for every label loaded when the page opened (3 row mappers had no pos_approval field) and for a label saved a few seconds ago (polled only every 5 s), so a label waiting for the stock checker printed normally (6 labels T109474..T109490 were printed that way the night of 12-15 with stock 0). Now (1) the 3 mappers (page load, scan-out refresh, fetch-by-id) also read pos_approval / pos_change / pos_reject_reason / pos_decided_by, (2) the ພິມ button asks the DB for the CURRENT pos_approval of the labels in the preview before window.print() and refuses pending / rejected (local copy only if the DB cannot be reached). DB side (same day, no index.html): ms_label_stock_check now counts stock reserved by other labels waiting for approval, like the Live CF reservation.
+// (previous text of this slot, kept) const APP_VERSION = "9.93"; // v9.93 NEW (Tar 2026-12-16, "when I type B in the code search I want the numbers in order, with a choice small→big or big→small, so I can see which codes are used; the letter is not fixed: A, B, C …"): the 📋 product list of the Live CF setup is sorted NATURALLY by code (B1, B2 … B9, B10 — not B1, B10, B2) with a select "↑ ລະຫັດ ນ້ອຍ→ໃຫຍ່" (default) / "↓ ໃຫຍ່→ນ້ອຍ" / "ລຳດັບທີ່ເພີ່ມ" (old order), remembered per device (localStorage lcf_cfp_sort). Typing only a letter prefix (B, or B12) shows under the search: how many B codes exist, the highest (B9) and the next code (B10), plus the first unused number below it. Display only, no DB change.
 // (previous text of this slot, kept) const APP_VERSION = "9.92"; // v9.92 FIX (Tar 2026-12-16, opened the new app from Marketing Studio on souliya8470.github.io/marketing-studio/ and got GitHub 404 at souliya8470.github.io/live/): the "🚀 ເປີດແອັບ Live CF" link is now relative ("live/") so it opens <current site>/live/ on both marketing.touktashop.online and the github.io copy (same origin = same login). live/index.html: links back to Marketing Studio are relative ("../") for the same reason.
 // (previous text of this slot, kept) const APP_VERSION = "9.91"; // v9.91 NEW (Tar 2026-12-16, "Live CF should be its own program with its own menus, like the dedicated live-selling tools"): new standalone app live/index.html served at https://marketing.touktashop.online/live/ (same login: reads ms_token_v1, same RPCs/tables; stages 1 ກຽມໄລຟ໌ / 2 ຫ້ອງຄວບຄຸມ / 3 ອໍເດີ & ເງິນ / 4 ແພັກ & ສົ່ງ / 5 ສະຫຼຸບ). Here only: a big button "🚀 ເປີດແອັບ Live CF" in the 🔴 Live CF page head opens it in a new tab (remembers the selected Live via lcf_session_id). Nothing else changed.
 // (previous text of this slot, kept) const APP_VERSION = "9.90"; // v9.90 NEW (Tar 2026-12-15, "with many codes in the table I cannot find the one to take out: add a small search box"): 🔍 input in the "📋 ໃນຕາຕະລາງຕອນນີ້" box filters the chips by code or name as you type (L.lsInQ kept across re-renders), ✕ works as before.
@@ -1850,7 +1851,8 @@ const APP_VERSION = "9.93"; // v9.93 NEW (Tar 2026-12-16, "when I type B in the 
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.92"; // (v9.92 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.93"; // (v9.93 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.92"; // (v9.92 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.81"; // (v9.81 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.80"; // (v9.80 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.68"; // (v9.68 text kept in the history comment lines of APP_VERSION above)
@@ -2038,7 +2040,8 @@ const APP_VERSION_PREV = "9.92"; // (v9.92 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.91"; // (v9.91 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.92"; // (v9.92 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.91"; // (v9.91 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.80"; // (v9.80 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.79"; // (v9.79 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.67"; // (v9.67 text kept in the history comment lines above)
@@ -4437,7 +4440,8 @@ async function loadAllData(){
       printCount:r.print_count||0, status: r.status ?? 0,
       source:r.source||"normal", waConversationId:r.wa_conversation_id||"", customerChatConversationId:r.customer_chat_conversation_id||"",
       createdAt:r.created_at||"", createdBy:r.created_by||"",
-      updatedAt:r.updated_at||"", updatedBy:r.updated_by||"" // v3.22
+      updatedAt:r.updated_at||"", updatedBy:r.updated_by||"",
+      posApproval:r.pos_approval||"", posChange:r.pos_change||"", posRejectReason:r.pos_reject_reason||"", posDecidedBy:r.pos_decided_by||"" // v9.94: print guard needs this
     }));
     d.couriers = (couriersRes.data||[]).map(r=>({id:r.id, name:r.name||"", createdAt:r.created_at||"", createdBy:r.created_by||""}));
     d.packageScans = (packageScansRes.data||[]).map(r=>({
@@ -8422,7 +8426,8 @@ async function refreshScanOutData(){
       printCount:r.print_count||0, status: r.status ?? 0,
       source:r.source||"normal", waConversationId:r.wa_conversation_id||"", customerChatConversationId:r.customer_chat_conversation_id||"",
       createdAt:r.created_at||"", createdBy:r.created_by||"",
-      updatedAt:r.updated_at||"", updatedBy:r.updated_by||"" // v3.22
+      updatedAt:r.updated_at||"", updatedBy:r.updated_by||"",
+      posApproval:r.pos_approval||"", posChange:r.pos_change||"", posRejectReason:r.pos_reject_reason||"", posDecidedBy:r.pos_decided_by||"" // v9.94: print guard needs this
     }));
     STATE.data.packageScans = (scansRes.data||[]).map(mapPackageScanRow);
     lastScanOutDataRefreshAt = Date.now(); // v6.87: so refreshScanOutDataIfStale() doesn't redundantly re-fetch right after any OTHER caller already did
@@ -18952,7 +18957,8 @@ async function courierBillEnsureLabelsLoaded(ids){
         printCount:r.print_count||0, status: r.status ?? 0,
         source:r.source||"normal", waConversationId:r.wa_conversation_id||"", customerChatConversationId:r.customer_chat_conversation_id||"",
         createdAt:r.created_at||"", createdBy:r.created_by||"",
-        updatedAt:r.updated_at||"", updatedBy:r.updated_by||""
+        updatedAt:r.updated_at||"", updatedBy:r.updated_by||"",
+        posApproval:r.pos_approval||"", posChange:r.pos_change||"", posRejectReason:r.pos_reject_reason||"", posDecidedBy:r.pos_decided_by||"" // v9.94: print guard needs this
       }));
     }
     if(added.length){
@@ -43305,8 +43311,24 @@ function attachLabelsEvents(){
    "ພິມໃບບິນ" page, now also the two scan-out pages when viewing a single matched bill. */
 function attachLabelPrintPreviewEvents(){
   const printBtn = document.getElementById("btn-do-print-label");
-  if(printBtn) printBtn.addEventListener("click", ()=>{
+  if(printBtn) printBtn.addEventListener("click", async ()=>{
     // v9.64: a label that is still waiting for (or was refused by) the stock checker must not be printed.
+    // v9.94: ask the DB for the CURRENT approval state first. The copy kept in the browser can be stale or
+    // empty (labels loaded at page start had no approval field; a label saved a second ago is not yet polled),
+    // which let "waiting for approval" labels print. Fall back to the local copy only if the DB cannot be reached.
+    try{
+      const _ids = (STATE.printingLabels||[]).map(pl=>pl.id).filter(Boolean);
+      if(_ids.length){
+        const {data:_fresh, error:_fe} = await sb.from("shipping_labels").select("id,pos_approval,pos_reject_reason").in("id", _ids);
+        if(_fe) throw _fe;
+        (_fresh||[]).forEach(r=>{
+          const li = (STATE.data.shippingLabels||[]).findIndex(x=>x.id===r.id);
+          if(li>=0) STATE.data.shippingLabels[li] = {...STATE.data.shippingLabels[li], posApproval:r.pos_approval||"", posRejectReason:r.pos_reject_reason||""};
+          const pi = (STATE.printingLabels||[]).findIndex(x=>x.id===r.id);
+          if(pi>=0) STATE.printingLabels[pi] = {...STATE.printingLabels[pi], posApproval:r.pos_approval||"", posRejectReason:r.pos_reject_reason||""};
+        });
+      }
+    }catch(e){ console.error("print guard: approval check failed, using local copy", e); }
     const _blocked = (STATE.printingLabels||[]).map(pl=>(STATE.data.shippingLabels||[]).find(x=>x.id===pl.id)||pl).filter(x=>x.posApproval==="pending" || x.posApproval==="rejected");
     if(_blocked.length){
       const b = _blocked[0];
