@@ -1200,3 +1200,11 @@ Why (Tar 13:29, Pancake screenshot of customer 99511960): label T109071 got TWO 
 - Pickup tagger: a bill missing from the branch list no longer marks the chat "picked up" while another bill of the same label is still listed (T109071: bill 2 left the list 11:57 → tagger marked rows 854/914 `picked_tagged_at` 12:30 although bill 1 was still at the branch; the real tag state of that Pancake chat was not verified — Tar's screenshot at 13:29 still shows "ຍັງບໍ່ໄປເອົາ" + 2 hidden tags).
 - Tested: the 3 functions compile and return 0 / 1 / 0 rows under a service_role claim at 13:5x; nothing was sent or tagged as a test. The 2 messages already sent today stay sent.
 - Open: should a label with 2 real parcels show BOTH bill numbers in the single message (edge-function text change)? Not done. Why bill 2 was matched to T109071 (ref typed on the waybill by the sender) not investigated.
+
+## Live CF: code + quantity typing styles -> cf-pancake-poll v11 (2026-12-16, edge function only, no index.html bump)
+- Tar: customers type the code and a quantity in different ways (with/without space, "=", etc.); the system must take them all.
+- Found in live_comments (last 14 days) that were NOT captured: "A454 /2", "A235. =1", ",,. A898". Already worked: "A400=2", "A1 2", "A1x2", "A1:2", "A1*2".
+- New `code_only.ts` (imported by cf-pancake-poll v11, version 21) replaces `parseCodeOnly`: code must be in the Live's list; accepts separators `= : * × / \ + x`, spaces and dots around them, words "ຈຳນວນ"/"qty"/"ເອົາ", unit words after the number (ອັນ, ຊິ້ນ, ກ່ອງ, ກະປຸກ...), polite endings (ແດ່, ເດີ້, ຄ່ະ...), leading punctuation/"ເອົາ/ຂໍ/ຈອງ". Tested 35 cases with bun (0 failures).
+- On purpose NOT captured: glued digit "A12" (it is code A12 if in the list; never A1 x 2) and questions ("A321ລາຄາທໍ່ໃດ", "A896 ບົວ", "A901ມີຈັກຊ່ອງ").
+- Only the Pancake path (cf-pancake-poll) changed; fb-live-webhook / cf_parse.ts (comments with "CF") unchanged.
+- Not seen running on a real comment yet: right after deploy cf-pancake-poll was inside the Pancake 429 back-off (also seen with cf-qr-on-reply the day before). Pancake rate limit is the next thing to look at.
