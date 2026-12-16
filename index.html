@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.90"; // v9.90 NEW (Tar 2026-12-15, "with many codes in the table I cannot find the one to take out: add a small search box"): 🔍 input in the "📋 ໃນຕາຕະລາງຕອນນີ້" box filters the chips by code or name as you type (L.lsInQ kept across re-renders), ✕ works as before.
+const APP_VERSION = "9.91"; // v9.91 NEW (Tar 2026-12-16, "Live CF should be its own program with its own menus, like the dedicated live-selling tools"): new standalone app live/index.html served at https://marketing.touktashop.online/live/ (same login: reads ms_token_v1, same RPCs/tables; stages 1 ກຽມໄລຟ໌ / 2 ຫ້ອງຄວບຄຸມ / 3 ອໍເດີ & ເງິນ / 4 ແພັກ & ສົ່ງ / 5 ສະຫຼຸບ). Here only: a big button "🚀 ເປີດແອັບ Live CF" in the 🔴 Live CF page head opens it in a new tab (remembers the selected Live via lcf_session_id). Nothing else changed.
+// (previous text of this slot, kept) const APP_VERSION = "9.90"; // v9.90 NEW (Tar 2026-12-15, "with many codes in the table I cannot find the one to take out: add a small search box"): 🔍 input in the "📋 ໃນຕາຕະລາງຕອນນີ້" box filters the chips by code or name as you type (L.lsInQ kept across re-renders), ✕ works as before.
 // (previous text of this slot, kept) const APP_VERSION = "9.89"; // v9.89 NEW (Tar 2026-12-15, "I put 50 codes into the CF table and want to take out only 7-8, now I can only clear them all"): the 📋 table box in the 🎬 tab lists the codes now in the table (manual mode: overlay_listed_at, shown mode: overlay_shown_at, oldest first like the OBS table) as chips with ✕; ✕ clears that one row's timestamp. "All" mode explains to use 🔒 instead.
 // (previous text of this slot, kept) const APP_VERSION = "9.88"; // v9.88 NEW (Tar 2026-12-15, "ChatGPT already drew the code and price into the pictures of A766 / A767: let me switch off our crown/code/price tag only for some codes"): 🏷️ button on every row of the 🎬 tab (next to 📌 / 📋) toggles live_product_opts.no_tag for that PRODUCT (so it stays off in every Live); cf_overlay_item returns notag and cf_overlay_get sets tag=false for it; cf_session_products returns no_tag. The Live-wide checkbox "🏷️ ໃສ່ລະຫັດ + ລາຄາ..." still switches the tag off for all.
 // (previous text of this slot, kept) const APP_VERSION = "9.87"; // v9.87 FIX (Tar 2026-12-15, "after a refresh the Live dropdown jumps to another Live and I have to pick mine again"): the Live last opened is remembered (localStorage lcf_session_id, written in loadLiveCfSessionData) and chosen first after a reload, as long as it is not ended; otherwise the old rule (live -> Live with waiting orders -> draft -> newest).
@@ -1847,7 +1848,7 @@ const APP_VERSION = "9.90"; // v9.90 NEW (Tar 2026-12-15, "with many codes in th
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.89"; // (v9.89 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.90"; // (v9.90 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.81"; // (v9.81 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.80"; // (v9.80 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.68"; // (v9.68 text kept in the history comment lines of APP_VERSION above)
@@ -2035,7 +2036,7 @@ const APP_VERSION_PREV = "9.89"; // (v9.89 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.88"; // (v9.88 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.89"; // (v9.89 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.80"; // (v9.80 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.79"; // (v9.79 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.67"; // (v9.67 text kept in the history comment lines above)
@@ -13915,7 +13916,7 @@ function renderLiveCf(){
   try{ const ae = document.activeElement; L.prodFocus = !!(ae && ae.id==="lcf-prod-q"); L.cfpFocus = !!(ae && ae.id==="cfp-q"); L.ovlFocus = !!(ae && ae.id==="ovl-q"); }catch(e){} // v9.21: keep the product search box focused across a redraw
   return `
     <div class="page-head">
-      <h1>🔴 Live CF</h1>
+      <h1>🔴 Live CF <a href="/live/" target="_blank" rel="noopener" class="btn btn-sm" style="margin-left:10px; vertical-align:middle; background:#e53935; border-color:#e53935; color:#fff; text-decoration:none;">🚀 ເປີດແອັບ Live CF</a></h1>
       <p>ດູດຄອມເມັ້ນ "CF" ຈາກ Facebook Live → ຈອງສະຕັອກ → ກວດສະລິບ → ສົ່ງ POS ຂຶ້ນບິນ + ຕັດສະຕັອກ</p>
     </div>
     <div style="margin-bottom:14px; display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between;">

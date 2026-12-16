@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="lo">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Live CF — ຮ້ານຕຸກຕາ ສີໄຄ</title>
+<!--
+  Live CF app (v1.0, 2026-12-16, Tar: "Live CF is a product of its own: its own page, menus by work stage, easy for staff during a real live;
+  same back end as Marketing Studio / POS"). Same domain as Marketing Studio (marketing.touktashop.online/live/) so the staff login
+  (localStorage ms_token_v1) and the chosen Live (lcf_session_id) are shared; every REST call carries x-ms-token like Marketing Studio.
+  Stages: 1 ກຽມໄລຟ໌ (settings + links into Marketing Studio for create / catalog / OBS design), 2 ຫ້ອງຄວບຄຸມ (one screen during the live:
+  product queue with show / pin / table / open / promo, what OBS shows now, live comments), 3 ອໍເດີ & ເງິນ, 4 ແພັກ & ສົ່ງ (pick list; printing = phase 3),
+  5 ສະຫຼຸບ. Uses only RPCs / tables that Marketing Studio already uses (cf_session_products, cf_overlay_show/hide/slot_set, cf_set_code_open,
+  cf_session_add_product, cf_set_item_qty, cf_cancel_item, cf_cancel_order, cf-send-payment ...). Polling: data every 5 s, comments every 3 s (only while visible).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Lao:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{--bg:#f6f1ea; --card:#fff; --ink:#2b2320; --muted:#7a6d66; --line:#ead9cc; --brand:#c8553d; --brand2:#a63f2b; --ok:#1e8e3e; --okbg:#e6f4ea;
+    --bad:#c62828; --badbg:#fdecea; --warn:#b26a00; --warnbg:#fff4e0; --pink:#d6336c; --pinkbg:#fdeef4; --purple:#7b2cbf; --purplebg:#f3e8fb; --blue:#1565c0; --bluebg:#e7f0fb;}
+  *{box-sizing:border-box;}
+  html,body{margin:0; background:var(--bg); color:var(--ink); font-family:'Noto Sans Lao','Noto Sans','Segoe UI Emoji','Apple Color Emoji',sans-serif; font-size:15px;}
+  button{font:inherit; cursor:pointer; border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:10px; padding:7px 11px; line-height:1.2;}
+  button:hover{border-color:#cfb7a6;} button:disabled{opacity:.5; cursor:default;}
+  button.pri{background:var(--brand); border-color:var(--brand); color:#fff; font-weight:600;}
+  button.on{background:var(--ink); border-color:var(--ink); color:#fff;}
+  button.sm{padding:4px 8px; font-size:13px; border-radius:8px;}
+  input,select{font:inherit; border:1px solid var(--line); border-radius:10px; padding:8px 10px; background:#fff; color:var(--ink);}
+  .top{position:sticky; top:0; z-index:20; background:#2b2320; color:#fff; padding:8px 12px; display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center;}
+  .top a{color:#ffd8c2; text-decoration:none; font-size:13px;}
+  .top select{background:#3a302c; color:#fff; border-color:#57463f; max-width:260px;}
+  .brand{font-weight:700; font-size:17px; letter-spacing:.2px;}
+  .pill{display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:999px; font-size:12px; font-weight:600;}
+  .pill.live{background:#e53935; color:#fff;} .pill.draft{background:#6d5d55; color:#fff;} .pill.ended{background:#9e9e9e; color:#fff;}
+  .kpis{display:flex; gap:8px; flex-wrap:wrap; margin-left:auto;}
+  .kpi{background:#3a302c; border-radius:10px; padding:4px 10px; min-width:84px;} .kpi b{display:block; font-size:16px;} .kpi span{font-size:11px; color:#d9c9bf;}
+  .tabs{display:flex; gap:6px; padding:8px 12px; background:#efe5db; border-bottom:1px solid var(--line); overflow-x:auto; position:sticky; top:var(--toph,52px); z-index:15;}
+  .tabs button{white-space:nowrap; border-radius:999px; padding:7px 14px; background:transparent; border-color:transparent; font-weight:600; color:#6a5a52;}
+  .tabs button.act{background:#fff; border-color:var(--line); color:var(--brand2);}
+  main{padding:12px; max-width:1700px; margin:0 auto;}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px;}
+  .card h3{margin:0 0 8px; font-size:15px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  .muted{color:var(--muted); font-size:13px;}
+  .grid3{display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,.9fr); gap:12px; align-items:start;}
+  @media (max-width:1100px){ .grid3{grid-template-columns:minmax(0,1fr) minmax(0,1fr);} .grid3 > .feedcol{grid-column:1 / -1;} }
+  @media (max-width:720px){ .grid3{grid-template-columns:minmax(0,1fr);} .kpis{margin-left:0;} }
+  .sticky{position:sticky; top:calc(var(--toph,52px) + 50px);}
+  .scroll{max-height:calc(100vh - 230px); overflow:auto;}
+  .row{display:flex; gap:10px; align-items:center; padding:8px 4px; border-bottom:1px solid #f1e6dc;}
+  .row:last-child{border-bottom:0;}
+  .thumb{width:52px; height:52px; border-radius:10px; background:#f3ebe4; flex:none; overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:#8a776d;}
+  .thumb img{width:100%; height:100%; object-fit:contain;}
+  .code{font-weight:700; font-size:16px;} .name{font-size:13px; color:#5c4e47; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .acts{display:flex; gap:5px; flex:none; flex-wrap:wrap; justify-content:flex-end;}
+  .b-show{background:var(--brand); border-color:var(--brand); color:#fff;} .b-show.cur{background:#e53935; border-color:#e53935;}
+  .b-pin.cur{background:var(--blue); border-color:var(--blue); color:#fff;}
+  .b-tab.cur{background:var(--purple); border-color:var(--purple); color:#fff;}
+  .b-lock{color:var(--bad);} .b-lock.closed{background:var(--okbg); border-color:#a8d5b5; color:var(--ok);}
+  .tag{display:inline-block; padding:1px 7px; border-radius:999px; font-size:11.5px; font-weight:600; margin-right:4px;}
+  .t-promo{background:#fff0e0; color:#c25e00;} .t-closed{background:#eee; color:#666;} .t-out{background:var(--badbg); color:var(--bad);} .t-low{background:var(--warnbg); color:var(--warn);} .t-sold{background:var(--okbg); color:var(--ok);}
+  .chips{display:flex; flex-wrap:wrap; gap:6px;}
+  .chip{display:inline-flex; align-items:center; gap:4px; padding:4px 5px 4px 10px; border-radius:999px; background:var(--purplebg); border:1px solid #d7b8ee; font-weight:700; font-size:13px;}
+  .chip button{border:0; background:var(--bad); color:#fff; width:22px; height:22px; border-radius:999px; padding:0; font-size:12px; line-height:22px;}
+  .slot{display:flex; align-items:center; gap:8px; padding:6px; border:1px dashed #d8c6b9; border-radius:10px; min-height:52px;}
+  .slot.full{border-style:solid; background:#f5f9ff; border-color:#bcd3f1;}
+  .slots{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px;}
+  .main-now{display:flex; gap:10px; align-items:center; padding:8px; border-radius:12px; background:#fff3f0; border:1px solid #f3c2b6;}
+  .main-now .thumb{width:72px; height:72px;}
+  .fd{padding:6px 4px; border-bottom:1px solid #f3e9e0; font-size:14px; line-height:1.35;}
+  .fd b{color:#8a4a2c;} .fd .t{color:#a3938a; font-size:11px; margin-left:4px;}
+  .fd.cf{background:var(--okbg);} .fd.oos{background:var(--badbg);} .fd.dup{opacity:.6;}
+  .badge{display:inline-block; margin-left:4px; padding:0 6px; border-radius:999px; font-size:11.5px; font-weight:700;}
+  .bd-ok{background:var(--ok); color:#fff;} .bd-oos{background:var(--bad); color:#fff;} .bd-dup{background:#9e9e9e; color:#fff;} .bd-cl{background:#757575; color:#fff;}
+  .seg{display:inline-flex; gap:4px; flex-wrap:wrap;}
+  .seg button{border-radius:999px; font-size:13px; padding:5px 10px;}
+  .seg button.on{background:var(--ink); color:#fff; border-color:var(--ink);}
+  .ord{border:1px solid var(--line); border-radius:12px; padding:10px; margin-bottom:8px; background:#fff;}
+  .ord .hd{display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center;}
+  .it{display:flex; align-items:center; gap:6px; padding:3px 0; font-size:14px;}
+  .it .q{display:inline-flex; align-items:center; gap:2px;}
+  .st{font-size:12px; font-weight:600; padding:2px 8px; border-radius:999px;}
+  .st-wait{background:var(--warnbg); color:var(--warn);} .st-fail{background:var(--badbg); color:var(--bad);} .st-paid{background:var(--okbg); color:var(--ok);} .st-none{background:#eee; color:#555;} .st-done{background:var(--bluebg); color:var(--blue);} .st-cancel{background:#eee; color:#888;}
+  .toast{position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:#2b2320; color:#fff; padding:10px 16px; border-radius:12px; z-index:99; max-width:92vw; font-size:14px; box-shadow:0 6px 24px rgba(0,0,0,.25);}
+  .toast.err{background:var(--bad);}
+  .modal{position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:90; display:flex; align-items:center; justify-content:center; padding:16px;}
+  .modal .card{width:min(440px,100%);}
+  .modal label{display:block; font-size:13px; margin:10px 0 3px; color:var(--muted);}
+  .modal input{width:100%;}
+  .gate{max-width:440px; margin:12vh auto; text-align:center;}
+  .stat{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px;}
+  .stat div{background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px;} .stat b{display:block; font-size:22px;}
+  table.t{width:100%; border-collapse:collapse; font-size:14px;} table.t td,table.t th{padding:6px; border-bottom:1px solid #f1e6dc; text-align:left;} table.t th{color:var(--muted); font-weight:600; font-size:12.5px;}
+  .right{text-align:right !important;}
+  .kbd{font-size:11px; color:var(--muted);}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function(){
+"use strict";
+const SUPABASE_URL = "https://swrijpkkufarddsyqhrh.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3cmlqcGtrdWZhcmRkc3lxaHJoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI5MDQ4ODYsImV4cCI6MjA5ODQ4MDg4Nn0.GoGsR4Z4u4UiCJ03-jZkJAgjJtjD8J4MosiBh4cpths";
+const APP_VERSION = "1.0";
+const MS = "/";                                     // Marketing Studio (same site)
+const TOKEN = (()=>{ try{ return localStorage.getItem("ms_token_v1")||""; }catch(e){ return ""; } })();
+// same session header as Marketing Studio (ms_ok() policy) — REST gets x-ms-token, Edge Functions get ?t=
+const origFetch = window.fetch.bind(window);
+window.fetch = function(input, init){
+  try{
+    let url = typeof input==="string" ? input : ((input && input.url) || "");
+    if(typeof input==="string" && url.indexOf(SUPABASE_URL+"/functions/v1/")===0 && TOKEN && !/[?&]t=/.test(url)){ input = url + (url.indexOf("?")<0?"?":"&") + "t=" + encodeURIComponent(TOKEN); }
+    if(url.indexOf(SUPABASE_URL+"/rest/v1/")===0 && TOKEN){
+      init = Object.assign({}, init||{}); const h = new Headers(init.headers || (typeof input!=="string" && input.headers) || undefined);
+      h.set("x-ms-token", TOKEN); init.headers = h;
+    }
+  }catch(e){}
+  return origFetch(input, init);
+};
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+/* ---------------- helpers ---------------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = n => Math.round(Number(n)||0).toLocaleString("en-US");
+const errText = e => { const m = (e && (e.message || e.error_description || e.details)) || String(e||""); return /JWT|permission|not allowed|42501/i.test(m) ? "ບໍ່ມີສິດ — ກະລຸນາເຂົ້າລະບົບ Marketing Studio ໃໝ່" : m; };
+let toastT = null;
+function toast(msg, bad){ let t = $("toast"); if(!t){ t = document.createElement("div"); t.id = "toast"; document.body.appendChild(t); } t.className = "toast" + (bad?" err":""); t.textContent = msg; clearTimeout(toastT); toastT = setTimeout(()=>{ t.remove(); }, bad ? 5000 : 2600); }
+async function rpc(fn, args){ const {data, error} = await sb.rpc(fn, args); if(error) throw error; return data; }
+const pub = p => SUPABASE_URL + "/storage/v1/object/public/live-overlay/" + String(p).split("/").map(encodeURIComponent).join("/");
+function img(path, code){ if(!path) return `<div class="thumb">${esc(code||"")}</div>`; return `<div class="thumb"><img loading="lazy" alt="" src="${esc(pub("t/"+path))}" data-full="${esc(pub(path))}" onerror="if(this.dataset.full){this.src=this.dataset.full;this.dataset.full='';}"></div>`; }
+function ago(ts){ const s = Math.max(0, Math.round((Date.now() - new Date(ts).getTime())/1000)); return s < 60 ? s+" ວິ" : s < 3600 ? Math.floor(s/60)+" ນາທີ" : Math.floor(s/3600)+" ຊມ"; }
+function lsGet(k, d){ try{ const v = localStorage.getItem(k); return v==null ? d : v; }catch(e){ return d; } }
+function lsSet(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
+
+/* ---------------- state ---------------- */
+const S = { sessions: [], sid: lsGet("lcf_session_id", ""), sess: null, lsp: [], orders: [], items: [], feed: [], tab: lsGet("lcfapp_tab", "ctrl"),
+  q: "", pf: lsGet("lcfapp_pf", "all"), ff: "all", of: "wait", chipQ: "", busy: {}, loadedAt: 0 };
+const sess = () => S.sess;
+const rowById = id => S.lsp.find(r=>r.id===id);
+const left = r => Math.max(0, Math.round((Number(r.stock_qty)||0) - (Number(r.reserved_all)||0)));
+const sold = r => Math.round((Number(r.live_reserved)||0) + (Number(r.live_handed)||0));
+const imgOf = r => r.image_path || r.shared_image_path || "";
+function listCfg(){ const s = sess(); if(!s) return {}; let t = s.overlay_list; if(!t){ const o = S.sessions.filter(x=>x.overlay_token===s.overlay_token && x.overlay_list).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)))[0]; t = o ? o.overlay_list : {}; } return t || {}; }
+function listMode(){ const m = listCfg().mode; return m === "all" ? "all" : m === "manual" ? "manual" : "shown"; }
+function slotMax(){ const s = sess(); let n = Number(((s && s.overlay_style) || {}).slots); if(!n) n = Number(lsGet("ms_ovl_slots", 0)); return Math.max(1, Math.min(12, n || 6)); }
+
+/* ---------------- loading ---------------- */
+async function loadSessions(){
+  const {data, error} = await sb.from("live_sessions").select("*").order("created_at", {ascending:false}).limit(40);
+  if(error) throw error;
+  S.sessions = (data||[]).filter(x=>!/__test/i.test(x.title||""));
+  let s = S.sessions.find(x=>x.id===S.sid && x.status!=="ended") || S.sessions.find(x=>x.status==="live") || S.sessions.find(x=>x.id===S.sid) || S.sessions.find(x=>x.status==="draft") || S.sessions[0] || null;
+  S.sess = s; S.sid = s ? s.id : ""; if(s) lsSet("lcf_session_id", s.id);
+}
+async function loadData(){
+  const s = sess(); if(!s) return;
+  const [sr, pr, or, ir] = await Promise.all([
+    sb.from("live_sessions").select("*").eq("id", s.id).maybeSingle(),
+    sb.rpc("cf_session_products", {p_session_id: s.id}),
+    sb.from("live_cf_orders").select("*, payments:live_cf_payments(id,slip_url,amount_kip,verified,voided_at)").eq("session_id", s.id).order("created_at", {ascending:false}),
+    sb.from("live_cf_items").select("id,order_id,product_id,product_name,qty,unit_price_kip,line_total_kip,status,session_product_id,created_at").eq("session_id", s.id),
+  ]);
+  for(const r of [sr, pr, or, ir]) if(r.error) throw r.error;
+  if(sr.data){ Object.assign(s, sr.data); const i = S.sessions.findIndex(x=>x.id===s.id); if(i>=0) S.sessions[i] = s; }
+  S.lsp = pr.data || []; S.orders = or.data || []; S.items = ir.data || []; S.loadedAt = Date.now();
+}
+async function loadFeed(){
+  const s = sess(); if(!s) return;
+  const {data, error} = await sb.from("live_comments").select("id,fb_user_id,fb_user_name,message,received_at,parse_status,product_code,qty").eq("session_id", s.id).order("received_at", {ascending:false}).limit(80);
+  if(error) throw error; S.feed = data || [];
+}
+
+/* ---------------- top bar + tabs ---------------- */
+const TABS = [["prep","1 ກຽມໄລຟ໌"],["ctrl","2 ຫ້ອງຄວບຄຸມ"],["orders","3 ອໍເດີ & ເງິນ"],["pack","4 ແພັກ & ສົ່ງ"],["sum","5 ສະຫຼຸບ"]];
+function kpis(){
+  const live = S.items.filter(i=>i.status==="reserved"||i.status==="handed_off");
+  const kip = live.reduce((a,i)=>a+(Number(i.line_total_kip)||0),0), pcs = live.reduce((a,i)=>a+(Number(i.qty)||0),0);
+  const buyers = new Set(live.map(i=>i.order_id)).size;
+  const s = sess(); const views = s && s.status==="live" && s.live_views!=null && s.live_views_at && (Date.now()-new Date(s.live_views_at).getTime() < 120000) ? fmt(s.live_views) : "—";
+  return {kip, pcs, buyers, views};
+}
+function topHtml(){
+  const s = sess(); const k = kpis();
+  const st = s ? (s.status==="live" ? '<span class="pill live">● LIVE</span>' : s.status==="ended" ? '<span class="pill ended">ຈົບແລ້ວ</span>' : '<span class="pill draft">ຮ່າງ</span>') : "";
+  return `<div class="top" id="top">
+    <span class="brand">🔴 Live CF</span>
+    <select id="sel-sess">${S.sessions.map(x=>`<option value="${esc(x.id)}" ${s&&x.id===s.id?"selected":""}>${esc(x.title||"Live")}${x.status==="live"?" 🔴":x.status==="ended"?" (ຈົບ)":""}</option>`).join("")}</select>
+    ${st}
+    <a href="${MS}#liveCf" title="ກັບໄປ Marketing Studio">↩ Marketing Studio</a>
+    <div class="kpis" id="kpis">
+      <div class="kpi"><b>${fmt(k.kip)}</b><span>ຍອດຂາຍ (ກີບ)</span></div>
+      <div class="kpi"><b>${fmt(k.pcs)}</b><span>ຊິ້ນ</span></div>
+      <div class="kpi"><b>${fmt(k.buyers)}</b><span>ຄົນຊື້</span></div>
+      <div class="kpi"><b>${k.views}</b><span>👀 ຄົນເບິ່ງ</span></div>
+    </div>
+  </div>
+  <div class="tabs" id="tabs">${TABS.map(([k,t])=>`<button data-tab="${k}" class="${S.tab===k?"act":""}">${t}</button>`).join("")}</div>`;
+}
+function renderTop(){ const k = kpis(); const el = $("kpis"); if(!el) return; el.innerHTML = `<div class="kpi"><b>${fmt(k.kip)}</b><span>ຍອດຂາຍ (ກີບ)</span></div><div class="kpi"><b>${fmt(k.pcs)}</b><span>ຊິ້ນ</span></div><div class="kpi"><b>${fmt(k.buyers)}</b><span>ຄົນຊື້</span></div><div class="kpi"><b>${k.views}</b><span>👀 ຄົນເບິ່ງ</span></div>`; }
+
+/* ---------------- 2 control room ---------------- */
+const PF = [["all","ທັງໝົດ"],["sold","ຂາຍແລ້ວ"],["promo","🔥 ໂປຣ"],["closed","🔒 ປິດ"],["low","ໃກ້ໝົດ"],["img","ບໍ່ມີຮູບ"]];
+function prodRows(){
+  const q = S.q.trim().toUpperCase();
+  let rows = S.lsp.slice();
+  if(S.pf==="sold") rows = rows.filter(r=>sold(r)>0);
+  else if(S.pf==="promo") rows = rows.filter(r=>r.price_override!=null);
+  else if(S.pf==="closed") rows = rows.filter(r=>r.is_open===false);
+  else if(S.pf==="low") rows = rows.filter(r=>left(r)<=3);
+  else if(S.pf==="img") rows = rows.filter(r=>!imgOf(r));
+  if(q){ rows = rows.filter(r=>String(r.code).toUpperCase().includes(q) || String(r.name||"").toUpperCase().includes(q) || String(r.barcode||"")===q);
+    rows.sort((a,b)=>(String(b.code).toUpperCase()===q) - (String(a.code).toUpperCase()===q) || (String(b.code).toUpperCase().startsWith(q)) - (String(a.code).toUpperCase().startsWith(q))); }
+  return rows;
+}
+function prodRowHtml(r){
+  const s = sess(); const slots = (s && s.overlay_slots) || {};
+  const isMain = s && s.overlay_visible && s.overlay_lsp_id===r.id;
+  const slotNo = Object.keys(slots).find(k=>slots[k] && slots[k].lsp===r.id);
+  const mode = listMode(); const inTab = mode==="manual" ? !!r.overlay_listed_at : mode==="shown" ? !!r.overlay_shown_at : r.is_open!==false;
+  const promo = r.price_override!=null; const lf = left(r); const sd = sold(r);
+  const price = promo && Number(r.base_price)>Number(r.price) ? `<s class="muted">${fmt(r.base_price)}</s> <b style="color:#c25e00">${fmt(r.price)}</b>` : `<b>${fmt(r.price)}</b>`;
+  return `<div class="row" data-id="${esc(r.id)}">
+    ${img(imgOf(r), r.code)}
+    <div style="flex:1; min-width:0;">
+      <div><span class="code">${esc(r.code)}</span> ${promo?'<span class="tag t-promo">🔥 ໂປຣ'+(r.max_qty?" · "+r.max_qty+" ອັນ":"")+'</span>':""}${r.is_open===false?'<span class="tag t-closed">🔒 ປິດ</span>':""}${lf<=0?'<span class="tag t-out">ໝົດ</span>':lf<=3?'<span class="tag t-low">ເຫຼືອ '+lf+'</span>':""}${sd?'<span class="tag t-sold">ຂາຍ '+sd+'</span>':""}</div>
+      <div class="name">${esc(r.name||"")}</div>
+      <div style="font-size:13px;">${price} ກີບ <span class="muted">· ສະຕັອກ ${fmt(lf)}</span></div>
+    </div>
+    <div class="acts">
+      <button class="sm b-show ${isMain?"cur":""}" data-act="show" title="ຂຶ້ນຮູບໃຫຍ່ໃນ OBS">${isMain?"🔴 ຢູ່ຈໍ":"🎬 ຂຶ້ນຈໍ"}</button>
+      <button class="sm b-pin ${slotNo?"cur":""}" data-act="pin" title="ປັກໄວ້ໃນຊ່ອງ OBS">📌${slotNo?" "+slotNo:""}</button>
+      <button class="sm b-tab ${inTab?"cur":""}" data-act="tab" title="ຕາຕະລາງລະຫັດ CF">📋</button>
+      <button class="sm b-lock ${r.is_open===false?"closed":""}" data-act="open" title="${r.is_open===false?"ເປີດໃຫ້ CF":"ປິດລະຫັດ (CF ບໍ່ຕິດ)"}">${r.is_open===false?"🔓 ເປີດ":"🔒"}</button>
+      ${promo?"":`<button class="sm" data-act="promo" title="ສ້າງລະຫັດໂປຣ">🔥</button>`}
+    </div>
+  </div>`;
+}
+function renderProducts(){
+  const el = $("prod-list"); if(!el) return;
+  const rows = prodRows(); const max = 120;
+  el.innerHTML = rows.length ? rows.slice(0,max).map(prodRowHtml).join("") + (rows.length>max?`<div class="muted" style="padding:8px;">ສະແດງ ${max} ຈາກ ${fmt(rows.length)} — ພິມຄົ້ນຫາ</div>`:"") : `<div class="muted" style="padding:10px;">ບໍ່ພົບສິນຄ້າ</div>`;
+  const c = $("prod-count"); if(c) c.textContent = fmt(rows.length) + " / " + fmt(S.lsp.length);
+}
+function renderObs(){
+  const el = $("obs-now"); if(!el) return; const s = sess(); if(!s){ el.innerHTML = ""; return; }
+  const main = s.overlay_visible && s.overlay_lsp_id ? rowById(s.overlay_lsp_id) : null;
+  const slots = s.overlay_slots || {}; const n = slotMax();
+  const mode = listMode();
+  const key = mode==="manual" ? "overlay_listed_at" : mode==="shown" ? "overlay_shown_at" : null;
+  const tabRows = key ? S.lsp.filter(r=>r[key] && r.is_open!==false).sort((a,b)=>String(a[key]).localeCompare(String(b[key]))) : [];
+  const cq = S.chipQ.trim().toUpperCase();
+  el.innerHTML = `
+    <div class="muted" style="margin-bottom:4px;">🎬 ຮູບໃຫຍ່ (ໂປຣ / ສິນຄ້າເດັ່ນ)</div>
+    ${main ? `<div class="main-now">${img(imgOf(main), main.code)}<div style="flex:1; min-width:0;"><div class="code">${esc(main.code)} ${main.price_override!=null?'<span class="tag t-promo">🔥</span>':""}</div><div class="name">${esc(main.name||"")}</div><div><b>${fmt(main.price)}</b> ກີບ ${main.price_override!=null&&main.max_qty?'<span class="muted">· ຂາຍ '+sold(main)+'/'+main.max_qty+'</span>':""}</div></div><button class="sm" data-act="hide">🚫 ເຊື່ອງ</button></div>`
+           : `<div class="slot muted">ບໍ່ມີຮູບໃຫຍ່ — ກົດ 🎬 ຂຶ້ນຈໍ ຢູ່ແຖວສິນຄ້າ</div>`}
+    <div style="display:flex; align-items:center; gap:8px; margin:12px 0 6px; flex-wrap:wrap;"><span class="muted">📌 ຊ່ອງຮູບ</span>
+      <select id="slot-max">${Array.from({length:12},(_,i)=>`<option value="${i+1}" ${n===i+1?"selected":""}>${i+1} ຊ່ອງ</option>`).join("")}</select>
+      <button class="sm" data-act="slot-clear" style="margin-left:auto; color:var(--bad);">🧹 ລ້າງທຸກຊ່ອງ</button></div>
+    <div class="slots">${Array.from({length:Math.max(n, ...Object.keys(slots).map(Number).filter(x=>x>0))},(_,i)=>{ const k = String(i+1), it = slots[k], r = it ? rowById(it.lsp) : null;
+      return r ? `<div class="slot full" title="${esc(r.name||"")}">${img(imgOf(r), r.code)}<div style="flex:1; min-width:0;"><div class="muted" style="font-size:11px;">ຊ່ອງ ${k}${i+1>n?" (ເກີນ OBS)":""}</div><div class="code" style="font-size:14px;">${esc(r.code)}</div></div><button class="sm" data-act="unpin" data-slot="${k}" title="ເອົາອອກ">✕</button></div>`
+               : `<div class="slot muted">ຊ່ອງ ${k} ຫວ່າງ</div>`; }).join("")}</div>
+    <div style="display:flex; align-items:center; gap:8px; margin:12px 0 6px; flex-wrap:wrap;"><span class="muted">📋 ຕາຕະລາງລະຫັດ (${mode==="all"?"ທຸກລະຫັດ":tabRows.length})</span>
+      <select id="list-mode"><option value="manual" ${mode==="manual"?"selected":""}>ເລືອກເອງ (📋)</option><option value="shown" ${mode==="shown"?"selected":""}>ທີ່ປັກ / ຂຶ້ນຈໍແລ້ວ</option><option value="all" ${mode==="all"?"selected":""}>ທຸກລະຫັດທີ່ເປີດ</option></select>
+      ${key && tabRows.length ? `<input id="chip-q" placeholder="🔍 ຊອກ" value="${esc(S.chipQ)}" style="width:110px; padding:5px 8px;"><button class="sm" data-act="tab-clear" style="color:var(--bad);">🧹 ລ້າງ</button>` : ""}</div>
+    ${key ? (tabRows.length ? `<div class="chips" id="chips">${tabRows.map(r=>`<span class="chip" data-k="${esc((r.code+" "+(r.name||"")).toUpperCase())}" style="${cq && !(r.code+" "+(r.name||"")).toUpperCase().includes(cq)?"display:none":""}">${esc(r.code)}<button data-act="tab-rm" data-id="${esc(r.id)}" title="ເອົາອອກ">✕</button></span>`).join("")}</div>` : `<div class="muted">ຍັງບໍ່ມີ — ກົດ 📋 ຢູ່ແຖວສິນຄ້າ</div>`) : `<div class="muted">ໂໝດທຸກລະຫັດ: ຢາກເອົາອອກ ໃຫ້ກົດ 🔒 ປິດລະຫັດນັ້ນ</div>`}`;
+}
+const FF = [["all","ທັງໝົດ"],["cf","CF"],["chat","ຄຳຖາມ"]];
+function feedHtml(){
+  let rows = S.feed;
+  if(S.ff==="cf") rows = rows.filter(c=>/^cf_/.test(c.parse_status||""));
+  else if(S.ff==="chat") rows = rows.filter(c=>c.parse_status==="chat");
+  const fail = S.orders.filter(o=>o.status==="open" && Number(o.total_kip)>0 && o.payment_msg_status==="failed");
+  return (fail.length ? `<div style="background:var(--badbg); border-radius:10px; padding:8px; margin-bottom:8px; font-size:13px;"><b style="color:var(--bad);">📩 ສົ່ງບິນບໍ່ໄດ້ ${fail.length} ຄົນ</b> — ໃຫ້ທັກແຊັດມາຫາເພຈ:<br>${fail.map(o=>esc(o.customer_name||"?")).join(", ")}</div>` : "")
+    + rows.slice(0,60).map(c=>{ const st = c.parse_status||"";
+      const bd = st==="cf_ok" ? `<span class="badge bd-ok">✅ ${esc(c.product_code||"")}${Number(c.qty)>1?" ×"+c.qty:""}</span>` : st==="cf_oos" ? `<span class="badge bd-oos">❌ ໝົດ ${esc(c.product_code||"")}</span>` : st==="cf_dup" ? `<span class="badge bd-dup">ຊ້ຳ</span>` : st==="cf_closed" ? `<span class="badge bd-cl">🔒 ${esc(c.product_code||"")} ປິດ</span>` : st==="cf_no_product" ? `<span class="badge bd-cl">? ${esc(c.product_code||"")}</span>` : "";
+      return `<div class="fd ${st==="cf_ok"?"cf":st==="cf_oos"?"oos":st==="cf_dup"?"dup":""}"><b>${esc(c.fb_user_name||"ລູກຄ້າ")}</b> ${esc(c.message||"")} ${bd}<span class="t">${ago(c.received_at)}</span></div>`; }).join("");
+}
+function renderFeed(){ const el = $("feed"); if(el) el.innerHTML = feedHtml() || `<div class="muted">ຍັງບໍ່ມີຄອມເມັ້ນ</div>`; }
+function ctrlHtml(){
+  return `<div class="grid3">
+    <div class="card"><h3>🛍️ ສິນຄ້າໃນ Live <span class="muted" id="prod-count"></span></h3>
+      <div style="display:flex; gap:6px; margin-bottom:8px;"><input id="q" placeholder="🔍 ພິມລະຫັດ / ຊື່ / ຍິງບາໂຄດ ແລ້ວ Enter = ຂຶ້ນຈໍ" value="${esc(S.q)}" style="flex:1;" autocomplete="off"><button class="sm" data-act="q-clear">✕</button></div>
+      <div class="seg" style="margin-bottom:6px;">${PF.map(([k,t])=>`<button data-pf="${k}" class="${S.pf===k?"on":""}">${t}</button>`).join("")}</div>
+      <div class="kbd">Enter = 🎬 ຂຶ້ນຈໍລະຫັດທຳອິດ · Shift+Enter = 📌 ປັກ</div>
+      <div id="prod-list" class="scroll"></div></div>
+    <div class="card sticky"><h3>📺 ຕອນນີ້ຢູ່ໃນ OBS</h3><div id="obs-now"></div></div>
+    <div class="card feedcol sticky"><h3>💬 ຄອມເມັ້ນສົດ <span class="seg">${FF.map(([k,t])=>`<button data-ff="${k}" class="${S.ff===k?"on":""}">${t}</button>`).join("")}</span></h3><div id="feed" class="scroll"></div></div>
+  </div>`;
+}
+
+/* ---------------- 3 orders ---------------- */
+function ordState(o){
+  if(o.status==="cancelled") return "cancel";
+  if(o.status==="handed_off") return "done";
+  if(o.status==="slip_attached") return "paid";
+  if(Number(o.total_kip)<=0) return "empty";
+  if(o.payment_msg_status==="failed") return "fail";
+  if(o.payment_msg_status==="sent") return "wait";
+  return "none";
+}
+const OF = [["wait","ລໍໂອນ","st-wait"],["fail","ສົ່ງບິນບໍ່ໄດ້","st-fail"],["none","ຍັງບໍ່ສົ່ງບິນ","st-none"],["paid","ມີສະລິບແລ້ວ","st-paid"],["done","ສົ່ງຕໍ່ແລ້ວ","st-done"],["empty","ບໍ່ໄດ້ເຄື່ອງ","st-cancel"],["cancel","ຍົກເລີກ","st-cancel"]];
+function codeOf(i){ const r = i.session_product_id ? rowById(i.session_product_id) : null; return r ? r.code : (S.lsp.find(x=>x.product_id===i.product_id)||{}).code || ""; }
+function ordHtml(o){
+  const st = ordState(o); const meta = OF.find(x=>x[0]===st) || OF[0];
+  const its = S.items.filter(i=>i.order_id===o.id && (i.status==="reserved"||i.status==="handed_off"));
+  const canEdit = o.status==="open";
+  const pays = (o.payments||[]).filter(p=>!p.voided_at);
+  return `<div class="ord" data-oid="${esc(o.id)}">
+    <div class="hd"><b>${esc(o.order_no||"")}</b> <span>${esc(o.customer_name||"")}</span> <span class="st ${meta[2]}">${meta[1]}</span>
+      <span style="margin-left:auto; font-weight:700;">${fmt(o.total_kip)} ກີບ</span></div>
+    ${its.length ? its.map(i=>`<div class="it"><b style="min-width:52px;">${esc(codeOf(i))}</b><span class="name" style="flex:1;">${esc(i.product_name||"")}</span>
+        ${canEdit && i.status==="reserved" ? `<span class="q"><button class="sm" data-act="qty" data-iid="${esc(i.id)}" data-d="-1">−</button><b style="min-width:22px; text-align:center;">${fmt(i.qty)}</b><button class="sm" data-act="qty" data-iid="${esc(i.id)}" data-d="1">+</button><button class="sm" data-act="item-x" data-iid="${esc(i.id)}" title="ເອົາອອກ" style="color:var(--bad);">✕</button></span>` : `<span>× ${fmt(i.qty)}</span>`}
+        <span style="min-width:80px; text-align:right;">${fmt(i.line_total_kip)}</span></div>`).join("") : `<div class="muted">ບໍ່ມີສິນຄ້າທີ່ຈອງໄດ້</div>`}
+    ${o.payment_msg_error ? `<div class="muted" style="color:${st==="fail"?"var(--bad)":"var(--muted)"};">${esc(String(o.payment_msg_error).slice(0,140))}</div>` : ""}
+    ${pays.length ? `<div class="muted">💳 ${pays.map(p=>`<a href="${esc(p.slip_url||"#")}" target="_blank" rel="noopener">${fmt(p.amount_kip)} ກີບ${p.verified?" ✅":""}</a>`).join(" · ")}</div>` : ""}
+    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
+      ${(o.status==="open"||o.status==="slip_attached") && Number(o.total_kip)>0 ? `<button class="sm pri" data-act="send" ${S.busy[o.id]?"disabled":""}>📤 ສົ່ງຍອດ+QR${o.payment_msg_sent_at?" ອີກຄັ້ງ":""}</button>` : ""}
+      ${o.pay_token ? `<button class="sm" data-act="paylink">🔗 ກ໊ອບລິ້ງຈ່າຍເງິນ</button>` : ""}
+      ${o.status==="open" ? `<button class="sm" data-act="cancel" style="color:var(--bad);">❌ ຍົກເລີກອໍເດີ</button>` : ""}
+      ${o.payment_msg_sent_at ? `<span class="muted" style="align-self:center;">ສົ່ງລ່າສຸດ ${ago(o.payment_msg_sent_at)}ກ່ອນ</span>` : ""}
+    </div></div>`;
+}
+function renderOrders(){
+  const el = $("ord-list"); if(!el) return;
+  const q = (S.oq||"").trim().toUpperCase();
+  let rows = S.orders.filter(o=>ordState(o)===S.of);
+  if(q) rows = S.orders.filter(o=>String(o.order_no||"").toUpperCase().includes(q) || String(o.customer_name||"").toUpperCase().includes(q));
+  el.innerHTML = rows.length ? rows.map(ordHtml).join("") : `<div class="muted" style="padding:10px;">ບໍ່ມີອໍເດີ</div>`;
+  const seg = $("of-seg"); if(seg) seg.innerHTML = OF.map(([k,t])=>`<button data-of="${k}" class="${S.of===k&&!q?"on":""}">${t} (${S.orders.filter(o=>ordState(o)===k).length})</button>`).join("");
+}
+function ordersHtml(){
+  return `<div class="card"><h3>🧾 ອໍເດີ & ເງິນ</h3>
+    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;"><span class="seg" id="of-seg"></span><input id="oq" placeholder="🔍 ຊອກ ເລກອໍເດີ / ຊື່" value="${esc(S.oq||"")}" style="margin-left:auto; width:200px;"></div>
+    <div id="ord-list"></div></div>`;
+}
+
+/* ---------------- 4 pack ---------------- */
+function packHtml(){
+  const rows = S.orders.filter(o=>o.status==="slip_attached");
+  const need = {}; rows.forEach(o=>S.items.filter(i=>i.order_id===o.id && i.status==="reserved").forEach(i=>{ const c = codeOf(i); need[c] = need[c] || {code:c, name:i.product_name, qty:0}; need[c].qty += Number(i.qty)||0; }));
+  const pick = Object.values(need).sort((a,b)=>String(a.code).localeCompare(String(b.code), undefined, {numeric:true}));
+  return `<div class="card" style="margin-bottom:12px;"><h3>📦 ລາຍການຈັດເຄື່ອງ (ອໍເດີທີ່ມີສະລິບແລ້ວ ${rows.length} ອໍເດີ)</h3>
+      ${pick.length ? `<table class="t"><tr><th>ລະຫັດ</th><th>ສິນຄ້າ</th><th class="right">ຈຳນວນ</th></tr>${pick.map(p=>`<tr><td><b>${esc(p.code)}</b></td><td>${esc(p.name||"")}</td><td class="right"><b>${fmt(p.qty)}</b></td></tr>`).join("")}</table>` : `<div class="muted">ຍັງບໍ່ມີອໍເດີທີ່ໂອນແລ້ວ</div>`}</div>
+    <div class="card" style="margin-bottom:12px;"><h3>🧾 ອໍເດີລໍແພັກ</h3>${rows.length ? rows.map(o=>`<div class="row"><b style="min-width:90px;">${esc(o.order_no)}</b><span style="flex:1;">${esc(o.customer_name||"")} <span class="muted">${esc([o.province,o.district].filter(Boolean).join(" / "))}${o.phone?" · "+esc(o.phone):""}</span></span><span>${S.items.filter(i=>i.order_id===o.id&&i.status==="reserved").map(i=>esc(codeOf(i))+"×"+fmt(i.qty)).join(", ")}</span></div>`).join("") : `<div class="muted">ບໍ່ມີ</div>`}</div>
+    <div class="card"><h3>🖨️ ພິມບິນຝາກເຄື່ອງ</h3><div class="muted">ກຳລັງສ້າງ (ໄລຍະ 3). ຕອນນີ້ ສົ່ງຕໍ່ ແລະ ພິມບິນ ຢູ່ Marketing Studio ຄືເກົ່າ.</div>
+      <div style="margin-top:8px;"><button data-act="ms" data-view="orders">↗ ເປີດອໍເດີ / ສະລິບ ໃນ Marketing Studio</button></div></div>`;
+}
+
+/* ---------------- 5 summary ---------------- */
+function sumHtml(){
+  const k = kpis();
+  const top = S.lsp.map(r=>({r, n:sold(r), kip: S.items.filter(i=>i.session_product_id===r.id && (i.status==="reserved"||i.status==="handed_off")).reduce((a,i)=>a+(Number(i.line_total_kip)||0),0)})).filter(x=>x.n>0).sort((a,b)=>b.kip-a.kip);
+  return `<div class="stat" style="margin-bottom:12px;">
+      <div><span class="muted">ຍອດຂາຍ</span><b>${fmt(k.kip)}</b></div><div><span class="muted">ຊິ້ນ</span><b>${fmt(k.pcs)}</b></div><div><span class="muted">ຄົນຊື້</span><b>${fmt(k.buyers)}</b></div>
+      ${OF.map(([key,t])=>`<div><span class="muted">${t}</span><b>${S.orders.filter(o=>ordState(o)===key).length}</b></div>`).join("")}</div>
+    <div class="card"><h3>🏆 ລະຫັດທີ່ຂາຍໄດ້</h3>${top.length ? `<table class="t"><tr><th>ລະຫັດ</th><th>ສິນຄ້າ</th><th class="right">ຊິ້ນ</th><th class="right">ກີບ</th></tr>${top.map(x=>`<tr><td><b>${esc(x.r.code)}</b></td><td>${esc(x.r.name||"")}</td><td class="right">${fmt(x.n)}</td><td class="right">${fmt(x.kip)}</td></tr>`).join("")}</table>` : `<div class="muted">ຍັງບໍ່ມີ</div>`}</div>`;
+}
+
+/* ---------------- 1 prepare ---------------- */
+function prepHtml(){
+  const s = sess(); if(!s) return `<div class="card">ຍັງບໍ່ມີ Live</div>`;
+  const ps = s.price_source || "pos1";
+  const lk = (view, setup, label) => `<button data-act="ms" data-view="${view}" ${setup?`data-setup="${setup}"`:""}>${label}</button>`;
+  return `<div class="grid3" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));">
+    <div class="card"><h3>📡 Live ນີ້</h3>
+      <div><b>${esc(s.title||"")}</b></div>
+      <div class="muted">ສະຖານະ: ${s.status==="live"?"🔴 ກຳລັງໄລຟ໌":s.status==="ended"?"ຈົບແລ້ວ":"ຮ່າງ (ຍັງບໍ່ເຊື່ອມ Facebook)"}${s.fb_video_id?" · ວິດີໂອ "+esc(s.fb_video_id):""}</div>
+      <div class="muted">ສິນຄ້າ ${fmt(S.lsp.length)} ລະຫັດ · ເປີດ ${fmt(S.lsp.filter(r=>r.is_open!==false).length)}</div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
+        ${lk("setup","live","🔍 ເຊື່ອມ Live ຈາກເພຈ / ຈົບ Live")}${lk("setup","live","➕ ສ້າງ Live ໃໝ່")}</div></div>
+    <div class="card"><h3>💲 ລາຄາ ແລະ ລະບົບອັດຕະໂນມັດ</h3>
+      <div class="seg" style="margin-bottom:8px;"><button data-act="psrc" data-v="pos1" class="${ps==="pos1"?"on":""}">🏪 ລາຄາ 1 POS</button><button data-act="psrc" data-v="excel" class="${ps==="excel"?"on":""}">📄 ລາຄາ Excel</button></div>
+      <label style="display:flex; gap:8px; align-items:center; margin:6px 0;"><input type="checkbox" data-act="flag" data-k="auto_send_payment" ${s.auto_send_payment!==false?"checked":""}> 📤 ສົ່ງຍອດ + QR ໃຫ້ລູກຄ້າອັດຕະໂນມັດ</label>
+      <label style="display:flex; gap:8px; align-items:center; margin:6px 0;"><input type="checkbox" data-act="flag" data-k="ack_comments" ${s.ack_comments!==false?"checked":""}> 💬 ຕອບໃຕ້ຄອມເມັ້ນ "CF ຕິດແລ້ວ"</label>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;"><button data-act="open-all" data-v="1">🔓 ເປີດທຸກລະຫັດ</button><button data-act="open-all" data-v="0">🔒 ປິດທຸກລະຫັດ</button></div></div>
+    <div class="card"><h3>🛍️ ສິນຄ້າ ແລະ ຮູບ</h3>
+      <div class="muted">ຕັ້ງຄັ້ງດຽວ ໃຊ້ໄດ້ທຸກ Live.</div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">${lk("catalog","","📚 ຄັງສິນຄ້າ Live (ຮູບ / ລະຫັດ)")}${lk("setup","products","➕ ເພີ່ມ / ດຶງລະຫັດເຂົ້າ Live")}</div></div>
+    <div class="card"><h3>🎨 ໜ້າຕາໃນ OBS</h3>
+      <div class="muted">ລິ້ງ OBS, ແຖບຂໍ້ຄວາມແລ່ນ, ຕາຕະລາງ, ເອັບເຟັກ, ໂລໂກ້.</div>
+      <div style="margin-top:8px;">${lk("overlay","","↗ ຕັ້ງຄ່າ OBS ໃນ Marketing Studio")}</div>
+      <div class="muted" style="margin-top:8px;">ລິ້ງ OBS: <code style="word-break:break-all;">https://marketing.touktashop.online/overlay/?t=${esc(s.overlay_token||"")}</code></div></div>
+  </div>`;
+}
+
+/* ---------------- render ---------------- */
+function render(){
+  const app = $("app");
+  if(!TOKEN){ app.innerHTML = `<div class="card gate"><h2>🔴 Live CF</h2><p>ກະລຸນາເຂົ້າລະບົບ Marketing Studio ກ່ອນ ແລ້ວກັບມາໜ້ານີ້.</p><p><a href="${MS}"><button class="pri">ເຂົ້າລະບົບ</button></a></p></div>`; return; }
+  const body = S.tab==="ctrl" ? ctrlHtml() : S.tab==="orders" ? ordersHtml() : S.tab==="pack" ? packHtml() : S.tab==="sum" ? sumHtml() : prepHtml();
+  app.innerHTML = topHtml() + `<main id="main">${sess() ? body : '<div class="card">ຍັງບໍ່ມີ Live — ສ້າງໃນ Marketing Studio</div>'}</main><div class="muted" style="text-align:center; padding:10px;">Live CF v${APP_VERSION}</div>`;
+  const top = $("top"); if(top) document.documentElement.style.setProperty("--toph", top.offsetHeight + "px");
+  refreshParts();
+}
+function refreshParts(){
+  renderTop();
+  if(S.tab==="ctrl"){ renderProducts(); renderObs(); renderFeed(); }
+  else if(S.tab==="orders") renderOrders();
+  else if(S.tab==="pack" || S.tab==="sum" || S.tab==="prep"){ const m = $("main"); if(m && !m.contains(document.activeElement)) m.innerHTML = S.tab==="pack" ? packHtml() : S.tab==="sum" ? sumHtml() : prepHtml(); }
+}
+
+/* ---------------- actions ---------------- */
+async function act(fn, okMsg){
+  try{ const r = await fn(); if(okMsg) toast(okMsg); await loadData(); refreshParts(); return r; }
+  catch(e){ console.error(e); toast("⚠️ " + errText(e), true); }
+}
+async function showOnScreen(id){
+  const r = rowById(id); if(!r) return;
+  const s = sess();
+  if(s.overlay_visible && s.overlay_lsp_id===id) return act(()=>rpc("cf_overlay_hide", {p_session_id:s.id}), "🚫 ເຊື່ອງຮູບແລ້ວ");
+  if(r.is_open===false){
+    if(!confirm(r.code+" ປິດຢູ່ (ລູກຄ້າ CF ບໍ່ຕິດ). ເປີດລະຫັດ ແລະ ຂຶ້ນຈໍເລີຍບໍ່?")) return;
+    await act(()=>rpc("cf_set_code_open", {p_lsp_ids:[id], p_open:true}));
+  }
+  return act(()=>rpc("cf_overlay_show", {p_session_id:s.id, p_lsp_id:id}), "🎬 "+r.code+" ຂຶ້ນຈໍແລ້ວ");
+}
+async function pin(id){
+  const s = sess(); const r = rowById(id); const slots = s.overlay_slots || {};
+  const k = Object.keys(slots).find(x=>slots[x] && slots[x].lsp===id);
+  if(k) return act(()=>rpc("cf_overlay_slot_set", {p_session_id:s.id, p_slot:Number(k), p_lsp_id:null, p_max:slotMax()}), "📌 ເອົາ "+r.code+" ອອກຈາກຊ່ອງ "+k);
+  return act(()=>rpc("cf_overlay_slot_set", {p_session_id:s.id, p_slot:null, p_lsp_id:id, p_max:slotMax()}), "📌 ປັກ "+r.code+" ແລ້ວ");
+}
+async function tabToggle(id){
+  const r = rowById(id); const mode = listMode();
+  if(mode==="all"){ toast("ໂໝດທຸກລະຫັດ: ປ່ຽນເປັນ 'ເລືອກເອງ' ກ່ອນ", true); return; }
+  const key = mode==="manual" ? "overlay_listed_at" : "overlay_shown_at";
+  const val = r[key] ? null : new Date().toISOString();
+  return act(async()=>{ const {error} = await sb.from("live_session_products").update({[key]: val}).eq("id", id); if(error) throw error; }, val ? "📋 ໃສ່ "+r.code+" ໃນຕາຕະລາງ" : "📋 ເອົາ "+r.code+" ອອກ");
+}
+async function tabClear(){
+  const s = sess(); if(!confirm("ລ້າງລະຫັດທັງໝົດອອກຈາກຕາຕະລາງ?")) return;
+  return act(async()=>{ const {error} = await sb.from("live_session_products").update({overlay_listed_at:null, overlay_shown_at:null}).eq("session_id", s.id).or("overlay_shown_at.not.is.null,overlay_listed_at.not.is.null"); if(error) throw error; }, "🧹 ລ້າງຕາຕະລາງແລ້ວ");
+}
+async function setListMode(m){
+  const s = sess(); const t = Object.assign({on:true}, listCfg(), {mode:m});
+  return act(async()=>{ const {error} = await sb.from("live_sessions").update({overlay_list:t}).eq("id", s.id); if(error) throw error; }, "📋 ຕາຕະລາງ: "+(m==="manual"?"ເລືອກເອງ":m==="shown"?"ທີ່ປັກ / ຂຶ້ນຈໍ":"ທຸກລະຫັດ"));
+}
+async function setSlotMax(n){
+  const s = sess(); n = Math.max(1, Math.min(12, Number(n)||6)); lsSet("ms_ovl_slots", String(n));
+  const st = Object.assign({}, s.overlay_style||{}, {slots:n});
+  return act(async()=>{ const {error} = await sb.from("live_sessions").update({overlay_style:st}).eq("id", s.id); if(error) throw error; }, "📌 ຕັ້ງ "+n+" ຊ່ອງແລ້ວ");
+}
+function promoModal(id){
+  const r = rowById(id); if(!r) return;
+  const box = document.createElement("div"); box.className = "modal";
+  box.innerHTML = `<div class="card"><h3>🔥 ສ້າງລະຫັດໂປຣ ຈາກ ${esc(r.code)}</h3><div class="muted">${esc(r.name||"")} · ລາຄາປົກກະຕິ ${fmt(r.price)} ກີບ · ໃຊ້ສະຕັອກຮ່ວມກັນ</div>
+    <label>ລະຫັດໂປຣ (ເຊັ່ນ Z1)</label><input id="pm-code" autocomplete="off" style="text-transform:uppercase;">
+    <label>ລາຄາໂປຣ (ກີບ)</label><input id="pm-price" type="number" min="1">
+    <label>ຂາຍໄດ້ສູງສຸດ (ອັນ) — ວ່າງໄວ້ = ບໍ່ຈຳກັດ</label><input id="pm-max" type="number" min="1">
+    <div class="muted" style="margin-top:8px;">ສ້າງແລ້ວ ລະຫັດຈະ <b>ປິດ 🔒</b> ໄວ້ກ່ອນ. ຮອດເວລາ ກົດ 🎬 ຂຶ້ນຈໍ (ລະບົບຖາມເປີດໃຫ້).</div>
+    <div style="display:flex; gap:8px; margin-top:12px;"><button class="pri" id="pm-ok">✅ ສ້າງ</button><button id="pm-no">ຍົກເລີກ</button></div></div>`;
+  document.body.appendChild(box);
+  $("pm-code").focus();
+  box.addEventListener("click", e=>{ if(e.target===box) box.remove(); });
+  $("pm-no").onclick = ()=>box.remove();
+  $("pm-ok").onclick = async ()=>{
+    const code = String($("pm-code").value||"").trim().toUpperCase(), price = Math.round(Number($("pm-price").value)), max = $("pm-max").value ? Math.round(Number($("pm-max").value)) : null;
+    if(!code){ toast("ໃສ່ລະຫັດໂປຣ", true); return; } if(!(price>0)){ toast("ໃສ່ລາຄາໂປຣ", true); return; }
+    $("pm-ok").disabled = true;
+    try{
+      const res = await rpc("cf_session_add_product", {p_session_id:sess().id, p_product_id:r.product_id, p_code:code, p_price_override:price, p_max_qty:max, p_allow_dup:true});
+      if(res && res.status!=="ok"){ toast(res.status==="dup_code" ? "⚠️ ລະຫັດ "+code+" ມີແລ້ວ" : "⚠️ "+res.status, true); $("pm-ok").disabled = false; return; }
+      box.remove(); toast("🔥 ສ້າງ "+code+" ແລ້ວ (ປິດໄວ້)"); S.q = code; const q = $("q"); if(q) q.value = code; await loadData(); refreshParts();
+    }catch(e){ toast("⚠️ "+errText(e), true); $("pm-ok").disabled = false; }
+  };
+}
+async function sendBill(oid){
+  S.busy[oid] = true; renderOrders();
+  try{
+    const {data, error} = await sb.functions.invoke("cf-send-payment", {body:{order_id: oid, send: true}});
+    if(error) throw error; if(!data || data.ok===false) throw new Error((data&&data.error)||"ສົ່ງບໍ່ສຳເລັດ");
+    toast(data.sent ? "📨 ສົ່ງຍອດ + QR ແລ້ວ" : "⚠️ ສົ່ງບໍ່ໄດ້: "+(data.send_error||""), !data.sent);
+  }catch(e){ toast("⚠️ "+errText(e), true); }
+  S.busy[oid] = false; await loadData(); refreshParts();
+}
+function goMs(view, setup){ lsSet("lcf_view", view); if(setup) lsSet("lcf_setup_tab", setup); lsSet("lcf_session_id", S.sid); location.href = MS + "#liveCf"; }
+
+/* ---------------- events ---------------- */
+document.addEventListener("click", async e=>{
+  const t = e.target.closest("button, [data-tab]"); if(!t) return;
+  if(t.dataset.tab){ S.tab = t.dataset.tab; lsSet("lcfapp_tab", S.tab); render(); return; }
+  if(t.dataset.pf){ S.pf = t.dataset.pf; lsSet("lcfapp_pf", S.pf); document.querySelectorAll("[data-pf]").forEach(b=>b.classList.toggle("on", b.dataset.pf===S.pf)); renderProducts(); return; }
+  if(t.dataset.ff){ S.ff = t.dataset.ff; document.querySelectorAll("[data-ff]").forEach(b=>b.classList.toggle("on", b.dataset.ff===S.ff)); renderFeed(); return; }
+  if(t.dataset.of){ S.of = t.dataset.of; S.oq = ""; const q = $("oq"); if(q) q.value = ""; renderOrders(); return; }
+  const a = t.dataset.act; if(!a) return;
+  const row = t.closest("[data-id]"); const id = t.dataset.id || (row && row.dataset.id);
+  const ord = t.closest("[data-oid]"); const oid = ord && ord.dataset.oid;
+  const s = sess();
+  if(a==="show") return showOnScreen(id);
+  if(a==="pin") return pin(id);
+  if(a==="tab") return tabToggle(id);
+  if(a==="open"){ const r = rowById(id); return act(()=>rpc("cf_set_code_open", {p_lsp_ids:[id], p_open: r.is_open===false}), r.is_open===false ? "🔓 ເປີດ "+r.code+" ແລ້ວ" : "🔒 ປິດ "+r.code+" ແລ້ວ"); }
+  if(a==="promo") return promoModal(id);
+  if(a==="hide") return act(()=>rpc("cf_overlay_hide", {p_session_id:s.id}), "🚫 ເຊື່ອງຮູບແລ້ວ");
+  if(a==="unpin") return act(()=>rpc("cf_overlay_slot_set", {p_session_id:s.id, p_slot:Number(t.dataset.slot), p_lsp_id:null, p_max:slotMax()}));
+  if(a==="slot-clear"){ if(!confirm("ລ້າງຮູບທຸກຊ່ອງ?")) return; return act(()=>rpc("cf_overlay_slot_set", {p_session_id:s.id, p_slot:null, p_lsp_id:null, p_max:slotMax()}), "🧹 ລ້າງທຸກຊ່ອງແລ້ວ"); }
+  if(a==="tab-rm"){ const key = listMode()==="manual" ? "overlay_listed_at" : "overlay_shown_at"; return act(async()=>{ const {error} = await sb.from("live_session_products").update({[key]:null}).eq("id", id); if(error) throw error; }, "📋 ເອົາອອກແລ້ວ"); }
+  if(a==="tab-clear") return tabClear();
+  if(a==="q-clear"){ S.q = ""; const q = $("q"); if(q){ q.value = ""; q.focus(); } renderProducts(); return; }
+  if(a==="qty"){ const it = S.items.find(i=>i.id===t.dataset.iid); if(!it) return; const n = Math.round(Number(it.qty)) + Number(t.dataset.d); if(n<1){ toast("ກົດ ✕ ເພື່ອເອົາອອກ", true); return; }
+    const autoOn = s.auto_send_payment!==false && s.fb_page_id;
+    const ok = await act(async()=>{ const r = await rpc("cf_set_item_qty", {p_item_id:it.id, p_qty:n}); if(r && r.status!=="ok") throw new Error(r.status==="cf_oos" ? "ສະຕັອກບໍ່ພໍ (ເຫຼືອ "+r.available+")" : r.status); return true; }, autoOn ? "✏️ ປ່ຽນຈຳນວນແລ້ວ — ລະບົບຈະສົ່ງຍອດໃໝ່ເອງ" : "✏️ ປ່ຽນຈຳນວນແລ້ວ");
+    if(ok && !autoOn) await sendBill(oid); return; }
+  if(a==="item-x"){ if(!confirm("ເອົາສິນຄ້ານີ້ອອກຈາກອໍເດີ?")) return; return act(()=>rpc("cf_cancel_item", {p_item_id:t.dataset.iid}), "✕ ເອົາອອກແລ້ວ"); }
+  if(a==="send") return sendBill(oid);
+  if(a==="paylink"){ const o = S.orders.find(x=>x.id===oid); const url = "https://marketing.touktashop.online/pay?t=" + o.pay_token; try{ await navigator.clipboard.writeText(url); toast("🔗 ກ໊ອບລິ້ງແລ້ວ"); }catch(err){ prompt("ກ໊ອບລິ້ງນີ້:", url); } return; }
+  if(a==="cancel"){ const o = S.orders.find(x=>x.id===oid); const why = prompt("ເຫດຜົນຍົກເລີກ "+(o.order_no||"")+":", "ລູກຄ້າຍົກເລີກ"); if(why==null) return; return act(()=>rpc("cf_cancel_order", {p_order_id:oid, p_reason:why}), "❌ ຍົກເລີກແລ້ວ"); }
+  if(a==="psrc") return act(async()=>{ const {error} = await sb.from("live_sessions").update({price_source:t.dataset.v}).eq("id", s.id); if(error) throw error; }, "💲 ປ່ຽນລາຄາແລ້ວ");
+  if(a==="open-all"){ const open = t.dataset.v==="1"; if(!confirm(open?"ເປີດທຸກລະຫັດ? (ລະຫັດໂປຣກໍເປີດນຳ)":"ປິດທຸກລະຫັດ? ລູກຄ້າຈະ CF ບໍ່ຕິດ")) return; return act(()=>rpc("cf_set_code_open", {p_lsp_ids:S.lsp.map(r=>r.id), p_open:open}), open?"🔓 ເປີດທັງໝົດ":"🔒 ປິດທັງໝົດ"); }
+  if(a==="ms") return goMs(t.dataset.view, t.dataset.setup);
+});
+document.addEventListener("change", e=>{
+  const t = e.target;
+  if(t.id==="sel-sess"){ S.sid = t.value; lsSet("lcf_session_id", t.value); S.sess = S.sessions.find(x=>x.id===t.value) || null; S.lsp = []; S.orders = []; S.items = []; S.feed = []; render(); boot(true); return; }
+  if(t.id==="slot-max") return setSlotMax(t.value);
+  if(t.id==="list-mode") return setListMode(t.value);
+  if(t.dataset && t.dataset.act==="flag"){ const k = t.dataset.k; return act(async()=>{ const {error} = await sb.from("live_sessions").update({[k]: t.checked}).eq("id", sess().id); if(error) throw error; }, "💾 ບັນທຶກແລ້ວ"); }
+});
+document.addEventListener("input", e=>{
+  const t = e.target;
+  if(t.id==="q"){ S.q = t.value; renderProducts(); return; }
+  if(t.id==="oq"){ S.oq = t.value; renderOrders(); return; }
+  if(t.id==="chip-q"){ S.chipQ = t.value; const q = t.value.trim().toUpperCase(); document.querySelectorAll("#chips .chip").forEach(c=>{ c.style.display = !q || c.dataset.k.includes(q) ? "" : "none"; }); return; }
+});
+document.addEventListener("keydown", e=>{
+  if(e.target.id==="q" && e.key==="Enter"){ e.preventDefault(); const r = prodRows()[0]; if(!r){ toast("ບໍ່ພົບລະຫັດ", true); return; } (e.shiftKey ? pin(r.id) : showOnScreen(r.id)).then(()=>{ const q = $("q"); if(q){ q.select(); } }); }
+  if(e.key==="/" && document.activeElement.tagName!=="INPUT"){ const q = $("q"); if(q){ e.preventDefault(); q.focus(); q.select(); } }
+});
+
+/* ---------------- polling ---------------- */
+let tData = null, tFeed = null, loading = false;
+async function tick(){
+  if(document.hidden || loading || !sess()) return; loading = true;
+  try{ await loadData(); refreshParts(); }catch(e){ console.warn(e); }
+  loading = false;
+}
+async function tickFeed(){ if(document.hidden || !sess() || S.tab!=="ctrl") return; try{ await loadFeed(); renderFeed(); }catch(e){} }
+async function boot(keep){
+  try{
+    if(!keep) await loadSessions();
+    render();
+    if(sess()){ await Promise.all([loadData(), loadFeed()]); refreshParts(); }
+  }catch(e){ console.error(e); $("app").innerHTML = `<div class="card gate"><h2>🔴 Live CF</h2><p>${esc(errText(e))}</p><p><a href="${MS}"><button class="pri">ໄປ Marketing Studio</button></a></p></div>`; return; }
+  clearInterval(tData); clearInterval(tFeed);
+  tData = setInterval(tick, 5000); tFeed = setInterval(tickFeed, 3000);
+}
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden){ tick(); tickFeed(); } });
+if(!TOKEN) render(); else boot();
+})();
+</script>
+</body>
+</html>
