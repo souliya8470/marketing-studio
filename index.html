@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.94"; // v9.94 FIX (Tar 2026-12-16, "labels still waiting for approval can still be printed"): the print guard of v9.64 read the approval state from the copy kept in the browser, and that copy was EMPTY for every label loaded when the page opened (3 row mappers had no pos_approval field) and for a label saved a few seconds ago (polled only every 5 s), so a label waiting for the stock checker printed normally (6 labels T109474..T109490 were printed that way the night of 12-15 with stock 0). Now (1) the 3 mappers (page load, scan-out refresh, fetch-by-id) also read pos_approval / pos_change / pos_reject_reason / pos_decided_by, (2) the ພິມ button asks the DB for the CURRENT pos_approval of the labels in the preview before window.print() and refuses pending / rejected (local copy only if the DB cannot be reached). DB side (same day, no index.html): ms_label_stock_check now counts stock reserved by other labels waiting for approval, like the Live CF reservation.
+const APP_VERSION = "9.95"; // v9.95 NEW (Tar 2026-12-16, "if there is no stock the approve button must not be pressable (grey or whatever) to avoid misunderstanding, and above all on the label print page a label that is not approved must NEVER print"): (1) ✅ ອະນຸມັດບິນ POS page: when a pending card is short of stock (product stock < qty needed; products without stock info are ignored) the approve button is replaced by a grey disabled "🚫 ສະຕັອກບໍ່ພໍ — ອະນຸມັດບໍ່ໄດ້" and a red hint says to reject (reason) or add stock then 🔄 reload; ❌ reject stays. The server still refuses a short approval (ms_label_pos_approve). (2) Label print preview: when a label in it is pending / rejected the sheet gets the no-print class (also blocks Ctrl+P), a red banner "🚫 ພິມບໍ່ໄດ້ …" shows and the print button is grey + disabled (checkAllBarcodesReady keeps it disabled); on opening the preview the DB is asked once for the current pos_approval and the preview re-renders if it differs from the browser copy; the print click asks the DB again and, if the DB cannot be reached, REFUSES to print (fail closed) instead of trusting the browser copy.
+// (previous text of this slot, kept) const APP_VERSION = "9.94"; // v9.94 FIX (Tar 2026-12-16, "labels still waiting for approval can still be printed"): the print guard of v9.64 read the approval state from the copy kept in the browser, and that copy was EMPTY for every label loaded when the page opened (3 row mappers had no pos_approval field) and for a label saved a few seconds ago (polled only every 5 s), so a label waiting for the stock checker printed normally (6 labels T109474..T109490 were printed that way the night of 12-15 with stock 0). Now (1) the 3 mappers (page load, scan-out refresh, fetch-by-id) also read pos_approval / pos_change / pos_reject_reason / pos_decided_by, (2) the ພິມ button asks the DB for the CURRENT pos_approval of the labels in the preview before window.print() and refuses pending / rejected (local copy only if the DB cannot be reached). DB side (same day, no index.html): ms_label_stock_check now counts stock reserved by other labels waiting for approval, like the Live CF reservation.
 // (previous text of this slot, kept) const APP_VERSION = "9.93"; // v9.93 NEW (Tar 2026-12-16, "when I type B in the code search I want the numbers in order, with a choice small→big or big→small, so I can see which codes are used; the letter is not fixed: A, B, C …"): the 📋 product list of the Live CF setup is sorted NATURALLY by code (B1, B2 … B9, B10 — not B1, B10, B2) with a select "↑ ລະຫັດ ນ້ອຍ→ໃຫຍ່" (default) / "↓ ໃຫຍ່→ນ້ອຍ" / "ລຳດັບທີ່ເພີ່ມ" (old order), remembered per device (localStorage lcf_cfp_sort). Typing only a letter prefix (B, or B12) shows under the search: how many B codes exist, the highest (B9) and the next code (B10), plus the first unused number below it. Display only, no DB change.
 // (previous text of this slot, kept) const APP_VERSION = "9.92"; // v9.92 FIX (Tar 2026-12-16, opened the new app from Marketing Studio on souliya8470.github.io/marketing-studio/ and got GitHub 404 at souliya8470.github.io/live/): the "🚀 ເປີດແອັບ Live CF" link is now relative ("live/") so it opens <current site>/live/ on both marketing.touktashop.online and the github.io copy (same origin = same login). live/index.html: links back to Marketing Studio are relative ("../") for the same reason.
 // (previous text of this slot, kept) const APP_VERSION = "9.91"; // v9.91 NEW (Tar 2026-12-16, "Live CF should be its own program with its own menus, like the dedicated live-selling tools"): new standalone app live/index.html served at https://marketing.touktashop.online/live/ (same login: reads ms_token_v1, same RPCs/tables; stages 1 ກຽມໄລຟ໌ / 2 ຫ້ອງຄວບຄຸມ / 3 ອໍເດີ & ເງິນ / 4 ແພັກ & ສົ່ງ / 5 ສະຫຼຸບ). Here only: a big button "🚀 ເປີດແອັບ Live CF" in the 🔴 Live CF page head opens it in a new tab (remembers the selected Live via lcf_session_id). Nothing else changed.
@@ -1851,7 +1852,8 @@ const APP_VERSION = "9.94"; // v9.94 FIX (Tar 2026-12-16, "labels still waiting 
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.93"; // (v9.93 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.94"; // (v9.94 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.93"; // (v9.93 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.92"; // (v9.92 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.81"; // (v9.81 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.80"; // (v9.80 text kept in the history comment lines of APP_VERSION above)
@@ -2040,7 +2042,8 @@ const APP_VERSION_PREV = "9.93"; // (v9.93 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.92"; // (v9.92 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.93"; // (v9.93 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.92"; // (v9.92 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.91"; // (v9.91 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.80"; // (v9.80 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.79"; // (v9.79 text kept in the history comment lines above)
@@ -19084,7 +19087,8 @@ function renderLabelApprovals(){
     const isEdit = r.change==="edit";
     // stock is only needed for the EXTRA quantity of an edit (the old bill already holds the rest)
     const needOf = i=>{ if(!isEdit) return Number(i.qty)||0; const d = diff.find(x=>x.name===i.name); return d ? Math.max(0,(Number(d.new_qty)||0)-(Number(d.old_qty)||0)) : 0; };
-    const short = items.some(i=>Number(i.stock)<needOf(i));
+    const stockBad = i=>i.stock!==null && i.stock!==undefined && Number(i.stock)<needOf(i); // v9.95
+    const short = items.some(stockBad);
     return `<div class="card" style="margin:10px 0; padding:12px; ${r.approval==="pending"&&short?"border:2px solid var(--danger);":""}">
       <div style="margin-bottom:6px;">${isEdit ? `<span class="pill" style="background:#fff3cd; color:#8a6100; font-weight:700;">✏️ ແກ້ໄຂບິນ POS #${esc(r.bill_no||"")}</span>` : `<span class="pill" style="background:#d9f2e3; color:#1d6b3e; font-weight:700;">🆕 ບິນສ້າງໃໝ່</span>`}</div>
       ${isEdit && diff.length ? `<div style="background:#fff8e1; border-radius:8px; padding:8px 10px; margin-bottom:8px;"><b>ແກ້ໄຂຫຍັງແດ່ (ໂດຍ ${esc(r.requested_by||"-")}):</b>
@@ -19094,12 +19098,14 @@ function renderLabelApprovals(){
         <div class="small-muted">ຜູ້ສ້າງ: ${esc(r.requested_by||r.created_by||"-")} · ${esc(fmtT(r.requested_at))}</div>
       </div>
       <table class="table" style="margin-top:8px;"><thead><tr><th>ສິນຄ້າ</th><th style="text-align:right;">ຈຳນວນ</th><th style="text-align:right;">ລາຄາ</th><th style="text-align:right;">ສະຕັອກ</th></tr></thead><tbody>
-      ${items.map(i=>{ const bad = Number(i.stock)<needOf(i); return `<tr><td>${esc(i.name||"")}</td><td style="text-align:right;">${fmt(i.qty)}</td><td style="text-align:right;">${fmt(i.price)}</td><td style="text-align:right; ${bad?"color:var(--danger); font-weight:700;":""}">${fmt(i.stock)}${bad?" ⚠️ ບໍ່ພໍ":""}</td></tr>`; }).join("")}
+      ${items.map(i=>{ const bad = stockBad(i); return `<tr><td>${esc(i.name||"")}</td><td style="text-align:right;">${fmt(i.qty)}</td><td style="text-align:right;">${fmt(i.price)}</td><td style="text-align:right; ${bad?"color:var(--danger); font-weight:700;":""}">${fmt(i.stock)}${bad?" ⚠️ ບໍ່ພໍ":""}</td></tr>`; }).join("")}
       </tbody></table>
       <div style="margin-top:6px;">ລວມສິນຄ້າ: <b>${fmt(total)}</b> ກີບ · COD: <b>${fmt(r.cod_amount)}</b> ກີບ</div>
       ${r.approval==="pending" ? (LAP.canApprove ? `<div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn" data-lap-approve="${esc(r.id)}" ${LAP.busy[r.id]?"disabled":""}>✅ ອະນຸມັດ (ສ້າງບິນ POS + ຕັດສະຕັອກ)</button>
-          <button class="btn btn-outline" data-lap-reject="${esc(r.id)}" ${LAP.busy[r.id]?"disabled":""} style="color:var(--danger);">❌ ບໍ່ອະນຸມັດ</button></div>`
+          ${short ? `<button class="btn" disabled style="background:#9aa0a6; border-color:#9aa0a6; color:#fff; cursor:not-allowed;">🚫 ສະຕັອກບໍ່ພໍ — ອະນຸມັດບໍ່ໄດ້</button>`
+                  : `<button class="btn" data-lap-approve="${esc(r.id)}" ${LAP.busy[r.id]?"disabled":""}>✅ ອະນຸມັດ (ສ້າງບິນ POS + ຕັດສະຕັອກ)</button>`}
+          <button class="btn btn-outline" data-lap-reject="${esc(r.id)}" ${LAP.busy[r.id]?"disabled":""} style="color:var(--danger);">❌ ບໍ່ອະນຸມັດ</button></div>
+        ${short ? `<div class="small-muted" style="margin-top:6px; color:var(--danger);">ສະຕັອກບໍ່ພໍ: ກົດ ❌ ບໍ່ອະນຸມັດ (ຂຽນເຫດຜົນ) ຫຼື ເພີ່ມສະຕັອກກ່ອນ ແລ້ວກົດ 🔄 ໂຫຼດໃໝ່</div>` : ""}`
         : `<div class="small-muted" style="margin-top:8px;">ບັນຊີນີ້ບໍ່ມີສິດອະນຸມັດ (ເບິ່ງໄດ້ຢ່າງດຽວ)</div>`) : ""}
       ${r.approval==="rejected" ? `<div style="margin-top:8px; color:var(--danger);">❌ ບໍ່ອະນຸມັດ ໂດຍ ${esc(r.decided_by||"")} · ${esc(fmtT(r.decided_at))}<br>ເຫດຜົນ: <b>${esc(r.reject_reason||"")}</b><div class="small-muted">ແອດມິນຕ້ອງແກ້ໄຂໃບປ້າຍແລ້ວບັນທຶກໃໝ່ ຈຶ່ງຈະກັບມາລໍອະນຸມັດ</div></div>` : ""}
       ${r.approval==="approved" ? `<div class="small-muted" style="margin-top:8px;">✅ ອະນຸມັດໂດຍ ${esc(r.decided_by||"")} · ${esc(fmtT(r.decided_at))}</div>` : ""}
@@ -38844,17 +38850,37 @@ function renderFakeBarcodeSvg(){
   return `<svg viewBox="0 0 ${x} 46" style="width:180px; height:46px;">${bars}</svg>`;
 }
 
+/* v9.95: a label that is waiting for / refused by the stock checker must NEVER print.
+   lblPrintBlocked = local copy; lblApprovalFetch = ask the DB for the CURRENT state (and update the local copy). */
+function lblPrintBlocked(labels){
+  return (labels||[]).map(pl=>(STATE.data.shippingLabels||[]).find(x=>x.id===pl.id)||pl).filter(x=>x.posApproval==="pending" || x.posApproval==="rejected");
+}
+async function lblApprovalFetch(labels){
+  const ids = (labels||[]).map(pl=>pl.id).filter(Boolean);
+  if(!ids.length) return;
+  const {data, error} = await sb.from("shipping_labels").select("id,pos_approval,pos_reject_reason").in("id", ids);
+  if(error) throw error;
+  (data||[]).forEach(r=>{
+    const patch = {posApproval:r.pos_approval||"", posRejectReason:r.pos_reject_reason||""};
+    const li = (STATE.data.shippingLabels||[]).findIndex(x=>x.id===r.id);
+    if(li>=0) STATE.data.shippingLabels[li] = {...STATE.data.shippingLabels[li], ...patch};
+    const pi = (STATE.printingLabels||[]).findIndex(x=>x.id===r.id);
+    if(pi>=0) STATE.printingLabels[pi] = {...STATE.printingLabels[pi], ...patch};
+  });
+}
 function renderLabelPrintPreview(labels, settingsMap){
   const resolveSettings = (l)=> (settingsMap && settingsMap[l.format==="quick"?"quick":"normal"]) || {shopName:"", shopPhone:"", footerText:"", paperSize:"label"};
   const firstSettings = labels.length>0 ? resolveSettings(labels[0]) : {paperSize:"label"};
   const paperMm = PAPER_SIZES[firstSettings.paperSize] || PAPER_SIZES.label;
   const allReady = labels.every(l=>(STATE.barcodeStatusMap[l.id]||"loading")==="ready");
+  const _apprBlocked = lblPrintBlocked(labels);
+  const _apprBlockedIds = new Set(_apprBlocked.map(x=>x.id));
   const sheetsHtml = labels.map((l, idx)=>{
     const settings = resolveSettings(l);
     const normalized = normalizeLabelTemplate(settings.templateLayout);
     const useTemplate = normalized && normalized.length>0;
     return `
-    <div class="label-sheet ${paperSizeCssClass(settings.paperSize)}" data-label-sheet-id="${l.id}" style="${idx<labels.length-1?'page-break-after:always;':''}">
+    <div class="label-sheet ${paperSizeCssClass(settings.paperSize)}${_apprBlockedIds.has(l.id)?' no-print':''}" data-label-sheet-id="${l.id}" style="${idx<labels.length-1?'page-break-after:always;':''}">
       ${useTemplate ? `
         <div class="label-box" style="padding:0.5mm 0.8mm 2mm 0.8mm; box-sizing:border-box;">
           ${renderLabelTable(normalized, l, settings, {isRealPrint:true})}
@@ -38888,8 +38914,9 @@ function renderLabelPrintPreview(labels, settingsMap){
         <div id="print-label-area">
           ${sheetsHtml}
         </div>
+        ${_apprBlocked.length ? `<div class="no-print" style="background:#fdecea; color:#b3261e; border:2px solid #b3261e; border-radius:10px; padding:10px 14px; margin:12px auto 0; max-width:520px; text-align:center; font-weight:700;">🚫 ພິມບໍ່ໄດ້: ${_apprBlocked.map(b=>"#"+esc(b.labelNumber)+(b.posApproval==="rejected"?" (ຖືກປະຕິເສດ)":" (ຍັງລໍອະນຸມັດ)")).join(", ")}<div style="font-weight:400; font-size:13px; margin-top:4px;">ຕ້ອງໄດ້ຮັບອະນຸມັດຢູ່ໜ້າ ✅ ອະນຸມັດບິນ POS ກ່ອນ ຈຶ່ງພິມໄດ້</div></div>` : ""}
         <div class="no-print" style="display:flex; gap:10px; justify-content:center; margin-top:16px;">
-          <button class="btn" id="btn-do-print-label" ${allReady?'':'disabled'}>🖨️ ພິມ${labels.length>1?` (${labels.length} ໃບ)`:''}</button>
+          <button class="btn" id="btn-do-print-label" ${(allReady && !_apprBlocked.length)?'':'disabled'} ${_apprBlocked.length?'style="background:#9aa0a6; border-color:#9aa0a6; cursor:not-allowed;"':''}>${_apprBlocked.length?'🚫 ພິມບໍ່ໄດ້':'🖨️ ພິມ'+(labels.length>1?` (${labels.length} ໃບ)`:'')}</button>
           <button class="btn btn-outline" id="btn-close-label-preview" style="background:var(--white);">ປິດ</button>
         </div>
       </div>
@@ -43313,28 +43340,22 @@ function attachLabelPrintPreviewEvents(){
   const printBtn = document.getElementById("btn-do-print-label");
   if(printBtn) printBtn.addEventListener("click", async ()=>{
     // v9.64: a label that is still waiting for (or was refused by) the stock checker must not be printed.
-    // v9.94: ask the DB for the CURRENT approval state first. The copy kept in the browser can be stale or
-    // empty (labels loaded at page start had no approval field; a label saved a second ago is not yet polled),
-    // which let "waiting for approval" labels print. Fall back to the local copy only if the DB cannot be reached.
+    // v9.94/v9.95: ask the DB for the CURRENT approval state first (the browser copy can be stale).
+    // v9.95: if the DB cannot be asked, do NOT print (Tar: a label that is not approved must never print).
     try{
-      const _ids = (STATE.printingLabels||[]).map(pl=>pl.id).filter(Boolean);
-      if(_ids.length){
-        const {data:_fresh, error:_fe} = await sb.from("shipping_labels").select("id,pos_approval,pos_reject_reason").in("id", _ids);
-        if(_fe) throw _fe;
-        (_fresh||[]).forEach(r=>{
-          const li = (STATE.data.shippingLabels||[]).findIndex(x=>x.id===r.id);
-          if(li>=0) STATE.data.shippingLabels[li] = {...STATE.data.shippingLabels[li], posApproval:r.pos_approval||"", posRejectReason:r.pos_reject_reason||""};
-          const pi = (STATE.printingLabels||[]).findIndex(x=>x.id===r.id);
-          if(pi>=0) STATE.printingLabels[pi] = {...STATE.printingLabels[pi], posApproval:r.pos_approval||"", posRejectReason:r.pos_reject_reason||""};
-        });
-      }
-    }catch(e){ console.error("print guard: approval check failed, using local copy", e); }
-    const _blocked = (STATE.printingLabels||[]).map(pl=>(STATE.data.shippingLabels||[]).find(x=>x.id===pl.id)||pl).filter(x=>x.posApproval==="pending" || x.posApproval==="rejected");
+      await lblApprovalFetch(STATE.printingLabels);
+    }catch(e){
+      console.error("print guard: approval check failed", e);
+      showErrorToast("🚫 ກວດສະຖານະອະນຸມັດບໍ່ໄດ້ (ອິນເຕີເນັດ/ລະບົບຂັດຂ້ອງ) — ຍັງບໍ່ພິມ ກະລຸນາລອງກົດພິມໃໝ່");
+      return;
+    }
+    const _blocked = lblPrintBlocked(STATE.printingLabels);
     if(_blocked.length){
       const b = _blocked[0];
       showErrorToast(b.posApproval==="rejected"
         ? "🚫 ພິມບໍ່ໄດ້: ໃບ #"+b.labelNumber+" ຖືກປະຕິເສດ"+(b.posRejectReason?" — "+b.posRejectReason:"")+" · ແກ້ໄຂແລ້ວບັນທຶກໃໝ່ ເພື່ອສົ່ງອະນຸມັດອີກ"
         : "🚫 ພິມບໍ່ໄດ້: ໃບ #"+b.labelNumber+" ຍັງລໍຄົນເຊັກເຄື່ອງອະນຸມັດ (ໜ້າ ✅ ອະນຸມັດບິນ POS)"+(_blocked.length>1?" ແລະ ອີກ "+(_blocked.length-1)+" ໃບ":""));
+      render(); // show the red banner + grey button
       return;
     }
     // v8.44: record WHO pressed print and WHEN before the dialog opens (batch = this one click).
@@ -43408,6 +43429,19 @@ function attachLabelPrintPreviewEvents(){
   // so there's no re-render loop, and once JsBarcode is loaded this runs synchronously and
   // near-instantly per label.
   STATE.printingLabels.forEach(l=> drawLabelBarcode(l));
+
+  // v9.95: when the preview opens, ask the DB once for the CURRENT approval state; if it differs from the
+  // browser copy, re-render so the red banner + grey button show BEFORE anyone presses print.
+  // (throttled per label set, so the re-render does not trigger another fetch = no loop)
+  if(printBtn){
+    const _sig = ()=>lblPrintBlocked(STATE.printingLabels).map(x=>x.id+":"+x.posApproval).join(",");
+    const _before = _sig();
+    const _key = STATE.printingLabels.map(l=>l.id).join(",");
+    if(STATE._lblApprKey !== _key || Date.now()-(STATE._lblApprAt||0) > 4000){
+      STATE._lblApprKey = _key; STATE._lblApprAt = Date.now();
+      lblApprovalFetch(STATE.printingLabels).then(()=>{ if(STATE.printingLabels.length && _sig()!==_before) render(); }).catch(e=>console.error("print preview approval check", e));
+    }
+  }
 }
 
 /* Pulled out of attachLabelsEvents so this same block of listeners can be attached from the
@@ -43486,7 +43520,7 @@ function checkAllBarcodesReady(){
   const btn = document.getElementById("btn-do-print-label");
   if(!btn) return;
   const allReady = STATE.printingLabels.every(l=>(STATE.barcodeStatusMap[l.id]||"loading")==="ready");
-  btn.disabled = !allReady;
+  btn.disabled = !allReady || lblPrintBlocked(STATE.printingLabels).length>0; // v9.95
 }
 
 function drawLabelBarcode(label, forceRetry){
