@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.95"; // v9.95 NEW (Tar 2026-12-16, "if there is no stock the approve button must not be pressable (grey or whatever) to avoid misunderstanding, and above all on the label print page a label that is not approved must NEVER print"): (1) ✅ ອະນຸມັດບິນ POS page: when a pending card is short of stock (product stock < qty needed; products without stock info are ignored) the approve button is replaced by a grey disabled "🚫 ສະຕັອກບໍ່ພໍ — ອະນຸມັດບໍ່ໄດ້" and a red hint says to reject (reason) or add stock then 🔄 reload; ❌ reject stays. The server still refuses a short approval (ms_label_pos_approve). (2) Label print preview: when a label in it is pending / rejected the sheet gets the no-print class (also blocks Ctrl+P), a red banner "🚫 ພິມບໍ່ໄດ້ …" shows and the print button is grey + disabled (checkAllBarcodesReady keeps it disabled); on opening the preview the DB is asked once for the current pos_approval and the preview re-renders if it differs from the browser copy; the print click asks the DB again and, if the DB cannot be reached, REFUSES to print (fail closed) instead of trusting the browser copy.
+const APP_VERSION = "9.96"; // v9.96 NEW (Tar 2026-12-16, "a Live CF customer comes to collect at the shop, never typed name/phone/address in the chat, so ✅ ຢືນຢັນສະລິບ → ສົ່ງ POS fails"): Live CF order card gets "🏪 ຮັບເອງໜ້າຮ້ານ" (RPC cf_set_pickup -> live_cf_orders.delivery_mode = pickup, undo "🚚 ປ່ຽນເປັນສົ່ງຂົນສົ່ງ") with a blue banner. cf_handoff_to_online for a pick-up order needs only the name (phone optional, no address/courier) and marks the online order notes "[ຮັບເອງໜ້າຮ້ານ]"; confirmOnlineOrder then creates the POS bill + stock cut as usual but NO shipping label (nothing to print/pack), bill note " · 🏪 ຮັບເອງໜ້າຮ້ານ CFxxxx". The missing-phone error now tells staff to use 🏪 when the customer collects.
+// (previous text of this slot, kept) const APP_VERSION = "9.95"; // v9.95 NEW (Tar 2026-12-16, "if there is no stock the approve button must not be pressable (grey or whatever) to avoid misunderstanding, and above all on the label print page a label that is not approved must NEVER print"): (1) ✅ ອະນຸມັດບິນ POS page: when a pending card is short of stock (product stock < qty needed; products without stock info are ignored) the approve button is replaced by a grey disabled "🚫 ສະຕັອກບໍ່ພໍ — ອະນຸມັດບໍ່ໄດ້" and a red hint says to reject (reason) or add stock then 🔄 reload; ❌ reject stays. The server still refuses a short approval (ms_label_pos_approve). (2) Label print preview: when a label in it is pending / rejected the sheet gets the no-print class (also blocks Ctrl+P), a red banner "🚫 ພິມບໍ່ໄດ້ …" shows and the print button is grey + disabled (checkAllBarcodesReady keeps it disabled); on opening the preview the DB is asked once for the current pos_approval and the preview re-renders if it differs from the browser copy; the print click asks the DB again and, if the DB cannot be reached, REFUSES to print (fail closed) instead of trusting the browser copy.
 // (previous text of this slot, kept) const APP_VERSION = "9.94"; // v9.94 FIX (Tar 2026-12-16, "labels still waiting for approval can still be printed"): the print guard of v9.64 read the approval state from the copy kept in the browser, and that copy was EMPTY for every label loaded when the page opened (3 row mappers had no pos_approval field) and for a label saved a few seconds ago (polled only every 5 s), so a label waiting for the stock checker printed normally (6 labels T109474..T109490 were printed that way the night of 12-15 with stock 0). Now (1) the 3 mappers (page load, scan-out refresh, fetch-by-id) also read pos_approval / pos_change / pos_reject_reason / pos_decided_by, (2) the ພິມ button asks the DB for the CURRENT pos_approval of the labels in the preview before window.print() and refuses pending / rejected (local copy only if the DB cannot be reached). DB side (same day, no index.html): ms_label_stock_check now counts stock reserved by other labels waiting for approval, like the Live CF reservation.
 // (previous text of this slot, kept) const APP_VERSION = "9.93"; // v9.93 NEW (Tar 2026-12-16, "when I type B in the code search I want the numbers in order, with a choice small→big or big→small, so I can see which codes are used; the letter is not fixed: A, B, C …"): the 📋 product list of the Live CF setup is sorted NATURALLY by code (B1, B2 … B9, B10 — not B1, B10, B2) with a select "↑ ລະຫັດ ນ້ອຍ→ໃຫຍ່" (default) / "↓ ໃຫຍ່→ນ້ອຍ" / "ລຳດັບທີ່ເພີ່ມ" (old order), remembered per device (localStorage lcf_cfp_sort). Typing only a letter prefix (B, or B12) shows under the search: how many B codes exist, the highest (B9) and the next code (B10), plus the first unused number below it. Display only, no DB change.
 // (previous text of this slot, kept) const APP_VERSION = "9.92"; // v9.92 FIX (Tar 2026-12-16, opened the new app from Marketing Studio on souliya8470.github.io/marketing-studio/ and got GitHub 404 at souliya8470.github.io/live/): the "🚀 ເປີດແອັບ Live CF" link is now relative ("live/") so it opens <current site>/live/ on both marketing.touktashop.online and the github.io copy (same origin = same login). live/index.html: links back to Marketing Studio are relative ("../") for the same reason.
@@ -1852,7 +1853,7 @@ const APP_VERSION = "9.95"; // v9.95 NEW (Tar 2026-12-16, "if there is no stock 
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.94"; // (v9.94 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.95"; // (v9.95 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.93"; // (v9.93 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.92"; // (v9.92 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.81"; // (v9.81 text kept in the history comment lines of APP_VERSION above)
@@ -2042,7 +2043,7 @@ const APP_VERSION_PREV = "9.94"; // (v9.94 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.93"; // (v9.93 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.94"; // (v9.94 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.92"; // (v9.92 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.91"; // (v9.91 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.80"; // (v9.80 text kept in the history comment lines above)
@@ -16998,6 +16999,7 @@ function renderLcfOrder(o){
       </div>
     </div>
     ${renderLcfCodBanner(o, total)}
+    ${o.delivery_mode==="pickup" ? `<div style="margin:0 0 10px; padding:8px 12px; border-radius:8px; background:#e8f4ff; border:1px solid #9cc7f0; font-weight:600;">🏪 ລູກຄ້າຮັບເອງໜ້າຮ້ານ — ບໍ່ຕ້ອງໃສ່ເບີໂທ / ທີ່ຢູ່ / ຂົນສົ່ງ. ສົ່ງ POS ແລ້ວ ຂຶ້ນບິນ + ຕັດສະຕັອກ ແຕ່ <u>ບໍ່ສ້າງໃບບິນຂົນສົ່ງ</u>.</div>` : ""}
     ${lcfFlagBanner(o)}
     <div style="overflow-x:auto; margin-bottom:10px;"><table>
       <thead><tr><th>ສິນຄ້າ</th><th>ຈຳນວນ</th><th>ລາຄາ</th><th>ລວມ</th><th>ສະຖານະ</th><th></th></tr></thead>
@@ -17053,6 +17055,7 @@ function renderLcfOrder(o){
           ${(o.status==="open" && o.payment_mode==="cod") ? `<button class="btn btn-sm" data-lcf-handoff="${esc(o.id)}" ${busy?"disabled":""} style="background:#b7791f;">✅ ສົ່ງ POS (COD)</button>` : ""}
           ${(o.status==="open" && !hasSlip && o.payment_mode!=="cod") ? `<button class="btn btn-sm btn-outline" data-lcf-cod="${esc(o.id)}|1" ${busy?"disabled":""} title="ລູກຄ້າຂໍເກັບເງິນປາຍທາງ (ບໍ່ຕ້ອງໂອນກ່ອນ)" style="border-color:#b7791f; color:#b7791f;">💵 ເກັບປາຍທາງ (COD)</button>` : ""}
           ${(o.status==="open" && o.payment_mode==="cod") ? `<button class="btn btn-sm btn-outline" data-lcf-cod="${esc(o.id)}|0" ${busy?"disabled":""}>↩️ ປ່ຽນເປັນໂອນເງິນ</button>` : ""}
+          ${(o.status==="open"||o.status==="slip_attached") ? (o.delivery_mode==="pickup" ? `<button class="btn btn-sm btn-outline" data-lcf-pickup="${esc(o.id)}|0" ${busy?"disabled":""}>🚚 ປ່ຽນເປັນສົ່ງຂົນສົ່ງ</button>` : `<button class="btn btn-sm btn-outline" data-lcf-pickup="${esc(o.id)}|1" ${busy?"disabled":""} style="border-color:#2b7bd0; color:#2b7bd0;" title="ລູກຄ້າມາເອົາເອງທີ່ຮ້ານ: ບໍ່ຕ້ອງມີເບີໂທ/ທີ່ຢູ່, ບໍ່ສ້າງໃບບິນຂົນສົ່ງ">🏪 ຮັບເອງໜ້າຮ້ານ</button>`) : ""}
           ${o.status==="slip_attached" ? `<button class="btn btn-sm" data-lcf-handoff="${esc(o.id)}" ${busy?"disabled":""} style="background:var(--sage-dark,#3a7d44);">✅ ຢືນຢັນສະລິບ → ສົ່ງ POS</button>` : ""}
           ${o.pay_token ? `<button class="btn btn-sm btn-outline" data-lcf-paylink="${esc(o.pay_token)}" title="ກ໊ອບປີ້ລິ້ງໜ້າຈ່າຍເງິນຂອງລູກຄ້າ">🔗 ກ໊ອບລິ້ງຈ່າຍເງິນ</button>` : ""}
           ${o.payment_mode==="cod" ? "" : `<button class="btn btn-sm btn-outline" data-lcf-pay="${esc(o.id)}" ${busy?"disabled":""}>${o.payment_msg_status==="sent" ? "📨 ສົ່ງຍອດ+QR ອີກຄັ້ງ" : "📨 ສົ່ງຍອດ+QR ໃຫ້ລູກຄ້າ"}</button>`}
@@ -17270,17 +17273,19 @@ async function lcfHandoff(orderId){
   const isCodHandoff = (o.status==="open" && o.payment_mode==="cod"); // v9.37
   const bankVerified = !!(o.slip_ocr && o.slip_ocr.verified);
   const mismatch = !isCodHandoff && (slipAmt!==total || !bankVerified);
-  const msg = isCodHandoff
+  const pickNote = o.delivery_mode==="pickup" ? "\n\n🏪 ລູກຄ້າຮັບເອງໜ້າຮ້ານ: ບໍ່ສ້າງໃບບິນຂົນສົ່ງ — ເອົາເຄື່ອງໃຫ້ລູກຄ້າທີ່ໜ້າຮ້ານ." : "";
+  const msg0 = isCodHandoff
     ? `ຢືນຢັນສົ່ງ ${o.order_no} ເຂົ້າ POS ແບບ COD (ເກັບເງິນປາຍທາງ ${fmt(total)} ກີບ)?\n\nຈະຂຶ້ນບິນ + ຕັດສະຕັອກ + ສ້າງໃບບິນຂົນສົ່ງ ແລະ ໃສ່ຍອດ COD ${fmt(total)} ກີບ ໃຫ້ຂົນສົ່ງເກັບ.`
     : mismatch
     ? `⚠️ ${slipAmt!==total ? `ຍອດໂອນລວມທຸກສະລິບ (${slipAmt==null?"ອ່ານບໍ່ໄດ້":fmt(slipAmt)}) ບໍ່ກົງກັບຍອດບິນ (${fmt(total)}) ກີບ.` : ""}${!bankVerified ? " ສະລິບນີ້ຍັງບໍ່ໄດ້ຢືນຢັນກັບ BCEL." : ""}\nຖ້າກວດດ້ວຍຕາ/ໃນແອັບທະນາຄານແລ້ວວ່າເງິນເຂົ້າຄົບແທ້ ຈຶ່ງຢືນຢັນ.\n\nຢືນຢັນສົ່ງ ${o.order_no} ເຂົ້າ POS (ຂຶ້ນບິນ + ຕັດສະຕັອກ)?`
     : `ຢືນຢັນວ່າເງິນເຂົ້າແທ້ ${fmt(total)} ກີບ ແລ້ວສົ່ງ ${o.order_no} ເຂົ້າ POS (ຂຶ້ນບິນ + ຕັດສະຕັອກ + ສ້າງໃບບິນຂົນສົ່ງ)?`;
+  const msg = msg0 + pickNote;
   if(!await customConfirm(msg, mismatch ? {danger:true} : undefined)) return;
   L.busy[orderId] = true; render();
   try{
     const res = await lcfRpc("cf_handoff_to_online", {p_order_id: orderId, p_by: STATE.currentUser ? STATE.currentUser.name : ""});
     if(res.status!=="ok"){
-      const why = {missing_contact:"ຕ້ອງໃສ່ຊື່ ແລະ ເບີໂທຜູ້ຮັບກ່ອນ", no_items:"ບໍ່ມີສິນຄ້າທີ່ຈອງໄວ້ (ອາດໝົດເວລາຈອງ/ສະຕັອກບໍ່ພໍ)", bad_state:"ສະຖານະອໍເດີປ່ຽນແລ້ວ — ໂຫຼດຄືນ", missing_address:"ອໍເດີ COD ຕ້ອງໃສ່ທີ່ຢູ່ (ແຂວງ ຫຼື ບ້ານ) ກ່ອນ"}[res.status]||res.status;
+      const why = {missing_contact: o.delivery_mode==="pickup" ? "ຕ້ອງໃສ່ຊື່ລູກຄ້າກ່ອນ" : "ຕ້ອງໃສ່ຊື່ ແລະ ເບີໂທຜູ້ຮັບກ່ອນ — ຖ້າລູກຄ້າມາເອົາເອງ ກົດ 🏪 ຮັບເອງໜ້າຮ້ານ", no_items:"ບໍ່ມີສິນຄ້າທີ່ຈອງໄວ້ (ອາດໝົດເວລາຈອງ/ສະຕັອກບໍ່ພໍ)", bad_state:"ສະຖານະອໍເດີປ່ຽນແລ້ວ — ໂຫຼດຄືນ", missing_address:"ອໍເດີ COD ຕ້ອງໃສ່ທີ່ຢູ່ (ແຂວງ ຫຼື ບ້ານ) ກ່ອນ"}[res.status]||res.status;
       showToast("⚠️ ສົ່ງ POS ບໍ່ໄດ້: "+why, "error");
     } else {
       await loadOnlineOrdersData();
@@ -17706,6 +17711,20 @@ function attachLiveCfEvents(){
     render();
   }));
   // v9.37: mark / unmark an open order as COD
+  // v9.96: 🏪 pick-up at the shop (RPC cf_set_pickup)
+  document.querySelectorAll("[data-lcf-pickup]").forEach(el=>el.addEventListener("click", async ()=>{
+    const [id, on] = el.getAttribute("data-lcf-pickup").split("|");
+    const o = lcf().orders.find(x=>x.id===id); if(!o) return;
+    const turnOn = on==="1";
+    if(!await customConfirm(turnOn ? `${o.order_no}: ລູກຄ້າມາຮັບເອງທີ່ໜ້າຮ້ານ?\n\n• ບໍ່ຕ້ອງໃສ່ເບີໂທ / ທີ່ຢູ່ / ຂົນສົ່ງ\n• ສົ່ງ POS ແລ້ວ ຂຶ້ນບິນ + ຕັດສະຕັອກ ແຕ່ບໍ່ສ້າງໃບບິນຂົນສົ່ງ` : `${o.order_no}: ປ່ຽນກັບເປັນສົ່ງຂົນສົ່ງ? (ຕ້ອງມີເບີໂທ ແລະ ທີ່ຢູ່)`)) return;
+    const L = lcf(); L.busy[id] = true; render();
+    try{
+      const r = await lcfRpc("cf_set_pickup", {p_order_id: id, p_on: turnOn, p_by: STATE.currentUser ? STATE.currentUser.name : ""});
+      if(r.status==="ok") showToast(turnOn ? "🏪 ຕັ້ງເປັນຮັບເອງໜ້າຮ້ານແລ້ວ" : "🚚 ປ່ຽນເປັນສົ່ງຂົນສົ່ງແລ້ວ");
+      else showToast("⚠️ ບໍ່ສຳເລັດ: "+({bad_state:"ສະຖານະອໍເດີປ່ຽນແລ້ວ — ໂຫຼດຄືນ"}[r.status]||r.status), "error");
+    }catch(e){ showToast("⚠️ "+lcfErr(e), "error"); }
+    L.busy[id] = false; await loadLiveCfSessionData(true); render();
+  }));
   document.querySelectorAll("[data-lcf-cod]").forEach(el=>el.addEventListener("click", async ()=>{
     const [id, on] = el.getAttribute("data-lcf-cod").split("|");
     const o = lcf().orders.find(x=>x.id===id); if(!o) return;
@@ -19993,7 +20012,8 @@ async function confirmOnlineOrder(order, opts){
     // root cause as the v7.75 item-qty fix going missing earlier — PLEASE confirm this file is the
     // one actually deployed to marketing.touktashop.online before building further on top of it.
     let labelId = order.shippingLabelId || null, labelNumber = order.shippingLabelNumber || null;
-    if(!labelId){
+    const isPickup = /\[ຮັບເອງໜ້າຮ້ານ\]/.test(String(order.notes||"")); // v9.96: Live CF pick-up at the shop -> no shipping label
+    if(!labelId && !isPickup){
       const courier = (STATE.data.couriers||[]).find(c=>c.id===order.courierId);
       const itemText = items.map(i=>`${i.productName||""} x ${i.qty}`).join("\n");
       const totalQty = items.reduce((s,i)=> s + (Number(i.qty)||0), 0);
@@ -20055,7 +20075,7 @@ async function confirmOnlineOrder(order, opts){
       total_cost: totalCostKip, total_cost_baht: 0,
       payment_channel_key: "bcel_qr", received_amount: order.totalKip, received_amount_baht: 0,
       change_amount: 0, created_by_name: STATE.currentUser ? STATE.currentUser.name : "",
-      note: "ອອນລາຍ " + order.orderNo + (order.paymentMethod==="cod" ? " · 💵 ເກັບເງິນປາຍທາງ (COD) ຂອງ CF" + ((/CF\d+/.exec(order.notes||"")||[""])[0] ? " " + (/CF\d+/.exec(order.notes||"")||[""])[0] : "") + " — ຍັງບໍ່ໄດ້ຮັບເງິນ ຂົນສົ່ງເກັບ " + fmt(order.totalKip) + " ກີບ" : "")
+      note: "ອອນລາຍ " + order.orderNo + (isPickup ? " · 🏪 ຮັບເອງໜ້າຮ້ານ" + ((/CF\d+/.exec(order.notes||"")||[""])[0] ? " " + (/CF\d+/.exec(order.notes||"")||[""])[0] : "") : "") + (order.paymentMethod==="cod" ? " · 💵 ເກັບເງິນປາຍທາງ (COD) ຂອງ CF" + ((/CF\d+/.exec(order.notes||"")||[""])[0] ? " " + (/CF\d+/.exec(order.notes||"")||[""])[0] : "") + " — ຍັງບໍ່ໄດ້ຮັບເງິນ ຂົນສົ່ງເກັບ " + fmt(order.totalKip) + " ກີບ" : "")
     }).select().single();
     if(e2) throw e2;
 
