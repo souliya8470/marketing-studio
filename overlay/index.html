@@ -19,6 +19,10 @@
      v3 (2026-12-10): "live-selling" style decoration (crown + glossy code pill, ribbon price banner with bow, gold outlined
      numbers, sparkles), colour theme picked from the product picture, pop-in animation.
      v4 (2026-12-10): code + price sit on the RIGHT of the product (like Papon's live), bigger text; slot mode.
+     v9 (2026-12-16, Tar: "a promo code shows on the live who got it as soon as the CF is captured; when it sells out show SOLD OUT,
+         then the picture leaves by itself"): promo items get a "🏆 CF ຕິດແລ້ວ sold/max" box under the price with the winners' Facebook
+         names (newest pops in); when the promo sells out a big "ໝົດແລ້ວ!" stamp covers the picture and the server hides it 10 s after the
+         last CF (cf_overlay_get / cf_overlay_winners). Winners, stock badge and stamp update in place (no re-animation of the picture on every CF).
      v8.6 (2026-12-11): &chat=1 forwards to chat.html (Facebook comments for the host monitor, via an OBS projector scene).
      v8.5 (2026-12-11): stock-left badge under the code ("🔥 ເຫຼືອ 3 ກ່ອງ" / "❌ ໝົດແລ້ວ") when overlay_fx.stock.on and stock_left <= stock.max; &fx=1 forwards to fx.html.
      v8.4 (2026-12-11): &list=1 forwards to list.html (looping list of the CF codes shown in this Live).
@@ -128,6 +132,25 @@
   #pic.ps-neon .ot .bk{display:none;}
   #pic.ps-neon .ot .fr, #pic.ps-neon .ot.gold .fr{background:none; -webkit-background-clip:border-box; background-clip:border-box; color:#fff; text-shadow:0 0 .12em var(--a), 0 0 .3em var(--a);}
 
+  /* v9: promo winners + sold-out stamp */
+  #tg-win{display:none; font-size:calc(var(--u)*5.6); margin-left:calc(var(--u)*1); max-width:calc(var(--u)*80);}
+  #pic.win #side{display:flex;}
+  #pic.win #tg-win{display:block;}
+  #pic.win:not(.dec) #tg-code, #pic.win:not(.dec) #tg-price, #pic.win:not(.dec) #tg-stock{display:none !important;}
+  #tg-win .wh{display:inline-block; padding:.18em .7em; border-radius:999px; background:linear-gradient(180deg,#ffe066,#ffb300); color:#5a2a00; box-shadow:0 0 0 .08em #fff, 0 .1em .25em rgba(0,0,0,.4); font-family:var(--lf,"OvL"),"OvL","Noto Sans Lao",system-ui,sans-serif; font-weight:var(--lfw,900); line-height:1.2;}
+  #tg-win .wl{display:flex; flex-direction:column; gap:.22em; margin-top:.3em;}
+  #tg-win .wn{align-self:flex-start; max-width:100%; overflow:hidden; text-overflow:ellipsis; padding:.14em .6em; border-radius:.5em; background:rgba(255,255,255,.95); color:var(--deep); font-family:"Noto Sans Lao","OvL",system-ui,sans-serif; font-weight:800; font-size:.82em; line-height:1.25; box-shadow:0 .08em .2em rgba(0,0,0,.35); border-left:.25em solid var(--a);}
+  #tg-win .wn.new{animation:wpop .7s cubic-bezier(.2,1.8,.4,1), wglow 2.4s ease-out;}
+  #tg-win .wmore{font-size:.7em; color:#fff; text-shadow:0 .06em .1em rgba(0,0,0,.7);}
+  @keyframes wpop{0%{transform:scale(.2) translateX(-40%); opacity:0;} 100%{transform:none; opacity:1;}}
+  @keyframes wglow{0%,30%{background:#fff27a;} 100%{background:rgba(255,255,255,.95);}}
+  #sold{position:absolute; left:50%; top:46%; z-index:5; display:none; transform:translate(-50%,-50%) rotate(-14deg); white-space:nowrap;
+    padding:.12em .55em; border:.12em solid #fff; border-radius:.25em; background:rgba(214,0,26,.92); color:#fff; font-family:"OvL","Noto Sans Lao",system-ui,sans-serif; font-weight:900;
+    font-size:calc(var(--u)*17); line-height:1.15; box-shadow:0 0 0 .06em #d6001a, 0 .12em .5em rgba(0,0,0,.55); text-shadow:0 .05em 0 #6b0010;}
+  #pic.sold #sold{display:block; animation:stamp .55s cubic-bezier(.2,1.6,.4,1);}
+  #pic.sold #img{filter:grayscale(.75) brightness(.8) drop-shadow(0 calc(var(--u)*.8) calc(var(--u)*2.2) rgba(0,0,0,.45));}
+  @keyframes stamp{0%{transform:translate(-50%,-50%) rotate(-14deg) scale(3); opacity:0;} 100%{transform:translate(-50%,-50%) rotate(-14deg) scale(1); opacity:1;}}
+
   /* fallback card when a code has no picture yet */
   #card{display:none; min-width:30vw; max-width:60vw; padding:2.4vh 2.2vw; border-radius:22px; color:#fff; font-family:"OvL","Noto Sans Lao","Phetsarath OT",system-ui,sans-serif; font-weight:900; background:linear-gradient(135deg,#ff3d8b,#8e2bd1); border:.5vh solid #ffd75e; box-shadow:0 8px 30px rgba(0,0,0,.4); text-align:center;}
   #card.promo{background:linear-gradient(135deg,#ff4b2b,#e08a00);}
@@ -155,7 +178,7 @@
       </defs></svg>
       <svg class="deco fc-bl" viewBox="-30 -24 44 40"><g class="fl"><use href="#dLeaf" transform="translate(-8 4) rotate(-150) scale(1.1)" style="fill:var(--b)" opacity=".55"/><use href="#dLeaf" transform="translate(-2 6) rotate(10)" style="fill:var(--deep)" opacity=".45"/>
         <use href="#dFlower" transform="translate(-6 0) scale(1.05)"/><use href="#dFlowerW" transform="translate(5 7) scale(.7)"/><use href="#dFlowerW" transform="translate(-19 -8) scale(.45)"/></g></svg>
-      <svg class="deco fc-tr" viewBox="-14 -16 30 30"><g class="fl" style="animation-delay:-2s"><use href="#dLeaf" transform="translate(2 2) rotate(30) scale(.9)" style="fill:var(--b)" opacity=".5"/><use href="#dFlowerW" transform="translate(0 0) scale(.75)"/><use href="#dFlower" transform="translate(9 -8) scale(.45)"/></g></svg><img id="img" alt=""></div>
+      <svg class="deco fc-tr" viewBox="-14 -16 30 30"><g class="fl" style="animation-delay:-2s"><use href="#dLeaf" transform="translate(2 2) rotate(30) scale(.9)" style="fill:var(--b)" opacity=".5"/><use href="#dFlowerW" transform="translate(0 0) scale(.75)"/><use href="#dFlower" transform="translate(9 -8) scale(.45)"/></g></svg><img id="img" alt=""><div id="sold">ໝົດແລ້ວ!</div></div>
     <div id="side">
     <div class="tg" id="tg-code">
       <svg class="crown" viewBox="0 0 100 70"><path d="M8 60 L4 18 L28 38 L50 6 L72 38 L96 18 L92 60 Z" fill="url(#gGold)" stroke="#8a5200" stroke-width="3" stroke-linejoin="round"/><rect x="8" y="56" width="84" height="11" rx="4" fill="url(#gGold)" stroke="#8a5200" stroke-width="3"/><circle cx="50" cy="8" r="6" fill="#ff3d8b" stroke="#8a5200" stroke-width="2"/><circle cx="4" cy="18" r="5" fill="#ffd75e" stroke="#8a5200" stroke-width="2"/><circle cx="96" cy="18" r="5" fill="#ffd75e" stroke="#8a5200" stroke-width="2"/><circle cx="50" cy="44" r="5" fill="#5fd3ff" stroke="#8a5200" stroke-width="2"/></svg>
@@ -166,6 +189,7 @@
       <div class="rib"><span class="old" id="p-old"></span><span class="ot gold"><span class="bk" id="p1b"></span><span class="fr" id="p1f"></span></span></div>
       <svg class="bow" viewBox="0 0 120 60"><path d="M60 26 C40 0 6 4 10 24 C14 42 44 36 60 30 Z" fill="url(#gBow)" stroke="#ffd75e" stroke-width="3"/><path d="M60 26 C80 0 114 4 110 24 C106 42 76 36 60 30 Z" fill="url(#gBow)" stroke="#ffd75e" stroke-width="3"/><path d="M54 30 L42 58 L52 54 L58 60 L60 32 Z M66 30 L78 58 L68 54 L62 60 L60 32 Z" fill="#d0105e" stroke="#ffd75e" stroke-width="2.5"/><rect x="50" y="20" width="20" height="16" rx="6" fill="#ff5a9a" stroke="#ffd75e" stroke-width="3"/></svg>
     </div>
+    <div class="tg" id="tg-win"><span class="wh" id="win-h"></span><div class="wl" id="win-l"></div></div>
     </div>
     <svg class="sp" viewBox="0 0 20 20" style="left:2%; top:22%; animation-delay:0s;"><path d="M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8 Z"/></svg>
     <svg class="sp" viewBox="0 0 20 20" style="left:40%; top:6%; animation-delay:.5s;"><path d="M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8 Z"/></svg>
@@ -276,7 +300,8 @@
     }catch(e){ return "pink"; }
   }
   var curTheme = "pink";
-  function applyTheme(){ pic.className = "th-" + curTheme + " ps-" + curPreset + (curPromo ? " promo" : "") + (curTag ? " dec" : "") + (frameOn ? " fr" : ""); sizeDeco(); }
+  var curWin = false, curSold = false;
+  function applyTheme(){ pic.className = "th-" + curTheme + " ps-" + curPreset + (curPromo ? " promo" : "") + (curTag ? " dec" : "") + (frameOn ? " fr" : "") + (curWin ? " win" : "") + (curSold ? " sold" : ""); sizeDeco(); }
   // the frame is a circle around the picture: as big as the picture's longer side (+10%)
   function sizeDeco(){}
   window.addEventListener("resize", sizeDeco);
@@ -307,17 +332,37 @@
     document.getElementById("tg-code").style.display = d.code ? "block" : "none";
     document.getElementById("tg-price").style.display = "block";
     setOt("c1", '<span class="lbl">ລະຫັດ:</span>' + esc(d.code));
+    updateExtras(d, true);
+    setOt("p1", '<span class="lbl">' + unitLbl(d.unit) + '</span>' + fmt(d.price) + '<span class="kip">ກີບ</span>'); // v8: "1 ກ່ອງ:" so viewers know the price is for ONE item even when the picture shows several
+    var old = document.getElementById("p-old");
+    if(curPromo && Number(d.base_price) > Number(d.price)){ old.style.display = "block"; old.innerHTML = "<b>ໂປຣ</b>ປົກກະຕິ <s>" + fmt(d.base_price) + "</s>"; }
+    else old.style.display = "none";
+    applyTheme();
+  }
+  // v9: stock badge, promo winners and the sold-out stamp change in place (the picture is not re-animated on every CF)
+  var winSeen = {}, winKeyCur = "";
+  function updateExtras(d, fresh){
     // v8.5: "ເຫຼືອ N ຊິ້ນ" when the shop turned it on (overlay_fx.stock {on, max}) and stock is low
     var st = d.stock || {}, left = Math.floor(Number(d.stock_left)), stkEl = document.getElementById("stk"), stkBox = document.getElementById("tg-stock");
     if(st.on && isFinite(left) && left <= (Number(st.max) || 10)){
       stkBox.style.display = "block"; stkEl.className = "stk" + (left <= 0 ? " out" : "");
       stkEl.textContent = left <= 0 ? "❌ ໝົດແລ້ວ" : "🔥 ເຫຼືອ " + left + " " + (d.unit && d.unit !== "-" ? d.unit : "ຊິ້ນ");
     } else stkBox.style.display = "none";
-    setOt("p1", '<span class="lbl">' + unitLbl(d.unit) + '</span>' + fmt(d.price) + '<span class="kip">ກີບ</span>'); // v8: "1 ກ່ອງ:" so viewers know the price is for ONE item even when the picture shows several
-    var old = document.getElementById("p-old");
-    if(curPromo && Number(d.base_price) > Number(d.price)){ old.style.display = "block"; old.innerHTML = "<b>ໂປຣ</b>ປົກກະຕິ <s>" + fmt(d.base_price) + "</s>"; }
-    else old.style.display = "none";
-    applyTheme();
+    var ws = Array.isArray(d.winners) ? d.winners : [];
+    var wasWin = curWin, wasSold = curSold;
+    curWin = !!d.promo && ws.length > 0; curSold = !!d.promo && !!d.sold_out;
+    var wk = d.code + "|" + JSON.stringify(ws) + "|" + d.sold + "|" + d.max;
+    if(wk !== winKeyCur){
+      winKeyCur = wk;
+      if(fresh){ winSeen = {}; ws.forEach(function(w, i){ winSeen[i + "|" + w.n] = 1; }); }
+      document.getElementById("win-h").textContent = "🏆 CF ຕິດແລ້ວ " + (Number(d.max) ? (d.sold||0) + "/" + d.max : (d.sold||0) + " " + (d.unit && d.unit !== "-" ? d.unit : "ອັນ"));
+      var shownW = ws.slice(-6), more = ws.length - shownW.length, base = ws.length - shownW.length, html = "";
+      if(more > 0) html += '<span class="wmore">+ ອີກ ' + more + ' ຄົນ</span>';
+      shownW.forEach(function(w, i){ var k = (base + i) + "|" + w.n; var isNew = !winSeen[k]; winSeen[k] = 1;
+        html += '<span class="wn' + (isNew ? " new" : "") + '">🎉 ' + esc(w.n) + (Number(w.q) > 1 ? " ×" + w.q : "") + "</span>"; });
+      document.getElementById("win-l").innerHTML = html;
+    }
+    if(curWin !== wasWin || curSold !== wasSold){ applyTheme(); if(curWin !== wasWin) fitLabels(); }
   }
   function fillCard(d){
     card.className = d.promo ? "promo" : "";
@@ -326,21 +371,24 @@
     var cp = document.getElementById("c-price"); cp.innerHTML = "";
     if(d.promo && Number(d.base_price) > Number(d.price)){ var st = document.createElement("s"); st.style.cssText = "color:#888;font-size:.6em;margin-right:.4em;"; st.textContent = fmt(d.base_price); cp.appendChild(st); }
     cp.appendChild(document.createTextNode(fmt(d.price) + " ກີບ" + (d.unit && d.unit !== "-" ? " / 1 " + d.unit : "")));
+    if(d.promo && d.sold_out){ cp.appendChild(document.createTextNode(" · ໝົດແລ້ວ!")); }
   }
-  function hide(){ box.classList.remove("on"); }
+  function hide(){ box.classList.remove("on"); winKeyCur = ""; }
   async function tick(){
     if(busy) return; busy = true;
     try{
       var r = await fetch(SUPABASE_URL + "/rest/v1/rpc/cf_overlay_get", {method:"POST", headers:{"apikey":KEY, "Authorization":"Bearer "+KEY, "Content-Type":"application/json"}, body: JSON.stringify(slot ? {p_token: token, p_slot: slot} : {p_token: token})});
       if(!r.ok) throw new Error("http "+r.status);
       var d = await r.json(); fails = 0;
-      var k = d.visible ? (d.code+"|"+d.image_path+"|"+d.v+"|"+d.price+"|"+d.name+"|"+d.tag+"|"+d.base_price+"|"+d.unit+"|"+d.stock_left+"|"+JSON.stringify(d.stock||{})+"|"+JSON.stringify(d.style||{})) : "hidden";
+      var k = d.visible ? (d.code+"|"+d.image_path+"|"+d.v+"|"+d.price+"|"+d.name+"|"+d.tag+"|"+d.base_price+"|"+d.unit+"|"+JSON.stringify(d.stock||{})+"|"+JSON.stringify(d.style||{})) : "hidden";
       if(k !== lastKey){ lastKey = k; if(d.visible){ await applyStyle(d.style); show(d); } else hide(); }
+      else if(d.visible) updateExtras(d, false); // v9
     }catch(e){ fails++; /* keep the current picture on a short network error; hide after ~30 s of failures */ if(fails>30){ hide(); lastKey = null; } }
     busy = false;
   }
   if(q.get("demo") === "1"){ // v7.1: live preview inside the app's style picker
     var dd = {visible:true, v:1, code:q.get("code")||"A1", name:q.get("name")||"", image_path:q.get("img")||null, promo:false, price:Number(q.get("price"))||99000, base_price:Number(q.get("price"))||99000, tag:true, unit:q.get("unit")||"ອັນ"}; if(q.get("stock") != null){ dd.stock = {on:true, max:10}; dd.stock_left = Number(q.get("stock")); }
+    if(q.get("win")){ dd.promo = true; dd.base_price = dd.price * 2; dd.winners = q.get("win").split(",").map(function(n){ return {n:n, q:1}; }); dd.sold = dd.winners.length; dd.max = Number(q.get("max")) || null; dd.sold_out = q.get("soldout") === "1"; }
     applyStyle({preset:q.get("preset")||"crown", font:q.get("font")||null, file:q.get("file")||null, srv:q.get("srv")==="1"}).then(function(){ show(dd); });
     return;
   }
