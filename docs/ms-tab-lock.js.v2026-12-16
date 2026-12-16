@@ -1,0 +1,112 @@
+// ms-tab-lock.js  (2026-12-16, Claude, per Tar: "the lost-bills problem must never happen again")
+//
+// WHY: Chrome 9222 holds ONE shared Marketing Studio tab that several PC scripts drive at the same time
+// (anousith-billimages 9222/9223, hal-billimages, ms-upload-cod, ms-upload-returns ...). ms-upload-cod /
+// ms-upload-returns call page.reload() when a new index.html version was deployed. On 2026-12-16 14:01
+// such a reload hit the shared tab while the 67-file bill OCR was running; the OCR job (kept only in
+// browser memory) was wiped and 67 bills were never imported.
+//
+// WHAT: a tiny cross-process lock file. Whoever is about to do something that a reload / another upload
+// would break takes the lock first; everyone else waits (or skips the risky step).
+//   const lk = await acquire('anousith-billimages 9223', { maxWaitMs: 20*60*1000 });
+//   if (!lk) { ...gave up waiting... }
+//   try { ... } finally { lk.release(); }
+// The lock is released automatically when the process exits (also on process.exit()).
+// A lock counts as STALE (and is taken over) when: its owner process is gone, OR its heartbeat file time is
+// older than 3 min (owner hung), OR it is older than 40 min in total. Never blocks forever.
+'use strict';
+const fs = require('fs');
+
+const LOCK = process.env.MS_TAB_LOCK_FILE || 'C:\\n8n-data\\ms-tab.lock';
+const HEARTBEAT_MS = 30 * 1000;
+const STALE_HEARTBEAT_MS = 3 * 60 * 1000;
+const STALE_TOTAL_MS = 40 * 60 * 1000;
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function pidAlive(pid) {
+  if (!pid) return false;
+  try { process.kill(pid, 0); return true; } catch (e) { return e && e.code === 'EPERM'; }
+}
+
+// returns { pid, owner, since, ageMs (since last heartbeat), totalMs } or null
+function peek() {
+  try {
+    const st = fs.statSync(LOCK);
+    let j = {};
+    try { j = JSON.parse(fs.readFileSync(LOCK, 'utf8') || '{}'); } catch (e) { j = {}; }
+    const sinceMs = j.since ? new Date(j.since).getTime() : st.birthtimeMs || st.mtimeMs;
+    return { pid: j.pid || 0, owner: j.owner || '?', since: j.since || null, ageMs: Date.now() - st.mtimeMs, totalMs: Date.now() - sinceMs };
+  } catch (e) { return null; }
+}
+
+function isFresh(info) {
+  if (!info) return false;
+  if (info.pid === process.pid) return true;               // our own (should not happen, treated as held)
+  if (!pidAlive(info.pid)) return false;
+  if (info.ageMs > STALE_HEARTBEAT_MS) return false;
+  if (info.totalMs > STALE_TOTAL_MS) return false;
+  return true;
+}
+
+let _held = null;      // { release }
+
+function _writeLock(owner) {
+  const fd = fs.openSync(LOCK, 'wx');                      // fails with EEXIST when somebody else holds it
+  try { fs.writeSync(fd, JSON.stringify({ pid: process.pid, owner, since: new Date().toISOString() })); } finally { fs.closeSync(fd); }
+}
+
+async function acquire(owner, opts) {
+  const maxWaitMs = (opts && opts.maxWaitMs != null) ? opts.maxWaitMs : 20 * 60 * 1000;
+  const pollMs = (opts && opts.pollMs) || 3000;
+  const t0 = Date.now();
+  let loggedWait = false;
+  for (;;) {
+    try {
+      _writeLock(owner);
+      break;
+    } catch (e) {
+      if (!e || e.code !== 'EEXIST') {
+        // lock dir missing / permission problem: do not block real work because of the lock itself
+        console.error('[ms-tab-lock] cannot create lock file (' + (e && e.message) + ') -> continuing WITHOUT lock');
+        return { release() {}, noLock: true };
+      }
+      const info = peek();
+      if (!isFresh(info)) {
+        // stale -> take it over (re-read right before removing to shrink the race window)
+        const again = peek();
+        if (!again || (again.pid === (info && info.pid) && again.since === (info && info.since))) {
+          console.error('[ms-tab-lock] removing stale lock of ' + (info ? info.owner + ' pid ' + info.pid : '?'));
+          try { fs.unlinkSync(LOCK); } catch (e2) {}
+        }
+        continue;
+      }
+      if (Date.now() - t0 > maxWaitMs) {
+        console.error('[ms-tab-lock] gave up waiting ' + Math.round((Date.now() - t0) / 1000) + 's for lock held by ' + info.owner);
+        return null;
+      }
+      if (!loggedWait) { loggedWait = true; console.error('[ms-tab-lock] waiting for Marketing Studio tab lock held by ' + info.owner + ' (pid ' + info.pid + ')'); }
+      await sleep(pollMs);
+    }
+  }
+  const hb = setInterval(() => { try { const t = new Date(); fs.utimesSync(LOCK, t, t); } catch (e) {} }, HEARTBEAT_MS);
+  if (hb.unref) hb.unref();
+  let released = false;
+  const lock = {
+    release() {
+      if (released) return;
+      released = true;
+      clearInterval(hb);
+      try { const info = peek(); if (info && info.pid === process.pid) fs.unlinkSync(LOCK); } catch (e) {}
+      if (_held === lock) _held = null;
+    },
+    waitedMs: Date.now() - t0,
+  };
+  _held = lock;
+  return lock;
+}
+
+// safety net: if the process ends (also via process.exit) while still holding the lock, remove it
+process.on('exit', () => { try { if (_held) _held.release(); } catch (e) {} });
+
+module.exports = { acquire, peek, LOCK };

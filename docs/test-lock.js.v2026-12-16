@@ -1,0 +1,70 @@
+// offline test of ms-tab-lock.js with real separate processes
+'use strict';
+const path = require('path');
+const os = require('os');
+const fs = require('fs');
+const { spawn, spawnSync } = require('child_process');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'locktest-'));
+const LOCKFILE = path.join(tmp, 'ms-tab.lock');
+process.env.MS_TAB_LOCK_FILE = LOCKFILE;
+const lock = require('./ms-tab-lock.js');
+let failures = 0;
+function check(name, cond, extra) { if (cond) console.log('  PASS ' + name); else { failures++; console.log('  FAIL ' + name + (extra ? ' -> ' + JSON.stringify(extra) : '')); } }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// child: tries to acquire with a max wait, prints RESULT acquired|timeout, waited ms; optional hold
+const childCode = `
+const lock = require(${JSON.stringify(path.resolve(__dirname, 'ms-tab-lock.js'))});
+(async () => {
+  const t0 = Date.now();
+  const lk = await lock.acquire('child', { maxWaitMs: Number(process.argv[2]), pollMs: 100 });
+  console.log('RESULT ' + (lk ? 'acquired' : 'timeout') + ' ' + (Date.now() - t0));
+  if (lk && process.argv[3] === 'exit-holding') process.exit(0);   // must release by itself
+  if (lk) lk.release();
+})();`;
+const runChild = (maxWait, extra) => spawnSync(process.execPath, ['-e', childCode, String(maxWait), extra || ''], { env: Object.assign({}, process.env), encoding: 'utf8', timeout: 20000 });
+
+(async () => {
+  console.log('1) holder blocks a second process; releasing lets it in');
+  const lk = await lock.acquire('test-holder', { maxWaitMs: 1000 });
+  check('parent got the lock', !!lk && fs.existsSync(LOCKFILE));
+  const r1 = runChild(700);
+  check('child times out while parent holds', /RESULT timeout/.test(r1.stdout), r1.stdout + r1.stderr);
+  // release after 600 ms while a child waits up to 5 s
+  const waiting = spawn(process.execPath, ['-e', childCode, '5000'], { env: Object.assign({}, process.env), encoding: 'utf8' });
+  let out = ''; waiting.stdout.on('data', (d) => { out += d; });
+  await sleep(600); lk.release();
+  await new Promise((res) => waiting.on('close', res));
+  const m = /RESULT acquired (\d+)/.exec(out);
+  check('waiting child acquired after release', !!m && Number(m[1]) >= 500, out);
+  check('lock file gone after child released', !fs.existsSync(LOCKFILE));
+
+  console.log('2) stale lock of a dead process is taken over');
+  fs.writeFileSync(LOCKFILE, JSON.stringify({ pid: 999999, owner: 'ghost', since: new Date().toISOString() }));
+  const r2 = runChild(1000);
+  check('child took over dead owner lock immediately', /RESULT acquired \d+/.test(r2.stdout) && Number(/(\d+)$/.exec(r2.stdout.trim())[1]) < 500, r2.stdout + r2.stderr);
+
+  console.log('3) lock with a LIVE pid but no heartbeat for >3 min is stale');
+  fs.writeFileSync(LOCKFILE, JSON.stringify({ pid: process.pid + 0 === process.pid ? process.ppid : 1, owner: 'hung', since: new Date().toISOString() }));
+  const old = new Date(Date.now() - 5 * 60 * 1000); fs.utimesSync(LOCKFILE, old, old);
+  const r3 = runChild(1000);
+  check('hung owner (no heartbeat) taken over', /RESULT acquired/.test(r3.stdout), r3.stdout + r3.stderr);
+
+  console.log('4) lock older than 40 min in total is stale even with fresh heartbeat');
+  fs.writeFileSync(LOCKFILE, JSON.stringify({ pid: process.ppid, owner: 'forever', since: new Date(Date.now() - 41 * 60 * 1000).toISOString() }));
+  const r4 = runChild(1000);
+  check('over-long owner taken over', /RESULT acquired/.test(r4.stdout), r4.stdout + r4.stderr);
+
+  console.log('5) process that exits (process.exit) while holding the lock releases it');
+  const r5 = runChild(1000, 'exit-holding');
+  check('child acquired and exited', /RESULT acquired/.test(r5.stdout), r5.stdout);
+  check('lock file removed by exit handler', !fs.existsSync(LOCKFILE));
+
+  console.log('6) unwritable lock location never blocks real work');
+  const bad = spawnSync(process.execPath, ['-e', `process.env.MS_TAB_LOCK_FILE='/nonexistent-dir/x/ms.lock';const l=require(${JSON.stringify(path.resolve(__dirname, 'ms-tab-lock.js'))});l.acquire('x',{maxWaitMs:500}).then(k=>{console.log('RESULT '+(k?'noLock='+!!k.noLock:'null'));});`], { encoding: 'utf8' });
+  check('continues without lock', /RESULT noLock=true/.test(bad.stdout), bad.stdout + bad.stderr);
+
+  console.log(failures === 0 ? '\nALL LOCK TESTS PASSED' : '\n' + failures + ' FAILURE(S)');
+  fs.rmSync(tmp, { recursive: true, force: true });
+  process.exit(failures ? 1 : 0);
+})();

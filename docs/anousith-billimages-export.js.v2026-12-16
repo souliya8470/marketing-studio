@@ -1,0 +1,628 @@
+// [cleanup 2026-09-27] delete stale Playwright temp dirs (GUID-named download copies in %TEMP%) older than 30 min
+(function(){try{var f=require('fs'),p=require('path'),t=require('os').tmpdir(),n=Date.now();f.readdirSync(t).forEach(function(d){if(d.indexOf('playwright-artifacts-')!==0)return;var q=p.join(t,d);try{if(n-f.statSync(q).mtimeMs>1800000)f.rmSync(q,{recursive:true,force:true});}catch(e){}});}catch(e){}})();
+const { chromium } = require('playwright-core');
+// v(2026-09-30, tab-pileup fix) Chrome profiles were accumulating duplicate tabs over the day --
+// per Tar, this was slowing down / freezing the automation PC. Root cause: a few scripts create a
+// fresh tab via newPage() only when no existing tab matches yet, but if a race (two scripts on two
+// different ports both reaching into the SAME shared Marketing-Studio tab at once) or a past Chrome
+// relaunch ever left more than one tab matching the same site open at the same time, every later
+// find() just keeps grabbing whichever one happens to match first -- the other sits there
+// forgotten forever. dedupTabs() is a drop-in replacement for `context.pages().find(...)`: same
+// match, but if MORE than one tab already matches, it closes every extra one and keeps only the
+// oldest (first-opened) survivor, so duplicates never build up and any already-existing leftover
+// duplicates get cleaned up the next time each script runs. Never closes the sole survivor, and
+// never touches a tab of any OTHER site.
+function dedupTabs(ctx, matchFn) {
+  const matches = ctx.pages().filter(matchFn);
+  for (let i = 1; i < matches.length; i++) matches[i].close().catch(() => {});
+  return matches[0] || null;
+}
+const fs = require('fs');
+const path = require('path');
+// v(2026-12-16, Tar: "fix the PC scripts so what happened today (67 bills lost) can never happen again")
+// ms-tab-lock.js  = cross-script lock on the shared Marketing Studio tab (ms-upload-cod/returns no longer reload it mid-upload)
+// bill-upload-safe.js = chunked upload + database verification + reload detection + retry (see that file's header)
+const { acquire: acquireMsLock } = require('./ms-tab-lock.js');
+const safe = require('./bill-upload-safe.js');
+
+function todayISO() {
+  const d = new Date();
+  const tz = new Date(d.getTime() + 7 * 3600 * 1000);
+  return tz.toISOString().slice(0, 10);
+}
+
+// v(2026-09-25) 01:00 catch-up round: process.argv[3] === 'yesterday' targets YESTERDAY's date
+// instead of today throughout this script (site query, filename, dedup reference point, and the
+// per-day/per-category output folder), since by the time this runs it's already the new day.
+function targetDateISO(mode) {
+  const d = new Date();
+  const tz = new Date(d.getTime() + 7 * 3600 * 1000);
+  if (mode === 'yesterday') tz.setUTCDate(tz.getUTCDate() - 1);
+  return tz.toISOString().slice(0, 10);
+}
+
+const PORT_TO_PHONE = { '9222': '52906969', '9223': '55279515' };
+// v(2026-09-25): per-day subfolder (D:\CourierBills\YYYY-MM-DD\) instead of one flat folder --
+// see anousith-cod-export.js's BASE_DIR comment for the full reasoning.
+const BASE_DIR = 'D:\\CourierBills';
+
+// v(2026-09-25) FIX: page.mouse.click(x,y) clicks ABSOLUTE VIEWPORT coordinates -- for any card
+// scrolled out of view (all but the first card on a page with 81 of them, one screen-height each)
+// boundingBox() still returns a real-looking box, but its y is off-screen, so the click lands on
+// nothing (or whatever else happens to be at that pixel) instead of the real button. Confirmed
+// live: exactly 1/81 downloads succeeded on two separate real runs, and it was ALWAYS the first
+// (topmost, in-view-without-scrolling) card -- never any other, regardless of a modal-dismiss
+// attempt that turned out to be an unrelated red herring (screenshots showed no modal at all
+// during the automated run). Fix: scroll the element into view before reading its box.
+async function realClick(page, elHandle) {
+  await elHandle.scrollIntoViewIfNeeded();
+  const r = await elHandle.boundingBox();
+  if (!r) throw new Error('NO_BOUNDING_BOX');
+  await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
+}
+
+// v(2026-09-25) FIX: nothing in the per-card loop used to have any bound of its own -- a single
+// card whose click triggers a native browser dialog (alert/confirm/save-as), or whose evaluate()
+// call otherwise never resolves, would hang the WHOLE script forever (confirmed live: a run was
+// killed by the 25min execFile timeout with completely empty stdout, i.e. it hung before printing
+// anything). Every per-card step below is now wrapped in this so a single bad card is skipped
+// (and reported) instead of hanging the entire batch.
+function withTimeout(promise, ms) {
+  let timer;
+  const timeout = new Promise((resolve) => { timer = setTimeout(() => resolve({ __timedOut: true }), ms); });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+// ===== v(2026-10-03) CAPTURE-SAFETY GUARDS (Tar: bad bill images were sent to customers) =====
+// Root cause: at the 16:00 round on 10/3 the Chrome window/viewport was ~1098x537 with the page
+// layout shifted (cards at negative x), so clip screenshots grabbed blank / partial / WRONG-card
+// areas, and nothing checked the result. Guards below: (1) verify the real viewport before starting,
+// (2) verify card is fully inside the viewport and still holds the expected bill number right before
+// the shot, (3) validate the saved file (size + JPEG dimensions) and never keep/upload a bad one.
+const https = require('https');
+const TELEGRAM_BOT_TOKEN = 'REDACTED_TELEGRAM_BOT_TOKEN'; // same bot/chat as bridge-server.js
+const TELEGRAM_CHAT_ID = '8978288067';
+const EMU_W = 760, EMU_H = 1000;   // v(2026-10-03, Tar): NARROW viewport -> compact portrait-style bill card (~700px wide) like the site shows on a narrow window, not the full-screen-wide one
+const MIN_VIEW_W = 500, MIN_VIEW_H = 600; // CSS px (page zoom up to ~150% still leaves >= this)
+let DIAG_ENV = {};
+let DIAG_KEPT = 0;
+let SHOT_CDP = null;
+const MIN_FILE_BYTES = 20000;           // good cards are ~100 KB; blank/partial ones are 3-80 KB
+const OK_IMG_W = [560, 1050];           // compact cards are ~700 px wide
+const OK_IMG_H = [300, 2500];
+
+function sendTelegram(text) {
+  return new Promise((resolve) => {
+    try {
+      const body = JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text, parse_mode: 'HTML' });
+      const req = https.request(
+        { hostname: 'api.telegram.org', path: `/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) }, timeout: 15000 },
+        (res) => { res.on('data', () => {}); res.on('end', resolve); }
+      );
+      req.on('error', () => resolve());
+      req.on('timeout', () => { req.destroy(); resolve(); });
+      req.write(body);
+      req.end();
+    } catch (e) { resolve(); }
+  });
+}
+
+// read width/height from a JPEG's SOF marker (no dependencies)
+function jpegSize(file) {
+  try {
+    const b = fs.readFileSync(file);
+    if (b.length < 4 || b[0] !== 0xFF || b[1] !== 0xD8) return null;
+    let i = 2;
+    while (i + 9 < b.length) {
+      if (b[i] !== 0xFF) { i++; continue; }
+      const m = b[i + 1];
+      if (m === 0xFF) { i++; continue; }
+      if ((m >= 0xC0 && m <= 0xCF) && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) {
+        return { h: b.readUInt16BE(i + 5), w: b.readUInt16BE(i + 7) };
+      }
+      i += 2 + b.readUInt16BE(i + 2);
+    }
+  } catch (e) {}
+  return null;
+}
+
+// returns null if the file looks like a real bill card, otherwise a short reason string
+function imageProblem(file) {
+  let st;
+  try { st = fs.statSync(file); } catch (e) { return 'NO_FILE'; }
+  if (st.size < MIN_FILE_BYTES) return `TOO_SMALL_${st.size}B`;
+  const d = jpegSize(file);
+  if (!d) return 'NOT_JPEG';
+  if (d.w < OK_IMG_W[0] || d.w > OK_IMG_W[1] || d.h < OK_IMG_H[0] || d.h > OK_IMG_H[1]) return `BAD_DIMS_${d.w}x${d.h}`;
+  return null;
+}
+
+// last-run diagnostics written to disk so a problem can be read afterwards without console access
+function writeDiag(port, obj) {
+  try { fs.writeFileSync(`C:\\n8n-data\\anousith-billimages-last-${port}.json`, JSON.stringify(Object.assign({ at: new Date().toISOString() }, obj), null, 1)); } catch (e) {}
+}
+
+async function readViewport(page) {
+  try { return await page.evaluate(() => ({ w: window.innerWidth, h: window.innerHeight })); } catch (e) { return { w: 0, h: 0 }; }
+}
+
+// make the real viewport big enough, verifying (not assuming) that it worked
+async function ensureViewport(page, context) {
+  let vp = { w: 0, h: 0 };
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    try { await page.setViewportSize({ width: EMU_W, height: EMU_H }); } catch (e) { /* checked below */ }
+    await page.waitForTimeout(400);
+    vp = await readViewport(page);
+    if (vp.w >= MIN_VIEW_W && vp.h >= MIN_VIEW_H) return { ok: true, vp, attempt };
+    // second route: ask Chrome itself to restore/resize the real window
+    try {
+      const cdp = await context.newCDPSession(page);
+      const { windowId } = await cdp.send('Browser.getWindowForTarget');
+      await cdp.send('Browser.setWindowBounds', { windowId, bounds: { windowState: 'normal' } });
+      await cdp.send('Browser.setWindowBounds', { windowId, bounds: { left: 0, top: 0, width: 1500, height: 1150 } });
+      await cdp.detach().catch(() => {});
+    } catch (e) { /* not available -> just retry */ }
+    await page.waitForTimeout(800);
+  }
+  vp = await readViewport(page);
+  return { ok: vp.w >= MIN_VIEW_W && vp.h >= MIN_VIEW_H, vp, attempt: 4 };
+}
+
+async function getMsPage(browser) {
+  const context = browser.contexts()[0];
+  let page = dedupTabs(context, p => p.url().includes('marketing.touktashop.online'));
+  if (!page) {
+    page = await context.newPage();
+    await page.goto('https://marketing.touktashop.online/', { waitUntil: 'networkidle', timeout: 30000 });
+  }
+  await page.bringToFront();
+  return page;
+}
+
+// bill number (13 digits) out of a saved file name: anousith-bill-8263503225284-55279515-2026-12-16.jpg
+function trackingFromFilename(filePath) {
+  const m = /anousith-bill-(\d{10,})-/.exec(path.basename(filePath));
+  return m ? m[1] : null;
+}
+
+// v(2026-12-16) selects the ອານຸສິດ courier radio on the import page and VERIFIES it really is checked (retry up to 5x),
+// same logic hal-billimages-export.js got on 2026-11-23 -- never upload under the wrong courier.
+async function selectAnousithRadio(msPage) {
+  const SEL = 'input[name="courier-bill-courier"][value="ອານຸສິດ"]';
+  let ok = false;
+  for (let i = 0; i < 5 && !ok; i++) {
+    await msPage.evaluate((sel) => {
+      const radio = document.querySelector(sel);
+      if (radio && !radio.checked) { radio.checked = true; radio.dispatchEvent(new Event('change', { bubbles: true })); }
+    }, SEL);
+    await msPage.waitForTimeout(1200);
+    ok = await msPage.evaluate(() => { const c = document.querySelector('input[name="courier-bill-courier"]:checked'); return !!c && c.value === 'ອານຸສິດ'; });
+    if (!ok) { try { await msPage.click(SEL, { force: true, timeout: 3000 }); await msPage.waitForTimeout(1200); } catch (e) {} }
+  }
+  return ok ? { ok: true } : { ok: false, reason: 'ANOUSITH_RADIO_NOT_SELECTED' };
+}
+
+// Downloads ONLY new ອານຸສິດ deposit-bill .jpg images (one per parcel, matches v7.88-7.90's
+// direct-image-upload path in index.html), then uploads them all at once via the app's own
+// courierBillHandleFiles (unmodified) so it OCRs each one, dedupes, and creates the batch itself.
+//
+// De-dup / "how far did we already get today" reference point: per Tar's own confirmed process
+// (2026-09-25), read it from Marketing Studio's OWN already-imported table, not a locally-kept
+// checkpoint file (a local file could drift out of sync with what actually made it into the DB).
+// Queried directly via the already-logged-in Supabase client on the MS tab: the single most
+// recent courier_bill_import_pages row today for courier_name="ອານຸສິດ", by deposit_at. Since
+// OCR granted the courier's own 13-digit tracking number is unreliable (v7.89), the SAFEST
+// unique-enough reference is (deposit_at to the minute + extracted_phone) — both are read
+// directly off each bill card on ອານຸສິດ's own site too, so the comparison is apples-to-apples.
+// First run of the day (no existing rows yet) has no reference point -> downloads everything
+// shown for today, same as every other "first run" fallback in this project.
+(async () => {
+  const port = process.argv[2] || 9222;
+  const mode = process.argv[3] || '';
+  const phone = PORT_TO_PHONE[String(port)] || `port${port}`;
+  const today = targetDateISO(mode);
+  // mode 'full' = ignore the "stop at last imported card" reference point and re-scan every card of today
+  // (used after bad rows were removed; dedupe on import still prevents duplicates)
+  const fullScan = mode === 'full';
+  const DIR = path.join(BASE_DIR, today, 'ບິນຝາກອານຸສິດ');
+  if (!fs.existsSync(DIR)) fs.mkdirSync(DIR, { recursive: true });
+
+  const msBrowser = await chromium.connectOverCDP('http://localhost:9222');
+  const msPage = await getMsPage(msBrowser);
+  const msReady = await (async () => {
+    const deadline = Date.now() + 15000;
+    while (Date.now() < deadline) {
+      const ok = await msPage.evaluate(() => typeof window.courierBillHandleFiles === 'function' && typeof window.sb === 'object');
+      if (ok) return true;
+      await msPage.waitForTimeout(500);
+    }
+    return false;
+  })();
+  if (!msReady) { console.log(JSON.stringify({ status: 'error', error: 'MS_APP_NOT_READY' })); process.exit(1); }
+
+  // v(2026-09-25) FIX: see hal-billimages-export.js's identical comment for the full explanation
+  // -- #courier-bill-file-input only exists while STATE.page==="courierBillImport"; force that
+  // view every run so it doesn't matter what page the MS tab happened to be sitting on.
+  await msPage.evaluate(() => { if (typeof window.navigateToPage === 'function') window.navigateToPage('courierBillImport'); });
+  await msPage.waitForTimeout(1200);
+
+  // v(2026-12-16) REMOVED the global "newest imported bill = reference point" (it was how the 67 lost bills of
+  // 2026-12-16 stayed lost: once a later bill was in the database, everything older was never looked at again).
+  // Replaced below by a per-bill check: every card whose bill number is NOT in courier_bill_import_pages is
+  // captured and uploaded, however old it is (self-healing, same idea hal-billimages-export.js got on 2026-10-02).
+
+  // v(2026-12-16) SELF-TEST mode (arg3 = selftest): no scraping. Re-uploads up to 3 images that already exist on disk
+  // AND whose bills are already in the database (the app skips them as duplicates) to prove, on the real tab, that
+  // lock + courier radio + file input + database verification + reload detection all work. Creates no new rows.
+  if (mode === 'selftest') {
+    const mine = fs.readdirSync(DIR).filter(f => f.endsWith(`-${phone}-${today}.jpg`)).map(f => path.join(DIR, f))
+      .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs).slice(0, 3);
+    const nums = mine.map(f => trackingFromFilename(f));
+    const lockT = await acquireMsLock('anousith-billimages selftest ' + phone, { maxWaitMs: 20 * 60 * 1000 });
+    if (!lockT) { console.log(JSON.stringify({ status: 'error', error: 'MS_TAB_LOCK_TIMEOUT' })); process.exit(1); }
+    try {
+      const inDb = await safe.queryPresent(msPage, nums, null);
+      if (!inDb || nums.length === 0 || !nums.every(n => inDb.has(n))) {
+        console.log(JSON.stringify({ status: 'ok', mode, note: 'selftest skipped: needs 3 local files whose bills are already in the database', nums, inDb: inDb ? Array.from(inDb) : null }));
+        process.exit(0);
+      }
+      const t0 = Date.now();
+      const up = await safe.safeUploadBills(msPage, { files: mine, trackingOf: trackingFromFilename, courierName: 'ອານຸສິດ', selectCourier: selectAnousithRadio, alert: async () => {}, tag: 'selftest', forceUpload: true });
+      console.log(JSON.stringify({ status: up.missing.length ? 'error' : 'ok', mode, files: mine.map(f => path.basename(f)), ms: Date.now() - t0, result: up }));
+      process.exit(up.missing.length ? 1 : 0);
+    } finally { lockT.release(); }
+  }
+
+  const browser = await chromium.connectOverCDP(`http://localhost:${port}`);
+  const context = browser.contexts()[0];
+  let page = dedupTabs(context, p => p.url().includes('anousith.express'));
+  if (!page) { console.log(JSON.stringify({ status: 'error', error: 'NO_PAGE' })); process.exit(1); }
+  await page.bringToFront();
+
+  // v(2026-09-27) REWRITE (Tar): gave up trying to control the site's own "ດາວໂຫລດ" button (its
+  // output size/shape depended on viewport in an unpredictable, non-linear way -- two earlier
+  // attempts this same day either shrank the image or broke its aspect ratio). Switched to the
+  // SAME approach already working well for hal-billimages-export.js: screenshot-crop the card
+  // element directly with Playwright (page.screenshot({clip})) instead of relying on the site's
+  // client-side download. This makes the output fully deterministic -- same viewport in, same
+  // pixel size out, every run. Viewport set once here, before navigating, same as HAL.
+  {
+    const vpRes = await ensureViewport(page, browser.contexts()[0]);
+    if (!vpRes.ok) {
+      const msg = `VIEWPORT_TOO_SMALL ${vpRes.vp.w}x${vpRes.vp.h} (need >=${MIN_VIEW_W}x${MIN_VIEW_H})`;
+      await sendTelegram(`⚠️ <b>ຖ່າຍບິນອານຸສິດ (${phone}) ຢຸດ</b>\nໜ້າຈໍ Chrome ນ້ອຍເກີນ: ${vpRes.vp.w}x${vpRes.vp.h}\nບໍ່ໄດ້ຖ່າຍຮູບບິນຮອບນີ້ ເພື່ອບໍ່ໃຫ້ໄດ້ຮູບເສຍ. ກະລຸນາຂະຫຍາຍ/ກູ້ໜ້າຕ່າງ Chrome ຂອງເບີ ${phone} (ຢ່າ minimize).`);
+      console.log(JSON.stringify({ status: 'error', error: msg }));
+      process.exit(1);
+    }
+  }
+
+  await page.goto(`https://app.anousith.express/nextday/item_bill/bill_item?startDate=${today}&endDate=${today}`, { waitUntil: 'networkidle', timeout: 30000 });
+  await page.waitForTimeout(1500);
+
+  // v(2026-09-25) FIX: navigating straight to this URL with startDate/endDate query params pops
+  // up a "ເລືອກວັນທີ່ຕ້ອງການຄົ້ນຫາ" date-picker CONFIRM modal with its own dark overlay on top of the
+  // results -- confirmed live: this modal intercepts every subsequent programmatic click (the click
+  // lands on the overlay, not the real button underneath), which is why ~69/81 real cards timed out
+  // waiting for a 'download' event that never fired, while manually clicking the SAME button (no
+  // modal in the way at that moment) downloaded instantly. Dismiss it by clicking its own
+  // "ຄົ້ນຫາ" (search/confirm) button before touching anything else on the page.
+  const dismissedModal = await page.evaluate(() => {
+    const btn = Array.from(document.querySelectorAll('button')).find(b => b.innerText && /ຄົ້ນຫາ/.test(b.innerText) && b.closest('[class*="modal"], [class*="Modal"]'));
+    if (btn) { btn.click(); return true; }
+    return false;
+  });
+  if (dismissedModal) await page.waitForTimeout(1500);
+
+  {
+    const vp2 = await readViewport(page);
+    if (vp2.w < MIN_VIEW_W || vp2.h < MIN_VIEW_H) {
+      const re = await ensureViewport(page, browser.contexts()[0]);
+      if (!re.ok) {
+        const msg = `VIEWPORT_TOO_SMALL_AFTER_NAV ${re.vp.w}x${re.vp.h}`;
+        await sendTelegram(`⚠️ <b>ຖ່າຍບິນອານຸສິດ (${phone}) ຢຸດ</b>\nໜ້າຈໍ Chrome ນ້ອຍເກີນ: ${re.vp.w}x${re.vp.h}`);
+        console.log(JSON.stringify({ status: 'error', error: msg }));
+        process.exit(1);
+      }
+    }
+  }
+
+  try {
+    DIAG_ENV = await page.evaluate(() => ({ innerW: window.innerWidth, innerH: window.innerHeight, outerW: window.outerWidth, outerH: window.outerHeight, dpr: window.devicePixelRatio, screenW: screen.width, screenH: screen.height, availW: screen.availWidth, availH: screen.availHeight, vvScale: window.visualViewport ? window.visualViewport.scale : null, vvW: window.visualViewport ? window.visualViewport.width : null, scrollX: window.scrollX, docW: document.documentElement.scrollWidth, url: location.href }));
+    try {
+      const cdp0 = await browser.contexts()[0].newCDPSession(page);
+      const { windowId } = await cdp0.send('Browser.getWindowForTarget');
+      const wb = await cdp0.send('Browser.getWindowBounds', { windowId });
+      DIAG_ENV.windowBounds = wb.bounds;
+      await cdp0.detach().catch(() => {});
+    } catch (e) { DIAG_ENV.windowBoundsErr = String(e && e.message || e); }
+  } catch (e) { DIAG_ENV = { err: String(e && e.message || e) }; }
+  const noneToday = await page.evaluate(() => /ໃນ 0 /.test(document.body.innerText) || /ບໍ່ມີ/.test(document.body.innerText));
+  if (noneToday) { console.log(JSON.stringify({ status: 'none_today', date: today })); process.exit(0); }
+
+  const downloadedFiles = [];
+  let stopped = false; // v(2026-12-16) kept only because the result JSON field `reachedReferencePoint` already existed (no reference point any more)
+
+  // cards render newest-first; walk from the top, download every card until we reach one that
+  // matches the reference point (deposit_at to the minute + phone) -- then stop immediately.
+  // v(2026-09-25) FIX #1: this used to be gated behind a `[class*="floating-btn"]" === 0` ternary
+  // ("sanity no-op" comment) that silently forced cardCount to 0 whenever ANY element on the page
+  // had a class containing "floating-btn" (a floating action button present on this site's layout)
+  // -- causing every card-walk loop below to never run at all, hence newFileCount:0 and
+  // reachedReferencePoint:false even on days with real data.
+  //
+  // v(2026-09-25) FIX #2: a plain `document.querySelectorAll('div')` filtered by the tracking-number
+  // regex matches EVERY ancestor div that contains a card too (a card's outer wrapper, its wrapper's
+  // wrapper, etc. all have the same innerText and so all match) -- confirmed live: today's page had
+  // 81 real bills but this counted 243 "cards" (3x). Fixed by keeping only LEAF matches: a div that
+  // matches but has NO descendant div that also matches is a real single card; an ancestor wrapper
+  // always has at least one such descendant, so this drops all the duplicate wrappers cleanly.
+  //
+  // v(2026-09-25) FIX #3: the leaf div itself turns out to hold ONLY the tracking number text (e.g.
+  // `<div class="fs-5">ເລກບິນ 8262689067105</div>`) -- no date, no phone, no download button. Those
+  // live in an ANCESTOR container a couple levels up that wraps the whole card. Confirmed live: 2
+  // levels up from the leaf is the smallest ancestor that (a) contains exactly one tracking-number
+  // occurrence (so it doesn't accidentally span into the next card) and (b) contains the real
+  // "ດາວໂຫຼດ" button. Walk up from each leaf to find that container, then read date/phone/tracking
+  // and locate the button from THAT container's innerText/DOM, not the leaf's.
+  const cards = await page.evaluate(() => {
+    const countOccurrences = (text) => (text.match(/ເລກບິ[ນມ]\s*\d{10,}/g) || []).length;
+    const findCardContainer = (leaf) => {
+      let node = leaf;
+      let levels = 0;
+      while (node && levels < 15) {
+        const btn = Array.from(node.querySelectorAll('button, a, [role="button"]')).find(b => b.innerText && /ດາວໂຫ[ຼ]ດ/.test(b.innerText));
+        const occCount = countOccurrences(node.innerText || '');
+        if (btn && occCount === 1) return node;
+        if (occCount > 1) return null; // walked past the card boundary without finding a button
+        node = node.parentElement;
+        levels++;
+      }
+      return null;
+    };
+
+    const all = Array.from(document.querySelectorAll('div')).filter(el => el.innerText && /ເລກບິ[ນມ]\s*\d{10,}/.test(el.innerText) && el.innerText.length < 1500);
+    const leaves = all.filter(el => !all.some(other => other !== el && el.contains(other)));
+    return leaves.map(leaf => {
+      const container = findCardContainer(leaf);
+      const text = container ? container.innerText : leaf.innerText;
+      const trackMatch = /ເລກບິ[ນມ]\s*(\d{10,})/.exec(text);
+      const dateMatch = /(\d{2}-\d{2}-\d{4}),\s*(\d{2}:\d{2})/.exec(text);
+      const phoneMatch = /ໂທ:\s*(\d{6,})/.exec(text);
+      return {
+        tracking: trackMatch ? trackMatch[1] : null,
+        dateTime: dateMatch ? `${dateMatch[1]} ${dateMatch[2]}` : null,
+        phone: phoneMatch ? phoneMatch[1] : null,
+        hasContainer: !!container,
+      };
+    });
+  });
+
+  // dedupe by tracking number too, just in case two distinct leaf elements still describe the
+  // same card (belt-and-braces on top of the leaf-only filter above)
+  const seenTracking = new Set();
+  const uniqueCards = cards.filter(c => {
+    if (!c.tracking || seenTracking.has(c.tracking)) return false;
+    seenTracking.add(c.tracking);
+    return true;
+  });
+
+  // v(2026-12-16) SELF-HEALING "what is new": ask the database which of today's card bill numbers already exist and
+  // capture every card that is NOT there yet (instead of walking down to the newest imported bill and stopping).
+  // If the lookup fails we capture every card (safe: the app de-dupes by bill number / phone+time / image hash).
+  let have = null;
+  let skippedKnown = 0;
+  if (!fullScan) {
+    const lockQ = await acquireMsLock('anousith-billimages lookup ' + phone, { maxWaitMs: 20 * 60 * 1000 });
+    if (!lockQ) { console.log(JSON.stringify({ status: 'error', error: 'MS_TAB_LOCK_TIMEOUT' })); process.exit(1); }
+    try { have = await safe.queryPresent(msPage, uniqueCards.map(c => c.tracking), null); } catch (e) { have = null; } finally { lockQ.release(); }
+    if (have === null) console.error('[self-heal] database lookup failed -> capturing every card of the day');
+    else console.error(`[self-heal] ${have.size} of ${uniqueCards.length} cards already in the database, ${uniqueCards.length - have.size} to capture`);
+  }
+
+  const skippedCards = [];
+  const PAD_PX = 12; // ~3mm breathing room around the cropped card -- same convention as
+  // hal-billimages-export.js's identical constant.
+
+  // v(2026-09-25) FIX: progress goes to stderr (not stdout, so it never breaks the final JSON
+  // result on stdout) so that if this run STILL exceeds the exec timeout, the bridge's captured
+  // stderr shows exactly how far it got instead of nothing at all (confirmed live: a run of 81
+  // real cards was killed by the old 25min exec timeout with completely empty stdout -- no way to
+  // tell whether it hung or was just legitimately still working through a long real list).
+  console.error(`[progress] ${uniqueCards.length} unique cards to process`);
+
+  for (let i = 0; i < uniqueCards.length; i++) {
+    const cardInfo = uniqueCards[i];
+    if (i % 10 === 0) console.error(`[progress] card ${i + 1}/${uniqueCards.length}, downloaded=${downloadedFiles.length}, skipped=${skippedCards.length}`);
+    if (!cardInfo || !cardInfo.tracking) continue;
+
+    // v(2026-12-16) per-bill check (see "SELF-HEALING" above): already in the database -> nothing to do for this card
+    if (have && have.has(cardInfo.tracking)) { skippedKnown++; continue; }
+
+    // v(2026-09-27) REWRITE: find this card's container (same leaf->walk-up logic as before --
+    // still uses the "ດາວໂຫລດ" button as a boundary marker for "this is the right ancestor level",
+    // it just never clicks it now) and screenshot-crop THAT element directly, instead of clicking
+    // its download button and waiting for a browser download event. matched fresh by tracking
+    // number each time (not by array index into a live NodeList, since the page can re-render
+    // between iterations). Every step here is timeout-bounded: v(2026-09-25) FIX -- a single stuck
+    // dialog or unresponsive evaluate() used to hang the ENTIRE script forever; now it just skips
+    // this one card and moves on.
+    const containerHandleRes = await withTimeout(page.evaluateHandle((tracking) => {
+      const countOccurrences = (text) => (text.match(/ເລກບິ[ນມ]\s*\d{10,}/g) || []).length;
+      const all = Array.from(document.querySelectorAll('div')).filter(el => el.innerText && /ເລກບິ[ນມ]\s*\d{10,}/.test(el.innerText) && el.innerText.length < 1500);
+      const leaves = all.filter(el => !all.some(other => other !== el && el.contains(other)));
+      const leaf = leaves.find(el => new RegExp('ເລກບິ[ນມ]\\s*' + tracking + '(?!\\d)').test(el.innerText));
+      if (!leaf) return null;
+      let node = leaf;
+      let levels = 0;
+      while (node && levels < 15) {
+        const btn = Array.from(node.querySelectorAll('button, a, [role="button"]')).find(b => b.innerText && /ດາວໂຫ[ຼ]ດ/.test(b.innerText));
+        const occCount = countOccurrences(node.innerText || '');
+        if (btn && occCount === 1) return node;
+        if (occCount > 1) return null;
+        node = node.parentElement;
+        levels++;
+      }
+      return null;
+    }, cardInfo.tracking), 10000);
+    if (containerHandleRes && containerHandleRes.__timedOut) { skippedCards.push({ tracking: cardInfo.tracking, reason: 'FIND_CONTAINER_TIMEOUT' }); continue; }
+    const containerHandle = containerHandleRes;
+    const containerEl = containerHandle.asElement();
+    if (!containerEl) { await containerHandle.dispose(); continue; }
+
+    const shotRes = await withTimeout((async () => {
+      await containerEl.scrollIntoViewIfNeeded();
+      // put the card in the middle of the viewport so the whole card (and padding) is visible
+      await containerEl.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'nearest' })).catch(() => {});
+      await page.waitForTimeout(150);
+      const box = await containerEl.boundingBox();
+      if (!box) return null;
+      // GUARD 1: the card must still be the expected one (page can re-render between steps)
+      const holdsExpected = await containerEl.evaluate((el, t) => {
+        const txt = el.innerText || '';
+        const occ = (txt.match(/ເລກບິ[ນມ]\s*\d{10,}/g) || []).length;
+        return txt.indexOf(t) !== -1 && occ === 1;
+      }, cardInfo.tracking).catch(() => false);
+      if (!holdsExpected) return { __skip: 'CARD_MISMATCH' };
+      // GUARD 2: the card must lie fully inside the real viewport (no negative x/y, not cut off)
+      const vpNow = await readViewport(page);
+      if (vpNow.w < MIN_VIEW_W || vpNow.h < MIN_VIEW_H) return { __skip: `VIEWPORT_${vpNow.w}x${vpNow.h}` };
+      if (box.x < -1 || box.y < -1 || box.x + box.width > vpNow.w + 1 || box.y + box.height > vpNow.h + 1) {
+        return { __skip: `CARD_OUTSIDE_VIEW_x${Math.round(box.x)}_y${Math.round(box.y)}_w${Math.round(box.width)}_h${Math.round(box.height)}_vp${vpNow.w}x${vpNow.h}` };
+      }
+      // v8.xx FIX (Tar 2026-09-27, "ບິນອານຸສິດຄືຍັງເປັນຮູບດາວໂຫລດ ບໍ່ແມ່ນຮູບຖ່າຍພາບຫນ້າຈໍ"): the
+      // container we select is deliberately the one that CONTAINS the "ດາວໂຫລດ" button (that's how
+      // we verify it's the right ancestor level -- see the search above), so cropping to its full
+      // bounding box always baked the site's own share/download action buttons into the bottom of
+      // the image. HAL's equivalent script avoids this because its card element naturally ends
+      // right at the bill's own content (its container is found via a different landmark, not via
+      // the button). Fix here instead of restructuring the search: locate that same download
+      // button's own position within the container and stop the crop just above it, so only the
+      // bill's own printed content is captured -- matching HAL's clean look.
+      let clipHeight = box.height;
+      const btnHandleRes = await withTimeout(page.evaluateHandle((el) => {
+        return Array.from(el.querySelectorAll('button, a, [role="button"]'))
+          .find(b => b.innerText && /ດາວໂຫ[ຼ]ດ/.test(b.innerText)) || null;
+      }, containerEl), 5000);
+      if (btnHandleRes && !btnHandleRes.__timedOut) {
+        const btnEl = btnHandleRes.asElement();
+        if (btnEl) {
+          const btnBox = await btnEl.boundingBox();
+          if (btnBox && btnBox.y > box.y) clipHeight = Math.max(40, btnBox.y - box.y - 6);
+        }
+        await btnHandleRes.dispose();
+      }
+      const clip = {
+        x: Math.max(0, box.x - PAD_PX),
+        y: Math.max(0, box.y - PAD_PX),
+        width: box.width + PAD_PX * 2,
+        height: clipHeight + PAD_PX, // top padding only -- bottom already stops right above the buttons
+      };
+      const fname = `anousith-bill-${cardInfo.tracking}-${phone}-${today}.jpg`;
+      const savePath = path.join(DIR, fname);
+      // write to a temp file first; only replace the real file if the new one passes validation,
+      // so a bad capture can never overwrite a previously good image of the same bill
+      const tmpPath = savePath + '.tmp';
+      // v(2026-10-03) BROWSER-ZOOM COMPENSATION. Root cause of the bad images: Chrome's page zoom on
+      // app.anousith.express in this profile was 80% (innerWidth 1750 for a 1400 viewport, dpr 0.8).
+      // Playwright's boundingBox() returns CSS px but Chrome's screenshot clip is in device-independent
+      // px, so at zoom != 100% the crop landed in the wrong place / wrong size (card 1104 CSS px wide
+      // shown as 1098x537 slice with its left edge cut off). Fix: convert the CSS-px clip to DIP by the
+      // zoom factor zf = emulatedViewportWidth / innerWidth (1.0 when zoom is 100%), so the output is
+      // the same ~897x535 picture as before regardless of the browser's zoom setting.
+      const zf = EMU_W / vpNow.w;
+      if (!(zf > 0.4 && zf < 2.5)) return { __skip: 'ZOOM_FACTOR_ODD_' + zf.toFixed(3) };
+      if (Math.abs(zf - 1) < 0.005) {
+        await page.screenshot({ path: tmpPath, type: 'jpeg', quality: 90, clip });
+      } else {
+        // zoom != 100%: bypass Playwright's clip handling (it adds the scroll offset in CSS px while
+        // Chrome wants DIP) and ask Chrome directly for a DOCUMENT-space clip in DIP:
+        //   docDIP = (viewport-relative CSS box + CSS scroll offset) * zf
+        if (!SHOT_CDP) SHOT_CDP = await page.context().newCDPSession(page);
+        const sc = await page.evaluate(() => ({ x: window.scrollX, y: window.scrollY }));
+        const extraL = Math.min(24, Math.max(0, clip.x));
+        const extraR = Math.min(48, Math.max(0, vpNow.w - (clip.x + clip.width)));
+        const r = await SHOT_CDP.send('Page.captureScreenshot', {
+          format: 'jpeg', quality: 90, fromSurface: true, captureBeyondViewport: true,
+          clip: { x: (clip.x - extraL + sc.x) * zf, y: (clip.y + sc.y) * zf, width: (clip.width + extraL + extraR) * zf, height: clip.height * zf, scale: 1 }, // extra side margin: at zoom != 100% the card's right edge was clipped by a few px
+        });
+        fs.writeFileSync(tmpPath, Buffer.from(r.data, 'base64'));
+      }
+      const problem = imageProblem(tmpPath);
+      if (problem) {
+        let kept = '';
+        if (DIAG_KEPT < 6) { // keep a few rejected shots for a human to look at
+          try { const kd = 'C:\\n8n-data\\bill-diag'; if (!fs.existsSync(kd)) fs.mkdirSync(kd, { recursive: true }); kept = path.join(kd, `rejected-${phone}-${cardInfo.tracking}.jpg`); fs.copyFileSync(tmpPath, kept); DIAG_KEPT++; } catch (e) { kept = ''; }
+        }
+        try { fs.unlinkSync(tmpPath); } catch (e) {}
+        return { __skip: 'BAD_IMAGE_' + problem + `_box${Math.round(box.x)},${Math.round(box.y)},${Math.round(box.width)}x${Math.round(box.height)}_clip${Math.round(clip.x)},${Math.round(clip.y)},${Math.round(clip.width)}x${Math.round(clip.height)}` };
+      }
+      fs.renameSync(tmpPath, savePath);
+      return savePath;
+    })(), 10000);
+    await containerHandle.dispose();
+    if (shotRes && shotRes.__timedOut) { skippedCards.push({ tracking: cardInfo.tracking, reason: 'SCREENSHOT_TIMEOUT' }); continue; }
+    if (typeof shotRes === 'string') {
+      downloadedFiles.push(shotRes);
+    } else if (shotRes && shotRes.__skip) {
+      skippedCards.push({ tracking: cardInfo.tracking, reason: shotRes.__skip });
+    } else {
+      skippedCards.push({ tracking: cardInfo.tracking, reason: 'SCREENSHOT_FAILED' });
+    }
+    await page.waitForTimeout(200);
+  }
+
+  console.error(`[progress] download phase done: ${downloadedFiles.length} downloaded, ${skippedCards.length} skipped`);
+
+  // ALERT: any card skipped by a safety guard (not plain timeouts) is reported so a human knows
+  const guardSkips = skippedCards.filter(c => /^(CARD_MISMATCH|CARD_OUTSIDE_VIEW|VIEWPORT_|BAD_IMAGE_)/.test(c.reason || ''));
+  // v(2026-12-16) a card that keeps failing the image guards is now re-tried every hour (no reference point any more), so
+  // alert only the first time per bill per day; a repeat of the SAME rejects is not an error (it must never open the
+  // bridge circuit breaker and stop all bill imports because of one stubborn card).
+  const freshGuard = safe.takeUnalerted(guardSkips.map(c => c.tracking));
+  const freshGuardSkips = guardSkips.filter(c => freshGuard.indexOf(c.tracking) !== -1);
+  if (freshGuardSkips.length > 0) {
+    const sample = freshGuardSkips.slice(0, 8).map(c => `${c.tracking}: ${c.reason}`).join('\n');
+    await sendTelegram(`⚠️ <b>ຖ່າຍບິນອານຸສິດ (${phone})</b>: ຂ້າມ ${freshGuardSkips.length} ບິນ ເພາະຮູບບໍ່ຜ່ານການກວດ (ບໍ່ໄດ້ອັບໂຫລດຮູບເສຍ)\n${sample}${freshGuardSkips.length > 8 ? '\n…' : ''}`);
+  }
+  writeDiag(port, { mode, today, cardCount: uniqueCards.length, downloaded: downloadedFiles.length, skippedKnown, skippedCards, reachedReferencePoint: stopped, viewport: await readViewport(page), env: DIAG_ENV });
+  if (downloadedFiles.length === 0 && freshGuardSkips.length > 0) {
+    console.log(JSON.stringify({ status: 'error', error: 'ALL_CAPTURES_REJECTED', date: today, cardCount: uniqueCards.length, skippedCards }));
+    process.exit(1);
+  }
+
+  if (downloadedFiles.length === 0) {
+    console.log(JSON.stringify({ status: 'ok', date: today, newFileCount: 0, reachedReferencePoint: stopped, cardCount: uniqueCards.length, skippedCards }));
+    process.exit(0);
+  }
+
+  // v(2026-12-16) SAFE UPLOAD (replaces "setInputFiles + fixed wait + print ok", which is how 67 bills were lost):
+  // take the Marketing Studio tab lock (ms-upload-cod/returns will not reload the tab while we hold it), upload in
+  // chunks of 15, and PROVE every bill is in the database before saying ok. Details: bill-upload-safe.js header.
+  console.error(`[progress] uploading ${downloadedFiles.length} files to Marketing Studio now (chunked, verified)`);
+  const lock = await acquireMsLock('anousith-billimages ' + phone, { maxWaitMs: 20 * 60 * 1000 });
+  if (!lock) { console.log(JSON.stringify({ status: 'error', error: 'MS_TAB_LOCK_TIMEOUT', downloadedFiles })); process.exit(1); }
+  let up;
+  try {
+    up = await safe.safeUploadBills(msPage, {
+      files: downloadedFiles, trackingOf: trackingFromFilename, courierName: 'ອານຸສິດ', selectCourier: selectAnousithRadio,
+      alert: sendTelegram, tag: 'ອານຸສິດ ' + phone,
+    });
+  } finally { lock.release(); }
+  const summary = { date: today, newFileCount: downloadedFiles.length, downloadedFiles, reachedReferencePoint: stopped, cardCount: uniqueCards.length, skippedKnown, skippedCards, verified: up.verified, reloadsDetected: up.reloads, uploadAttempts: up.attempts, notes: up.notes };
+  if (up.missing.length > 0) {
+    // nothing at all could be proven -> real failure (bridge breaker + alert). Some proven, some not -> the bills left over are
+    // NOT lost: the next run re-captures every card that is still missing from the database (and the missing ones were alerted once).
+    if (up.verified === 0) {
+      console.log(JSON.stringify(Object.assign({ status: 'error', error: 'UPLOAD_NOT_VERIFIED', missingAfterVerify: up.missing }, summary)));
+      process.exit(1);
+    }
+    console.log(JSON.stringify(Object.assign({ status: 'ok', partial: true, missingAfterVerify: up.missing }, summary)));
+    process.exit(0);
+  }
+  console.log(JSON.stringify(Object.assign({ status: 'ok', verified: true }, summary)));
+  process.exit(0);
+})().catch(e => {
+  console.log(JSON.stringify({ status: 'error', error: e.message }));
+  process.exit(1);
+});

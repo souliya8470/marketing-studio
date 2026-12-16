@@ -1,0 +1,240 @@
+// bill-upload-safe.js  (2026-12-16, Claude, per Tar: "the lost-bills problem must never happen again")
+//
+// Shared by anousith-billimages-export.js and hal-billimages-export.js.
+//
+// PROBLEM (2026-12-16 14:01): the script gave 67 bill images to the Marketing Studio tab with setInputFiles(),
+// waited a fixed time and printed "ok". The tab was reloaded (by ms-upload-cod) while the browser was still
+// OCR-ing; the app keeps the OCR'd pages in browser memory and writes the batch only after the LAST file, so
+// all 67 vanished. Nothing checked the database, and the "stop at the newest imported bill" reference point
+// hid the loss in every later run.
+//
+// WHAT THIS MODULE DOES INSTEAD:
+//   1. Upload in CHUNKS of 15 files (= one app batch each). A lost chunk costs at most 15 bills, and every
+//      finished chunk is already in the database.
+//   2. After every chunk it POLLS THE DATABASE (courier_bill_import_pages.courier_bill_number) until every
+//      bill of the chunk exists. The real database is the only proof; a fixed wait proves nothing.
+//   3. It watches performance.timeOrigin of the tab: if the tab was reloaded / navigated during the upload it
+//      knows at once (no waiting for a deadline) and re-uploads the missing files.
+//   4. Up to 3 attempts per chunk (only the still-missing files are re-sent; the app de-dupes by bill number,
+//      phone+deposit time and image hash, so a re-send can never create a duplicate).
+//   5. Bills still missing at the end are returned to the caller (who alerts Tar). They are NOT lost: the
+//      callers no longer use a "newest imported bill" reference point, they re-capture every card whose bill
+//      number is not in the database yet, so the next hourly run picks them up again.
+//   6. Optional: rows saved under the WRONG courier and still pending/unsent are removed so the retry
+//      re-creates them under the right courier (same self-heal HAL already had since 2026-11-23).
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const ALERT_STATE = process.env.BILL_ALERT_STATE_FILE || 'C:\\n8n-data\\bill-upload-alerts.json';
+
+// ---------- small helpers that run INSIDE the Marketing Studio tab (window.sb = supabase client) ----------
+async function waitAppReady(msPage, timeoutMs) {
+  const deadline = Date.now() + (timeoutMs || 60000);
+  while (Date.now() < deadline) {
+    try {
+      const ok = await msPage.evaluate(() => typeof window.courierBillHandleFiles === 'function' && typeof window.sb === 'object' && !!window.sb);
+      if (ok) return true;
+    } catch (e) { /* tab is navigating / reloading -> try again */ }
+    await sleep(700);
+  }
+  return false;
+}
+
+async function getOrigin(msPage) {
+  try { return await msPage.evaluate(() => performance.timeOrigin); } catch (e) { return null; }
+}
+
+// Set of bill numbers (of `nums`) that exist in the database; null if the lookup itself failed.
+// courierName optional: when given only rows of that courier count.
+async function queryPresent(msPage, nums, courierName) {
+  const wanted = (nums || []).filter(Boolean);
+  if (!wanted.length) return new Set();
+  try {
+    const arr = await msPage.evaluate(async ({ wanted, courierName }) => {
+      try {
+        const out = [];
+        for (let k = 0; k < wanted.length; k += 100) {
+          let q = window.sb.from('courier_bill_import_pages').select('courier_bill_number').in('courier_bill_number', wanted.slice(k, k + 100));
+          if (courierName) q = q.eq('courier_name', courierName);
+          const { data, error } = await q;
+          if (error) return null;
+          (data || []).forEach((d) => out.push(d.courier_bill_number));
+        }
+        return out;
+      } catch (e) { return null; }
+    }, { wanted, courierName: courierName || null });
+    return arr === null ? null : new Set(arr);
+  } catch (e) { return null; }
+}
+
+async function countRowsSince(msPage, sinceISO, courierName) {
+  try {
+    return await msPage.evaluate(async ({ sinceISO, courierName }) => {
+      try {
+        let q = window.sb.from('courier_bill_import_pages').select('id', { count: 'exact', head: true }).gte('created_at', sinceISO);
+        if (courierName) q = q.eq('courier_name', courierName);
+        const { count, error } = await q;
+        return error ? null : count;
+      } catch (e) { return null; }
+    }, { sinceISO, courierName: courierName || null });
+  } catch (e) { return null; }
+}
+
+// bills that exist under ANOTHER courier and were never sent: delete those rows so the re-upload re-creates them
+// under the right courier. Never touches sent / sending rows. Returns how many rows were removed.
+async function healMislabeled(msPage, nums, courierName) {
+  const wanted = (nums || []).filter(Boolean);
+  if (!wanted.length || !courierName) return 0;
+  try {
+    return await msPage.evaluate(async ({ wanted, courierName }) => {
+      try {
+        const { data, error } = await window.sb.from('courier_bill_import_pages').select('id')
+          .neq('courier_name', courierName).eq('send_status', 'pending').is('sent_at', null).in('courier_bill_number', wanted);
+        if (error || !data || !data.length) return 0;
+        const ids = data.map((r) => r.id);
+        const del = await window.sb.from('courier_bill_import_pages').delete().in('id', ids);
+        return del.error ? 0 : ids.length;
+      } catch (e) { return 0; }
+    }, { wanted, courierName });
+  } catch (e) { return 0; }
+}
+
+// opens the import page, selects the courier (callback verifies the radio really is checked), returns the file input
+async function openImport(msPage, selectCourier) {
+  if (!(await waitAppReady(msPage, 60000))) return { ok: false, reason: 'MS_APP_NOT_READY' };
+  try {
+    await msPage.evaluate(() => { if (typeof window.navigateToPage === 'function') window.navigateToPage('courierBillImport'); });
+  } catch (e) { return { ok: false, reason: 'NAVIGATE_FAILED: ' + String(e && e.message || e).slice(0, 100) }; }
+  await msPage.waitForTimeout(1200);
+  const sel = await selectCourier(msPage);
+  if (!sel || !sel.ok) return { ok: false, reason: (sel && sel.reason) || 'COURIER_RADIO_NOT_SELECTED' };
+  const fileInput = await msPage.$('#courier-bill-file-input, input[type="file"][multiple]');
+  if (!fileInput) return { ok: false, reason: 'MS_FILE_INPUT_NOT_FOUND' };
+  return { ok: true, fileInput };
+}
+
+// ---------- once-per-bill-per-day alert memory (so one unimportable bill does not spam every hour) ----------
+function readAlertState() {
+  const today = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+  try {
+    const j = JSON.parse(fs.readFileSync(ALERT_STATE, 'utf8'));
+    if (j && j.date === today && Array.isArray(j.nums)) return { date: today, nums: j.nums };
+  } catch (e) {}
+  return { date: today, nums: [] };
+}
+// returns the subset of `nums` that was NOT yet alerted today, and remembers them
+function takeUnalerted(nums) {
+  const st = readAlertState();
+  const fresh = (nums || []).filter((n) => n && st.nums.indexOf(n) === -1);
+  if (fresh.length) {
+    st.nums = st.nums.concat(fresh).slice(-500);
+    try { fs.writeFileSync(ALERT_STATE, JSON.stringify(st)); } catch (e) {}
+  }
+  return fresh;
+}
+
+// ---------- main entry ----------
+// opts:
+//   files[]          absolute paths of the .jpg files to import
+//   trackingOf(file) -> bill number found in the file name
+//   courierName      value stored in courier_name ('ອານຸສິດ' / 'ຮຸ່ງອາລຸນ'); rows of another courier do not count as imported
+//   selectCourier(msPage) -> { ok, reason }   (must verify the radio is really checked)
+//   alert(text)      async Telegram sender (optional)
+//   tag              short label for logs / alerts (e.g. 'ອານຸສິດ 55279515')
+//   chunkSize=15, maxAttempts=3, pollMs=5000, budgetMs=25 min, forceUpload=false (self-test: skip the "already in DB" shortcut)
+// returns { total, verified, missing[], reloads, attempts, notes[], chunks }
+async function safeUploadBills(msPage, opts) {
+  const files = (opts.files || []).slice();
+  const chunkSize = opts.chunkSize || 15;
+  const maxAttempts = opts.maxAttempts || 3;
+  const pollMs = opts.pollMs != null ? opts.pollMs : 5000;
+  const budgetMs = opts.budgetMs || 25 * 60 * 1000;
+  const tag = opts.tag || '';
+  const alert = opts.alert || (async () => {});
+  const t0 = Date.now();
+  const sinceISO = new Date().toISOString();
+  const entries = files.map((f) => ({ file: f, num: opts.trackingOf(f) }));
+  const res = { total: entries.length, verified: 0, missing: [], reloads: 0, attempts: 0, notes: [], chunks: 0, likelyOcrNullTracking: [] };
+  const log = (m) => { try { console.error('[safe-upload' + (tag ? ' ' + tag : '') + '] ' + m); } catch (e) {} };
+
+  for (let c = 0; c < entries.length; c += chunkSize) {
+    const chunk = entries.slice(c, c + chunkSize);
+    res.chunks++;
+    let todo = chunk.slice();
+    let firstPass = true;
+    let reloadedHere = false;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      // 1. what is already in the database?
+      const present = await queryPresent(msPage, todo.map((t) => t.num), opts.courierName);
+      if (present && !(opts.forceUpload && firstPass)) {
+        todo = todo.filter((t) => !t.num || !present.has(t.num));
+        if (!todo.length) break;
+      }
+      if (Date.now() - t0 > budgetMs) { res.notes.push('BUDGET_EXHAUSTED'); break; }
+      // 2. before a retry: rows saved under the wrong courier + unsent are removed so they can be re-created correctly
+      if (!firstPass) {
+        const healed = await healMislabeled(msPage, todo.map((t) => t.num), opts.courierName);
+        if (healed) { res.notes.push('HEALED_' + healed); log('removed ' + healed + ' wrong-courier rows, re-uploading'); }
+      }
+      // 3. open the import page and hand the files to the app
+      const open = await openImport(msPage, opts.selectCourier);
+      if (!open.ok) {
+        res.notes.push(open.reason); log('cannot open import page: ' + open.reason);
+        firstPass = false;
+        await sleep(Math.min(pollMs * 2, 10000));
+        continue;
+      }
+      const origin = await getOrigin(msPage);
+      res.attempts++;
+      log('chunk ' + res.chunks + ' attempt ' + attempt + ': uploading ' + todo.length + ' file(s)');
+      try { await open.fileInput.setInputFiles(todo.map((t) => t.file)); }
+      catch (e) { res.notes.push('SET_INPUT_FAILED: ' + String(e && e.message || e).slice(0, 80)); firstPass = false; continue; }
+      // 4. wait for the DATABASE (not for a clock). Deadline scales with the file count.
+      const deadline = Date.now() + Math.min(10 * 60 * 1000, (opts.deadlineBaseMs != null ? opts.deadlineBaseMs : 120000) + (opts.deadlinePerFileMs != null ? opts.deadlinePerFileMs : 8000) * todo.length);
+      let allIn = false;
+      while (Date.now() < deadline) {
+        await sleep(pollMs);
+        const cur = await getOrigin(msPage);
+        if (cur === null || (origin !== null && cur !== origin)) {
+          res.reloads++; reloadedHere = true;
+          res.notes.push('MS_TAB_RELOADED_DURING_UPLOAD');
+          log('Marketing Studio tab was reloaded while the app was still reading the files -> will re-upload the missing ones');
+          break;
+        }
+        const now = await queryPresent(msPage, todo.map((t) => t.num), opts.courierName);
+        if (now && todo.every((t) => !t.num || now.has(t.num))) { allIn = true; break; }
+        if (Date.now() - t0 > budgetMs) { res.notes.push('BUDGET_EXHAUSTED'); break; }
+      }
+      firstPass = false;
+      if (allIn) { todo = []; break; }
+    }
+    // final check of this chunk
+    const finalPresent = await queryPresent(msPage, chunk.map((t) => t.num), opts.courierName);
+    let missingNums = finalPresent ? chunk.filter((t) => t.num && !finalPresent.has(t.num)).map((t) => t.num) : chunk.map((t) => t.num);
+    if (!finalPresent) res.notes.push('FINAL_QUERY_FAILED');
+    // bills whose number the OCR could not read are stored with courier_bill_number = null; if the row count
+    // proves that all files of the run were saved, treat the "missing" ones as saved (same rule HAL always had)
+    if (missingNums.length && finalPresent) {
+      const cnt = await countRowsSince(msPage, sinceISO, opts.courierName);
+      if (cnt !== null && cnt >= (c + chunk.length)) { res.likelyOcrNullTracking = res.likelyOcrNullTracking.concat(missingNums); missingNums = []; }
+    }
+    res.verified += chunk.length - missingNums.length;
+    res.missing = res.missing.concat(missingNums);
+    if (reloadedHere && !missingNums.length) {
+      const fresh = takeUnalerted(['reload-' + new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 13)]);
+      if (fresh.length) await alert('✅ <b>ບິນ' + (tag ? ' ' + tag : '') + '</b>: ແທັບ Marketing Studio ຖືກໂຫລດໃໝ່ກາງທາງ ແຕ່ລະບົບອັບໂຫລດຄືນເອງສຳເລັດແລ້ວ (ບິນບໍ່ຫາຍ).');
+    }
+  }
+
+  if (res.missing.length) {
+    const fresh = takeUnalerted(res.missing);
+    if (fresh.length) {
+      await alert('⚠️ <b>ບິນ' + (tag ? ' ' + tag : '') + '</b>: ອັບໂຫລດເຂົ້າລະບົບຍັງບໍ່ຄົບ ຂາດ ' + fresh.length + ' ບິນ\n' + fresh.slice(0, 8).join('\n') + (fresh.length > 8 ? '\n…' : '') + '\nຮອບຕໍ່ໄປຈະລອງໃໝ່ເອງ.');
+    }
+  }
+  return res;
+}
+
+module.exports = { safeUploadBills, queryPresent, waitAppReady, healMislabeled, takeUnalerted, openImport };

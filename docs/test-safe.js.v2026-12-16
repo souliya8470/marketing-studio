@@ -1,0 +1,140 @@
+// offline test of bill-upload-safe.js with a fake Marketing Studio tab (no browser, no network)
+'use strict';
+const path = require('path');
+const os = require('os');
+const fs = require('fs');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'billtest-'));
+process.env.MS_TAB_LOCK_FILE = path.join(tmp, 'ms-tab.lock');
+process.env.BILL_ALERT_STATE_FILE = path.join(tmp, 'alerts.json');
+const safe = require('./bill-upload-safe.js');
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let failures = 0;
+function check(name, cond, extra) { if (cond) console.log('  PASS ' + name); else { failures++; console.log('  FAIL ' + name + (extra ? ' -> ' + JSON.stringify(extra) : '')); } }
+
+// ---- fake supabase query builder over an in-memory table ----
+function makeEnv(behaviour) {
+  const st = { rows: [], origin: 1000, uploads: [], navs: 0, nextId: 1, attempt: 0 };
+  class Q {
+    constructor() { this.f = []; this.op = 'select'; this.head = false; this.cnt = false; }
+    select(cols, o) { this.cols = cols; if (o && o.count) this.cnt = true; if (o && o.head) this.head = true; return this; }
+    delete() { this.op = 'delete'; return this; }
+    in(c, v) { this.f.push((r) => v.includes(r[c])); return this; }
+    eq(c, v) { this.f.push((r) => r[c] === v); return this; }
+    neq(c, v) { this.f.push((r) => r[c] !== v); return this; }
+    is(c, v) { this.f.push((r) => (v === null ? r[c] == null : r[c] === v)); return this; }
+    gte(c, v) { this.f.push((r) => String(r[c]) >= String(v)); return this; }
+    then(res, rej) {
+      try {
+        const m = st.rows.filter((r) => this.f.every((fn) => fn(r)));
+        if (this.op === 'delete') { st.rows = st.rows.filter((r) => !m.includes(r)); return Promise.resolve({ data: null, error: null }).then(res, rej); }
+        if (this.head) return Promise.resolve({ count: m.length, error: null }).then(res, rej);
+        return Promise.resolve({ data: m.map((r) => ({ id: r.id, courier_bill_number: r.courier_bill_number })), error: null }).then(res, rej);
+      } catch (e) { return Promise.reject(e).then(res, rej); }
+    }
+  }
+  const win = { sb: { from: () => new Q() }, courierBillHandleFiles() {}, navigateToPage() { st.navs++; } };
+  const msPage = {
+    async evaluate(fn, arg) {
+      if (st.tabDown) throw new Error('Execution context was destroyed');
+      globalThis.window = win;
+      Object.defineProperty(globalThis, 'performance', { value: { timeOrigin: st.origin }, configurable: true, writable: true });
+      return fn(arg);
+    },
+    async waitForTimeout(ms) { await sleep(Math.min(ms, 5)); },
+    async $() {
+      return {
+        async setInputFiles(files) {
+          st.attempt++;
+          st.uploads.push(files.slice());
+          const mode = behaviour(files, st.attempt, st);
+          setTimeout(() => {
+            if (mode === 'ok') files.forEach((f) => st.rows.push({ id: st.nextId++, courier_bill_number: num(f), courier_name: 'ອານຸສິດ', send_status: 'pending', sent_at: null, created_at: new Date().toISOString() }));
+            else if (mode === 'wrongcourier') files.forEach((f) => st.rows.push({ id: st.nextId++, courier_bill_number: num(f), courier_name: 'ຮຸ່ງອາລຸນ', send_status: 'pending', sent_at: null, created_at: new Date().toISOString() }));
+            else if (mode === 'nullnum') files.forEach((f) => st.rows.push({ id: st.nextId++, courier_bill_number: null, courier_name: 'ອານຸສິດ', send_status: 'pending', sent_at: null, created_at: new Date().toISOString() }));
+            else if (mode === 'reload') { st.origin += 1; }
+            else if (mode && mode.partial) files.slice(0, mode.partial).forEach((f) => st.rows.push({ id: st.nextId++, courier_bill_number: num(f), courier_name: 'ອານຸສິດ', send_status: 'pending', sent_at: null, created_at: new Date().toISOString() }));
+            // 'never' -> nothing
+          }, 40);
+        },
+      };
+    },
+  };
+  return { st, msPage };
+}
+const num = (f) => path.basename(f).replace(/^anousith-bill-(\d+)-.*$/, '$1');
+const mkFiles = (n, start) => Array.from({ length: n }, (_, i) => '/x/anousith-bill-' + String(8263500000000 + (start || 0) + i) + '-55279515-2026-12-16.jpg');
+const common = (alerts) => ({ trackingOf: num, courierName: 'ອານຸສິດ', selectCourier: async () => ({ ok: true }), alert: async (t) => { alerts.push(t); }, tag: 'test', pollMs: 15, deadlineBaseMs: 400, deadlinePerFileMs: 0 });
+
+(async () => {
+  console.log('A) 20 files, all fine -> 2 chunks');
+  {
+    const alerts = []; const { st, msPage } = makeEnv(() => 'ok');
+    const r = await safe.safeUploadBills(msPage, Object.assign({ files: mkFiles(20) }, common(alerts)));
+    check('verified 20', r.verified === 20, r); check('no missing', r.missing.length === 0); check('2 uploads of 15+5', st.uploads.length === 2 && st.uploads[0].length === 15 && st.uploads[1].length === 5, st.uploads.map((u) => u.length)); check('no alert', alerts.length === 0, alerts);
+  }
+  console.log('B) tab reloaded during first attempt of chunk 1 (the 12-16 incident) -> detected + re-uploaded');
+  {
+    const alerts = []; const { st, msPage } = makeEnv((files, attempt) => (attempt === 1 ? 'reload' : 'ok'));
+    const t0 = Date.now();
+    const r = await safe.safeUploadBills(msPage, Object.assign({ files: mkFiles(20) }, common(alerts)));
+    check('all 20 verified', r.verified === 20 && r.missing.length === 0, r); check('reload detected', r.reloads === 1, r.reloads); check('fast (did not wait for the deadline)', Date.now() - t0 < 350, Date.now() - t0);
+    check('first chunk uploaded twice', st.uploads.length === 3 && st.uploads[0].length === 15 && st.uploads[1].length === 15, st.uploads.map((u) => u.length)); check('recovery alert sent once', alerts.length === 1 && /ຖືກໂຫລດໃໝ່/.test(alerts[0]), alerts);
+  }
+  console.log('B2) tab context destroyed while polling (evaluate throws) -> treated as reload, retried');
+  {
+    const alerts = []; const env = makeEnv((files, attempt, st) => { if (attempt === 1) { st.tabDown = true; setTimeout(() => { st.tabDown = false; st.origin += 1; }, 120); return 'never'; } return 'ok'; });
+    const r = await safe.safeUploadBills(env.msPage, Object.assign({ files: mkFiles(5) }, common(alerts)));
+    check('recovered', r.verified === 5 && r.missing.length === 0, r); check('reload counted', r.reloads >= 1, r.reloads);
+  }
+  console.log('C) nothing ever saved -> 3 attempts, all reported missing, one alert');
+  {
+    const alerts = []; const { st, msPage } = makeEnv(() => 'never');
+    const r = await safe.safeUploadBills(msPage, Object.assign({ files: mkFiles(5, 100) }, common(alerts)));
+    check('missing 5', r.missing.length === 5 && r.verified === 0, r); check('3 attempts', st.uploads.length === 3, st.uploads.length); check('one alert naming bills', alerts.length === 1 && /8263500000100/.test(alerts[0]), alerts);
+    const r2 = await safe.safeUploadBills(msPage, Object.assign({ files: mkFiles(5, 100) }, common(alerts)));
+    check('same bills next run: no second alert today', alerts.length === 1, alerts.length);
+  }
+  console.log('D) partial: 3 of 5 ever saved');
+  {
+    const alerts = []; const { st, msPage } = makeEnv((files, attempt) => (attempt === 1 ? { partial: 3 } : 'never'));
+    const r = await safe.safeUploadBills(msPage, Object.assign({ files: mkFiles(5, 200) }, common(alerts)));
+    check('verified 3, missing 2', r.verified === 3 && r.missing.length === 2, r); check('only missing files re-sent on retry', st.uploads.length >= 2 && st.uploads[1].length === 2, st.uploads.map((u) => u.length));
+  }
+  console.log('E) saved under the wrong courier (pending) -> healed and re-created');
+  {
+    const alerts = []; const { st, msPage } = makeEnv((files, attempt) => (attempt === 1 ? 'wrongcourier' : 'ok'));
+    const r = await safe.safeUploadBills(msPage, Object.assign({ files: mkFiles(4, 300) }, common(alerts)));
+    check('all 4 verified under the right courier', r.verified === 4 && r.missing.length === 0, r); check('heal noted', r.notes.some((n) => /^HEALED_4/.test(n)), r.notes);
+    check('no wrong-courier rows left', st.rows.filter((x) => x.courier_name !== 'ອານຸສິດ').length === 0);
+  }
+  console.log('F) forceUpload (self-test): bills already in DB are still handed to the app once');
+  {
+    const alerts = []; const { st, msPage } = makeEnv(() => 'never');
+    mkFiles(3, 400).forEach((f) => st.rows.push({ id: st.nextId++, courier_bill_number: num(f), courier_name: 'ອານຸສິດ', send_status: 'sent', sent_at: 'x', created_at: '2026-12-16T00:00:00Z' }));
+    const r = await safe.safeUploadBills(msPage, Object.assign({ files: mkFiles(3, 400), forceUpload: true }, common(alerts)));
+    check('uploaded once and verified', st.uploads.length === 1 && r.verified === 3 && r.missing.length === 0, { up: st.uploads.length, r });
+  }
+  console.log('F2) normal run, everything already in DB -> nothing uploaded');
+  {
+    const alerts = []; const { st, msPage } = makeEnv(() => 'never');
+    mkFiles(3, 500).forEach((f) => st.rows.push({ id: st.nextId++, courier_bill_number: num(f), courier_name: 'ອານຸສິດ', send_status: 'sent', sent_at: 'x', created_at: '2026-12-16T00:00:00Z' }));
+    const r = await safe.safeUploadBills(msPage, Object.assign({ files: mkFiles(3, 500) }, common(alerts)));
+    check('no upload needed', st.uploads.length === 0 && r.verified === 3, { up: st.uploads.length, r });
+  }
+  console.log('G) OCR could not read the bill number (saved with null) -> row count proves it is saved');
+  {
+    const alerts = []; const { st, msPage } = makeEnv(() => 'nullnum');
+    const r = await safe.safeUploadBills(msPage, Object.assign({ files: mkFiles(4, 600) }, common(alerts)));
+    check('not reported missing', r.missing.length === 0 && r.likelyOcrNullTracking.length === 4, r);
+  }
+  console.log('H) import page cannot be opened (radio will not stick) -> reported, nothing uploaded');
+  {
+    const alerts = []; const { st, msPage } = makeEnv(() => 'ok');
+    const r = await safe.safeUploadBills(msPage, Object.assign({ files: mkFiles(3, 700) }, common(alerts), { selectCourier: async () => ({ ok: false, reason: 'ANOUSITH_RADIO_NOT_SELECTED' }) }));
+    check('nothing uploaded, 3 missing', st.uploads.length === 0 && r.missing.length === 3 && r.notes.includes('ANOUSITH_RADIO_NOT_SELECTED'), r);
+  }
+  console.log(failures === 0 ? '\nALL UPLOAD TESTS PASSED' : '\n' + failures + ' FAILURE(S)');
+  fs.rmSync(tmp, { recursive: true, force: true });
+  process.exit(failures ? 1 : 0);
+})().catch((e) => { console.error('TEST CRASH', e); process.exit(2); });

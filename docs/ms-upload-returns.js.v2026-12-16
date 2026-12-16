@@ -1,0 +1,282 @@
+// [cleanup 2026-09-27] delete stale Playwright temp dirs (GUID-named download copies in %TEMP%) older than 30 min
+(function(){try{var f=require('fs'),p=require('path'),t=require('os').tmpdir(),n=Date.now();f.readdirSync(t).forEach(function(d){if(d.indexOf('playwright-artifacts-')!==0)return;var q=p.join(t,d);try{if(n-f.statSync(q).mtimeMs>1800000)f.rmSync(q,{recursive:true,force:true});}catch(e){}});}catch(e){}})();
+// [diag 2026-09-27] mirror console output to C:\n8n-data\script-output-log.txt (remove once stable)
+(function(){try{var f=require('fs'),L='C:\\n8n-data\\script-output-log.txt',w=function(k,a){try{f.appendFileSync(L,'['+new Date().toISOString()+'] ms-upload-returns '+(process.argv[2]||'')+' '+k+' '+a.map(String).join(' ')+'\n');}catch(e){}},ol=console.log,oe=console.error;console.log=function(){w('OUT',[].slice.call(arguments));ol.apply(console,arguments);};console.error=function(){w('ERR',[].slice.call(arguments));oe.apply(console,arguments);};}catch(e){}})();
+// Uploads today's downloaded "returns" (ຕີກັບ) file(s) for one phone number into Marketing
+// Studio. Always connects to the Marketing-Studio-logged-in Chrome profile on CDP port 9222
+// for the actual upload, regardless of which phone's file is being uploaded — the argv port
+// only selects WHICH phone's downloaded file to look for (same convention as ms-upload-cod.js).
+const { chromium } = require('playwright-core');
+const fs = require('fs');
+const path = require('path');
+const { acquire: acquireMsLock } = require('./ms-tab-lock.js'); // v(2026-12-16) see freshReload
+
+const MS_PORT = 9222;
+const MS_URL_SUBSTRING = 'marketing.touktashop.online';
+// v(2026-09-25): per-day subfolder (D:\CourierBills\YYYY-MM-DD\) instead of one flat folder --
+// see anousith-cod-export.js's BASE_DIR comment for the full reasoning. The matching download
+// script for today already wrote its files under BASE_DIR/<today>/, so this just needs to look
+// in the same place.
+const BASE_DIR = 'D:\\CourierBills';
+
+const PORT_TO_PHONE = { '9222': '52906969', '9223': '55279515' };
+
+function todayISO(mode) {
+  // mode 'yesterday' = the 01:00 catch-up round: same date the download scripts used.
+  const d = new Date(Date.now() - (mode === 'yesterday' ? 24 * 3600 * 1000 : 0));
+  const tz = new Date(d.getTime() + 7 * 3600 * 1000);
+  return tz.toISOString().slice(0, 10);
+}
+
+// Passes the file's own date as "imported_at" (yesterday mode only) so the checklist counts it on
+// the right day. Only when the live app supports it -- else we refuse (avoid a false-green checklist).
+async function appSupportsOverride(page, fnName) {
+  return page.evaluate((n) => typeof window[n] === 'function' && /importedAtOverride/.test(window[n].toString()), fnName);
+}
+
+function parseCsv(text) {
+  // Minimal CSV parser matching our own export scripts' escaping (csvEscape: quotes doubled,
+  // wrapped in quotes when the field contains a comma/quote/newline) — good enough for our own
+  // generated files, not a general-purpose CSV parser.
+  const rows = [];
+  let i = 0;
+  const len = text.length;
+  let field = '', row = [], inQuotes = false;
+  while (i < len) {
+    const c = text[i];
+    if (inQuotes) {
+      if (c === '"') {
+        if (text[i + 1] === '"') { field += '"'; i += 2; continue; }
+        inQuotes = false; i++; continue;
+      }
+      field += c; i++; continue;
+    }
+    if (c === '"') { inQuotes = true; i++; continue; }
+    if (c === ',') { row.push(field); field = ''; i++; continue; }
+    if (c === '\r') { i++; continue; }
+    if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; i++; continue; }
+    field += c; i++;
+  }
+  if (field.length > 0 || row.length > 0) { row.push(field); rows.push(row); }
+  return rows.filter(r => r.length > 1 || (r.length === 1 && r[0] !== ''));
+}
+
+function readCsvObjects(filePath) {
+  let text = fs.readFileSync(filePath, 'utf8');
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1); // strip BOM
+  const rows = parseCsv(text);
+  const header = rows[0];
+  return rows.slice(1).map(r => {
+    const obj = {};
+    header.forEach((h, idx) => { obj[h] = r[idx] !== undefined ? r[idx] : ''; });
+    return obj;
+  });
+}
+
+function parseKip(s) {
+  if (s == null) return 0;
+  const n = parseFloat(String(s).replace(/,/g, ''));
+  return isNaN(n) ? 0 : n;
+}
+
+// Our anousith-returns-export.js CSV date format: "24-09-2026, 17:26" (DD-MM-YYYY, HH:mm)
+function parseAnousithCsvDate(s) {
+  const m = /(\d{2})-(\d{2})-(\d{4}),?\s*(\d{2}):(\d{2})/.exec(String(s || ''));
+  if (!m) return null;
+  const [, dd, mm, yyyy, hh, min] = m;
+  return `${yyyy}-${mm}-${dd}T${hh}:${min}:00`;
+}
+
+async function getMsPage(browser) {
+  const context = browser.contexts()[0];
+  let page = context.pages().find(p => p.url().includes(MS_URL_SUBSTRING));
+  if (!page) {
+    page = await context.newPage();
+    await page.goto(`https://${MS_URL_SUBSTRING}/`, { waitUntil: 'networkidle', timeout: 30000 });
+  }
+  await page.bringToFront();
+  return page;
+}
+
+// v(2026-09-27) Reload Marketing Studio before every upload so a freshly uploaded index.html is
+// picked up automatically (bypasses the HTTP cache via CDP). Never fatal: on failure we just go on
+// with the current page (the yesterday-mode guard below still refuses if the old version is live).
+async function freshReload(page) {
+  // Only reload when the live index.html is a DIFFERENT version than the one loaded in this tab.
+  // (An unconditional reload on every run collided with other scripts using the same MS tab.)
+  try {
+    const cur = await page.evaluate(() => { try { return APP_VERSION; } catch (e) { return null; } });
+    const live = await page.evaluate(async () => {
+      try { const t = await (await fetch('/index.html', { cache: 'no-store' })).text(); const m = /const APP_VERSION\s*=\s*"([^"]+)"/.exec(t); return m ? m[1] : null; } catch (e) { return null; }
+    });
+    if (!live || !cur || live === cur) return { reloaded: false, cur, live };
+    // v(2026-12-16) ROOT CAUSE of 67 lost bills (see ms-upload-cod.js freshReload): never reload the shared tab while a
+    // bill upload holds the Marketing Studio tab lock (ms-tab-lock.js); wait max 10 min, else skip the reload this run.
+    const lk = await acquireMsLock('ms-upload-returns reload', { maxWaitMs: 10 * 60 * 1000 });
+    if (!lk) {
+      console.error('[ms-upload] Marketing Studio tab busy with a bill upload -> reload skipped this run');
+      return { reloaded: false, cur, live, skipped: 'tab_busy' };
+    }
+    try {
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Network.enable');
+      await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+      await page.reload({ waitUntil: 'networkidle', timeout: 45000 });
+      await cdp.send('Network.setCacheDisabled', { cacheDisabled: false }).catch(() => {});
+      await page.waitForTimeout(1500);
+    } finally { lk.release(); }
+    console.error('[ms-upload] reloaded Marketing Studio ' + cur + ' -> ' + live);
+    return { reloaded: true, cur, live };
+  } catch (e) {
+    console.error('[ms-upload] version check/reload failed (continuing): ' + e.message.slice(0, 120));
+    return { reloaded: false, error: e.message };
+  }
+}
+
+// v(2026-09-27) Tar: a file that parses to 0 rows must NOT leave an upload record behind (it also
+// must not count as "done" on the daily checklist). The app writes its batch row itself, so we remove
+// any 0-row batch for the files we just uploaded. Never fatal.
+async function cleanZeroRowBatches(page, table, names) {
+  if (!names.length) return { skipped: 'no_files' };
+  try {
+    await page.waitForTimeout(4000);
+    return await page.evaluate(async ({ table, names }) => {
+      try {
+        const { data, error } = await window.sb.from(table).delete().in('file_name', names).eq('row_count', 0).select('id');
+        if (error) return { ok: false, error: error.message };
+        return { ok: true, removed: (data || []).length };
+      } catch (e) { return { ok: false, error: e.message }; }
+    }, { table, names });
+  } catch (e) { return { ok: false, error: e.message }; }
+}
+
+async function waitForImportFn(page, fnName, timeoutMs) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const ok = await page.evaluate((n) => typeof window[n] === 'function', fnName);
+    if (ok) return true;
+    await page.waitForTimeout(500);
+  }
+  return false;
+}
+
+async function uploadFile(page, filePath, fileNameForApp, fnName, importedAt) {
+  const bytes = fs.readFileSync(filePath);
+  const b64 = bytes.toString('base64');
+  return page.evaluate(async ({ b64, fileNameForApp, fnName, importedAt }) => {
+    try {
+      const binStr = atob(b64);
+      const arr = new Uint8Array(binStr.length);
+      for (let i = 0; i < binStr.length; i++) arr[i] = binStr.charCodeAt(i);
+      const file = new File([arr], fileNameForApp, { type: 'application/octet-stream' });
+      await window[fnName]([file], importedAt);
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e && e.message ? e.message : String(e) };
+    }
+  }, { b64, fileNameForApp, fnName, importedAt });
+}
+
+async function uploadRawRows(page, courierForBatch, rows, fileMeta, fnName, importedAt) {
+  const haveFn = await page.evaluate((n) => typeof window[n] === 'function', fnName);
+  if (!haveFn) return { ok: false, error: 'FN_NOT_DEPLOYED_YET:' + fnName };
+  if (importedAt && !(await appSupportsOverride(page, fnName))) return { ok: false, error: 'IMPORTED_AT_OVERRIDE_NOT_DEPLOYED:' + fnName };
+  return page.evaluate(async ({ courierForBatch, rows, fileMeta, fnName, importedAt }) => {
+    try {
+      await window[fnName](courierForBatch, rows, fileMeta, importedAt);
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e && e.message ? e.message : String(e) };
+    }
+  }, { courierForBatch, rows, fileMeta, fnName, importedAt });
+}
+
+(async () => {
+  const port = process.argv[2] || 9222;
+  const phone = PORT_TO_PHONE[String(port)] || `port${port}`;
+  const mode = process.argv[3] || '';
+  const today = todayISO(mode);
+  const DIR = path.join(BASE_DIR, today, 'ເຄື່ອງຕີກັບ');
+  const importedAt = mode === 'yesterday' ? `${today}T12:00:00+07:00` : undefined;
+  const outcomes = {};
+
+  const browser = await chromium.connectOverCDP(`http://localhost:${MS_PORT}`);
+  const page = await getMsPage(browser);
+  await freshReload(page);
+
+  const haveImportReturnedPackagesFiles = await waitForImportFn(page, 'importReturnedPackagesFiles', 15000);
+  if (!haveImportReturnedPackagesFiles) {
+    console.log(JSON.stringify({ status: 'error', error: 'MS_APP_NOT_READY' }));
+    process.exit(1);
+  }
+
+  if (mode === 'yesterday' && !(await appSupportsOverride(page, 'importReturnedPackagesFiles'))) {
+    console.log(JSON.stringify({ status: 'error', error: 'IMPORTED_AT_OVERRIDE_NOT_DEPLOYED', hint: 'upload new index.html then hard-refresh' }));
+    process.exit(1);
+  }
+
+  // --- HAL returns (real .xlsx export — already compatible with the app's unmodified importer,
+  // parseHoungalouneReturnFile detects it by the "ລຳດັບ" header row, not by filename) ---
+  const halPath = path.join(DIR, `hal-returns-${phone}-${today}.xlsx`);
+  if (fs.existsSync(halPath)) {
+    outcomes.hal_returns = await uploadFile(page, halPath, `hal-returns-${phone}-${today}.xlsx`, 'importReturnedPackagesFiles', importedAt);
+  } else {
+    outcomes.hal_returns = { ok: true, skipped: 'no_file' };
+  }
+  // v(2026-10-02) completed returns (returned_success) are exported by hal-returns-export.js into a second file
+  const halSuccessPath = path.join(DIR, `hal-returns-${phone}-${today}-success.xlsx`);
+  if (fs.existsSync(halSuccessPath)) {
+    outcomes.hal_returns_success = await uploadFile(page, halSuccessPath, `hal-returns-${phone}-${today}-success.xlsx`, 'importReturnedPackagesFiles', importedAt);
+  }
+
+  // --- Anousith returns (our own scraped CSV — item-level data, but WITHOUT the recipientRef
+  // order/label code the primary match tier needs, since that code isn't shown anywhere on the
+  // courier's return-list page — only a phone number is. Uses the raw-rows entrypoint added to
+  // Marketing Studio (importReturnedPackagesRawRows); falls back to the app's existing
+  // phone+COD-amount match tier automatically for rows with no recipientRef, same as any return
+  // file would if that field were blank. NOTE: this entrypoint isn't live on
+  // marketing.touktashop.online until the pending index.html update is deployed — until then this
+  // step reports FN_NOT_DEPLOYED_YET and is skipped, not silently marked as done. ) ---
+  // v(2026-09-27): prefer the courier's REAL Excel export (.xls, opens from Marketing Studio like HAL's);
+  // the scraped CSV path below is only the fallback when the Excel download failed.
+  const anousithXls = path.join(DIR, `anousith-returns-${phone}-${today}.xls`);
+  const anousithPath = path.join(DIR, `anousith-returns-${phone}-${today}.csv`);
+  if (fs.existsSync(anousithXls)) {
+    outcomes.anousith_returns = await uploadFile(page, anousithXls, `anousith-returns-${phone}-${today}.xls`, 'importReturnedPackagesFiles', importedAt);
+    outcomes.anousith_returns.source = 'xls';
+  } else if (fs.existsSync(anousithPath)) {
+    const objs = readCsvObjects(anousithPath);
+    const rows = objs.map(o => ({
+      billNumber: o.bill_number || '',
+      senderPhone: '',
+      recipientRef: '', // not available from the courier's return-list page — falls back to phone+COD match
+      recipientPhone: o.recipient_phone || '',
+      returnDate: parseAnousithCsvDate(o.date),
+      codAmount: parseKip(o.cod_kip),
+      shippingFee: 0, // not available from this page
+    })).filter(r => r.billNumber);
+    if (rows.length > 0) {
+      outcomes.anousith_returns = await uploadRawRows(page, 'ອານຸສິດ', rows, {
+        file_identifier: `anousith-returns-${phone}-${today}`,
+        file_name: `anousith-returns-${phone}-${today}.csv`,
+      }, 'importReturnedPackagesRawRows', importedAt);
+    } else {
+      outcomes.anousith_returns = { ok: true, skipped: 'no_rows' };
+    }
+  } else {
+    outcomes.anousith_returns = { ok: true, skipped: 'no_file' };
+  }
+
+  const zeroNames = [];
+  if (outcomes.hal_returns && !outcomes.hal_returns.skipped) zeroNames.push(`hal-returns-${phone}-${today}.xlsx`);
+  if (outcomes.hal_returns_success && !outcomes.hal_returns_success.skipped) zeroNames.push(`hal-returns-${phone}-${today}-success.xlsx`);
+  if (outcomes.anousith_returns && outcomes.anousith_returns.source === 'xls') zeroNames.push(`anousith-returns-${phone}-${today}.xls`);
+  outcomes.cleanup_zero_rows = await cleanZeroRowBatches(page, 'return_import_batches', zeroNames);
+
+  const anyFail = Object.entries(outcomes).some(([k, o]) => k !== 'cleanup_zero_rows' && o && o.ok === false);
+  console.log(JSON.stringify({ status: anyFail ? 'error' : 'ok', phone, date: today, mode, dir: DIR, outcomes }));
+  process.exit(anyFail ? 1 : 0);
+})().catch(e => {
+  console.log(JSON.stringify({ status: 'error', error: e.message }));
+  process.exit(1);
+});
