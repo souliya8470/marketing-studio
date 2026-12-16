@@ -102,8 +102,8 @@
 "use strict";
 const SUPABASE_URL = "https://swrijpkkufarddsyqhrh.supabase.co";
 const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3cmlqcGtrdWZhcmRkc3lxaHJoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI5MDQ4ODYsImV4cCI6MjA5ODQ4MDg4Nn0.GoGsR4Z4u4UiCJ03-jZkJAgjJtjD8J4MosiBh4cpths";
-const APP_VERSION = "1.0";
-const MS = "/";                                     // Marketing Studio (same site)
+const APP_VERSION = "1.01";
+const MS = "../";                                   // Marketing Studio (same site, relative: works on marketing.touktashop.online/ and souliya8470.github.io/marketing-studio/)
 const TOKEN = (()=>{ try{ return localStorage.getItem("ms_token_v1")||""; }catch(e){ return ""; } })();
 // same session header as Marketing Studio (ms_ok() policy) — REST gets x-ms-token, Edge Functions get ?t=
 const origFetch = window.fetch.bind(window);
