@@ -102,7 +102,7 @@
 "use strict";
 const SUPABASE_URL = "https://swrijpkkufarddsyqhrh.supabase.co";
 const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3cmlqcGtrdWZhcmRkc3lxaHJoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI5MDQ4ODYsImV4cCI6MjA5ODQ4MDg4Nn0.GoGsR4Z4u4UiCJ03-jZkJAgjJtjD8J4MosiBh4cpths";
-const APP_VERSION = "1.6";
+const APP_VERSION = "1.7"; // 1.7 (2026-12-16, Tar: customer typed L933 for A933 and paid; fix on the order card): "➕ ເພີ່ມສິນຄ້າ" on open / slip_attached orders -> search the codes of this Live -> RPC cf_add_item_to_order. Same rules as Marketing Studio v9.98.
 const MS = "../";                                   // Marketing Studio (same site, relative: works on marketing.touktashop.online/ and souliya8470.github.io/marketing-studio/)
 const TOKEN = (()=>{ try{ return localStorage.getItem("ms_token_v1")||""; }catch(e){ return ""; } })();
 // same session header as Marketing Studio (ms_ok() policy) — REST gets x-ms-token, Edge Functions get ?t=
@@ -404,6 +404,7 @@ function ordHtml(o){
       ${o.pay_token && Number(o.total_kip)>0 && (o.status==="open"||o.status==="slip_attached") ? `<button class="sm" data-act="paylink">🔗 ກ໊ອບລິ້ງຈ່າຍເງິນ</button>` : ""}
       ${p.follow ? `<button class="sm ${p.b==="follow"?"pri":""}" data-act="followed">✅ ທວງແລ້ວ</button>` : ""}
       ${p.slip ? `<button class="sm pri" data-act="ms" data-view="orders">↗ ກວດສະລິບໃນ Marketing Studio</button>` : ""}
+      ${(o.status==="open"||o.status==="slip_attached") ? `<button class="sm" data-act="addprod" ${S.busy[o.id]?"disabled":""}>➕ ເພີ່ມສິນຄ້າ</button>` : ""}
       ${(o.status==="open"||o.status==="slip_attached") ? `<button class="sm" data-act="pickup" data-on="${o.delivery_mode==="pickup"?0:1}">${o.delivery_mode==="pickup"?"🚚 ປ່ຽນເປັນສົ່ງຂົນສົ່ງ":"🏪 ຮັບເອງໜ້າຮ້ານ"}</button>` : ""}
       ${o.status==="open" ? `<button class="sm" data-act="cancel" style="color:var(--bad);">❌ ຍົກເລີກອໍເດີ</button>` : ""}
       ${o.fb_user_id && !(flagOf(o.fb_user_id)||{}).level ? `<button class="sm" data-act="blockpage" title="ກວດໃນ Messenger ກ່ອນ: ຖ້າຂຶ້ນ 'ບໍ່ສາມາດຕິດຕໍ່ບຸກຄົນນີ້ໃນ Messenger ໄດ້'">🚫 ລູກຄ້າບລັອກເພຈ</button>` : ""}
@@ -577,6 +578,68 @@ function promoModal(id){
     }catch(e){ toast("⚠️ "+errText(e), true); $("pm-ok").disabled = false; }
   };
 }
+function addProdModal(oid){
+  const o = S.orders.find(x=>x.id===oid); if(!o) return;
+  const s = sess();
+  const box = document.createElement("div"); box.className = "modal";
+  box.innerHTML = `<div class="card" style="max-height:90vh; display:flex; flex-direction:column;"><h3>➕ ເພີ່ມສິນຄ້າໃສ່ອໍເດີ ${esc(o.order_no||"")}</h3>
+    <div class="muted">${esc(o.customer_name||"")} · ຍອດບິນຕອນນີ້ ${fmt(o.total_kip)} ກີບ</div>
+    <div style="display:flex; gap:8px; margin:10px 0 6px;"><input id="ap-q" autocomplete="off" placeholder="ພິມລະຫັດ ຫຼືຊື່ ເຊັ່ນ A933" style="flex:1;"><input id="ap-n" type="number" min="1" max="99" step="1" value="1" title="ຈຳນວນ" style="width:70px;"></div>
+    <div id="ap-list" style="overflow:auto; flex:1; min-height:120px; display:flex; flex-direction:column; gap:6px;"></div>
+    <div class="muted" style="margin-top:8px;">ຍອດບິນປ່ຽນຕາມລາຄາຂອງ Live ນີ້. ຖ້າລູກຄ້າໂອນແລ້ວ ແລະຍອດຕົງກັບສະລິບ ລະບົບບໍ່ສົ່ງຂໍ້ຄວາມເກັບເງິນຊ້ຳ.</div>
+    <div style="margin-top:10px;"><button id="ap-no">ປິດ</button></div></div>`;
+  document.body.appendChild(box);
+  $("ap-q").focus();
+  box.addEventListener("click", e=>{ if(e.target===box) box.remove(); });
+  $("ap-no").onclick = ()=>box.remove();
+  const matches = ()=>{
+    const q = String($("ap-q").value||"").trim().toUpperCase();
+    if(!q) return S.lsp.slice(0, 30);
+    const sc = r=>{ const c = String(r.code||"").toUpperCase(), n = String(r.name||"").toUpperCase(); if(c===q) return 0; if(c.startsWith(q)) return 1; if(c.includes(q)) return 2; if(n.includes(q)) return 3; return 9; };
+    return S.lsp.map(r=>[sc(r), r]).filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]).slice(0, 30).map(x=>x[1]);
+  };
+  const draw = ()=>{
+    $("ap-list").innerHTML = matches().map(r=>{
+      const left = (Number(r.stock_qty)||0) - (Number(r.reserved_all)||0);
+      return `<div style="display:flex; align-items:center; gap:8px; padding:8px; border:1px solid var(--line,#ddd); border-radius:10px;">
+        <div style="flex:1; min-width:0;"><b>${esc(r.code)}</b> ${esc(r.name||"")}${r.is_open===false?' <span class="muted">🔒 ປິດລະຫັດ</span>':""}${r.price_override!=null?' <span class="muted">🏷 ໂປຣ</span>':""}
+          <div class="muted">ລາຄາ ${fmt(r.price)} ກີບ · ເຫຼືອ ${fmt(left)}</div></div>
+        <button class="pri sm" data-ap="${esc(r.id)}">➕ ເພີ່ມ</button></div>`;
+    }).join("") || '<div class="muted">ບໍ່ພົບລະຫັດນີ້ໃນ Live ນີ້</div>';
+  };
+  const add = async lspId=>{
+    const n = Number($("ap-n").value);
+    if(!(n>=1) || n>99 || n!==Math.floor(n)){ toast("ໃສ່ຈຳນວນເປັນເລກເຕັມ 1-99", true); return; }
+    const row = rowById(lspId); if(!row) return;
+    const btns = Array.from(box.querySelectorAll("button")); btns.forEach(b=>b.disabled = true);
+    try{
+      const res = await rpc("cf_add_item_to_order", {p_order_id:o.id, p_session_product_id:lspId, p_qty:n});
+      const st = res && res.status;
+      if(st==="cf_ok"){
+        box.remove(); await loadData(); refreshParts();
+        const o2 = S.orders.find(x=>x.id===o.id) || o;
+        const total = Number(o2.total_kip)||0, slip = Number(o2.slip_amount_kip)||0;
+        const auto = s.auto_send_payment!==false && s.fb_page_id && (s.status==="live" || s.status==="draft");
+        toast("✅ ເພີ່ມ "+row.code+" ໃສ່ "+(o.order_no||"")+" ແລ້ວ · ຍອດບິນໃໝ່ "+fmt(total)+" ກີບ");
+        if(o2.status==="slip_attached" && slip>0 && slip>=total){ toast("ຍອດບິນຕົງກັບສະລິບແລ້ວ — ບໍ່ສົ່ງຂໍ້ຄວາມເກັບເງິນ"); }
+        else if(o2.status==="slip_attached" && slip>0){ toast("ໂອນແລ້ວ "+fmt(slip)+" · ຍັງເຫຼືອ "+fmt(total-slip)+" ກີບ"+(auto?" — ລະບົບຈະສົ່ງຍອດ+QR ໃໝ່ເອງ":"")); }
+        else if(auto){ toast("🤖 ລະບົບຈະສົ່ງຍອດ+QR ໃໝ່ໃຫ້ລູກຄ້າເອງ"); }
+        else if(o2.status==="open"){ await sendBill(o.id); }
+        return;
+      }
+      btns.forEach(b=>b.disabled = false);
+      if(st==="cf_oos"){ toast("⚠️ ສະຕັອກບໍ່ພໍ ຫຼືເກີນຈຳນວນໂປຣ — ບັນທຶກເປັນ 'ສະຕັອກບໍ່ພໍ'", true); await loadData(); refreshParts(); }
+      else if(st==="cf_dup") toast("ເພີ່ມສິນຄ້ານີ້ຈຳນວນນີ້ໄປແລ້ວ (ພາຍໃນ 2 ນາທີ)");
+      else if(st==="cf_blocked") toast("🚫 ລູກຄ້ານີ້ຢູ່ໃນລາຍການບລັອກ", true);
+      else if(st==="order_closed") toast("⚠️ ອໍເດີນີ້ປິດແລ້ວ", true);
+      else toast("ຜົນ: "+st, true);
+    }catch(e){ btns.forEach(b=>b.disabled = false); toast("⚠️ "+errText(e), true); }
+  };
+  $("ap-q").addEventListener("input", draw);
+  $("ap-q").addEventListener("keydown", e=>{ if(e.key==="Enter"){ const l = matches(); if(l.length===1) add(l[0].id); } });
+  $("ap-list").addEventListener("click", e=>{ const b = e.target.closest("[data-ap]"); if(b) add(b.dataset.ap); });
+  draw();
+}
 async function sendBill(oid){
   S.busy[oid] = true; renderOrders();
   try{
@@ -615,6 +678,7 @@ document.addEventListener("click", async e=>{
     const ok = await act(async()=>{ const r = await rpc("cf_set_item_qty", {p_item_id:it.id, p_qty:n}); if(r && r.status!=="ok") throw new Error(r.status==="cf_oos" ? "ສະຕັອກບໍ່ພໍ (ເຫຼືອ "+r.available+")" : r.status); return true; }, autoOn ? "✏️ ປ່ຽນຈຳນວນແລ້ວ — ລະບົບຈະສົ່ງຍອດໃໝ່ເອງ" : "✏️ ປ່ຽນຈຳນວນແລ້ວ");
     if(ok && !autoOn) await sendBill(oid); return; }
   if(a==="item-x"){ const it = S.items.find(i=>i.id===t.dataset.iid); const why = prompt("ເຫດຜົນທີ່ເອົາ "+(it?codeOf(it)+" ":"")+"ອອກ (ສະແດງໃນອໍເດີ):", "ລູກຄ້າບໍ່ເອົາແລ້ວ"); if(why==null) return; return act(()=>rpc("cf_cancel_item", {p_item_id:t.dataset.iid, p_reason:why}), "✕ ເອົາອອກແລ້ວ"); }
+  if(a==="addprod") return addProdModal(oid);
   if(a==="send") return sendBill(oid);
   if(a==="pickup"){ const on = t.dataset.on==="1"; const o = S.orders.find(x=>x.id===oid); if(!confirm(on ? (o.order_no+": ລູກຄ້າມາຮັບເອງທີ່ໜ້າຮ້ານ?\n• ບໍ່ຕ້ອງໃສ່ເບີໂທ / ທີ່ຢູ່ / ຂົນສົ່ງ\n• ສົ່ງ POS ແລ້ວ ບໍ່ສ້າງໃບບິນຂົນສົ່ງ") : (o.order_no+": ປ່ຽນກັບເປັນສົ່ງຂົນສົ່ງ?"))) return;
     return act(()=>rpc("cf_set_pickup", {p_order_id:oid, p_on:on, p_by:"Live app"}), on ? "🏪 ຕັ້ງເປັນຮັບເອງໜ້າຮ້ານແລ້ວ" : "🚚 ປ່ຽນເປັນສົ່ງຂົນສົ່ງແລ້ວ"); }
