@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.99"; // v9.99 NEW (Tar 2026-12-16, phone screenshot of the 📚 ຄັງສິນຄ້າ Live page: "staff upload the pictures on this page but ChatGPT does not cut them — why? must they upload somewhere else?"): the catalog page only stored the raw photo (path cat/...), it never made a ChatGPT job; only the ✨/📷 tab did. NOW every picture saved on this page is sent to ChatGPT automatically (DB trigger trg_catalog_image_packshot on live_catalog_images: any non-"ChatGPT" save of a cat/... picture inserts a live_packshot_jobs row carrying product_id; new column live_packshot_jobs.product_id, lsp_id nullable). pack_finish writes the ChatGPT result into live_catalog_images (updated_by "ChatGPT", skipped by the trigger = no loop) and into the job's Live row, so the packshot replaces the raw photo for EVERY Live. The page shows the raw photo until the result arrives (about 1-2 minutes per picture, one at a time). Text under the page title says so. Works for the old cached page too (it is all server side). Tested in a rolled-back simulation (job created with the code, finish replaces the catalog picture, no second job). 10 pictures of 15/12 (A299 A329 A345 A378 A561 A847 A931-A934) were processed by hand and their results now sit in the catalog too.
+const APP_VERSION = "10.00"; // v10.00 NEW (Tar 2026-12-16, screenshot of CF000275 with two A232 lines "ສະຕັອກບໍ່ພໍ" sitting in the "🕒 ລໍສະລິບ" tab: "why wait for a slip when we have nothing to give the customer?"): an OPEN order that has NO reserved / handed-off item (everything out of stock, cancelled or released, total 0, no bill is sent) is no longer shown under "🕒 ລໍສະລິບ" / "💵 COD". New tab "⚪ ບໍ່ໄດ້ເຄື່ອງ" (same name as the Live CF app bucket) holds them, with a hint line: if stock comes back press "ຈອງຄືນ" / "➕ ເພີ່ມສິນຄ້າ", otherwise "❌ ຍົກເລີກອໍເດີ". Search hits name the new tab. Nothing is cancelled automatically and no data changed. Helper lcfNoGoods(o). Script block syntax checked with node; not clicked in a real browser.
+// (previous text of this slot, kept) const APP_VERSION = "9.99"; // v9.99 NEW (Tar 2026-12-16, phone screenshot of the 📚 ຄັງສິນຄ້າ Live page: "staff upload the pictures on this page but ChatGPT does not cut them — why? must they upload somewhere else?"): the catalog page only stored the raw photo (path cat/...), it never made a ChatGPT job; only the ✨/📷 tab did. NOW every picture saved on this page is sent to ChatGPT automatically (DB trigger trg_catalog_image_packshot on live_catalog_images: any non-"ChatGPT" save of a cat/... picture inserts a live_packshot_jobs row carrying product_id; new column live_packshot_jobs.product_id, lsp_id nullable). pack_finish writes the ChatGPT result into live_catalog_images (updated_by "ChatGPT", skipped by the trigger = no loop) and into the job's Live row, so the packshot replaces the raw photo for EVERY Live. The page shows the raw photo until the result arrives (about 1-2 minutes per picture, one at a time). Text under the page title says so. Works for the old cached page too (it is all server side). Tested in a rolled-back simulation (job created with the code, finish replaces the catalog picture, no second job). 10 pictures of 15/12 (A299 A329 A345 A378 A561 A847 A931-A934) were processed by hand and their results now sit in the catalog too.
 // (previous text of this slot, kept) const APP_VERSION = "9.98"; // v9.98 NEW (Tar 2026-12-16, screenshot of order CF000209: the customer typed L933 instead of A933 and paid 39,000, the order total was 0 so the slip did not match. "the fix must be possible right on the order card, where we already change quantities and remove items, not by hunting the comment in the feed; add a product to the order there"): every editable Live CF order card (open / slip_attached) now has "➕ ເພີ່ມສິນຄ້າໃສ່ອໍເດີນີ້" under the item table. It opens a small window: type a code or a name (A933, 933, ສະຄັບ) -> the codes of THIS Live are listed with price and stock left -> pick quantity -> ➕. Server: new RPC cf_add_item_to_order(order, session_product, qty) = the same stock / promo-cap checks as a comment (cf_create_item), staff path (no per-person comment limit), item fb_comment_id "manual-<uuid>"; 2-minute repeat guard still answers cf_dup. After adding: open order -> the bill + QR is sent again (auto sender or the button); slip_attached order whose slip already covers the new total -> NO new payment message (cf_auto_send_payments skips total <= slip) and a toast says so; otherwise the remaining amount is shown. Tested in a rolled-back simulation on CF000209 (total 0 -> 39,000 = slip, status stays slip_attached, 2nd click = cf_dup). Script blocks syntax checked with node; not clicked in a real browser.
 // (previous text of this slot, kept) const APP_VERSION = "9.97"; // v9.97 NEW (Tar 2026-12-16, "add a search by Facebook name — a keyword, not the full name — e.g. Mork Kpy, to see which state the order is in; now I must scroll bill by bill"): 🧾 ອໍເດີ / ສະລິບ view of Live CF gets a search box above the tabs. It matches a piece of the Facebook name (all names the customer used in this Live's comments, loaded once per Live), the recipient name, CF number, phone, FB id or a product code, ignoring spaces and upper/lower case, across ALL tabs; each hit shows "📍 ຢູ່ແຖບ: …" (which tab / state) above the normal order card. ✕ ລ້າງ goes back to the tabs. Display only, no DB change.
 // (previous text of this slot, kept) const APP_VERSION = "9.96"; // v9.96 NEW (Tar 2026-12-16, "a Live CF customer comes to collect at the shop, never typed name/phone/address in the chat, so ✅ ຢືນຢັນສະລິບ → ສົ່ງ POS fails"): Live CF order card gets "🏪 ຮັບເອງໜ້າຮ້ານ" (RPC cf_set_pickup -> live_cf_orders.delivery_mode = pickup, undo "🚚 ປ່ຽນເປັນສົ່ງຂົນສົ່ງ") with a blue banner. cf_handoff_to_online for a pick-up order needs only the name (phone optional, no address/courier) and marks the online order notes "[ຮັບເອງໜ້າຮ້ານ]"; confirmOnlineOrder then creates the POS bill + stock cut as usual but NO shipping label (nothing to print/pack), bill note " · 🏪 ຮັບເອງໜ້າຮ້ານ CFxxxx". The missing-phone error now tells staff to use 🏪 when the customer collects.
@@ -1856,7 +1857,8 @@ const APP_VERSION = "9.99"; // v9.99 NEW (Tar 2026-12-16, phone screenshot of th
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.98"; // (v9.98 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.99"; // (v9.99 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.98"; // (v9.98 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.97"; // (v9.97 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.96"; // (v9.96 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.93"; // (v9.93 text kept in the history comment lines of APP_VERSION above)
@@ -2048,7 +2050,8 @@ const APP_VERSION_PREV = "9.98"; // (v9.98 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.97"; // (v9.97 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.98"; // (v9.98 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.97"; // (v9.97 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.96"; // (v9.96 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.95"; // (v9.95 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.92"; // (v9.92 text kept in the history comment lines above)
@@ -16937,8 +16940,13 @@ async function lcfLoadFbNames(){
   L.fbNamesBusy = false;
   if(String(L.ordQ||"").trim()) render();
 }
+// v10.00: an open order with nothing to deliver (no reserved / handed-off item) is not "waiting for a slip"
+function lcfNoGoods(o){
+  if(!o || o.status!=="open") return false;
+  return !(lcf().items||[]).some(i=>i.order_id===o.id && (i.status==="reserved" || i.status==="handed_off"));
+}
 function lcfOrderTabOf(o){
-  if(o.status==="open") return o.payment_mode==="cod" ? "💵 COD" : "🕒 ລໍສະລິບ";
+  if(o.status==="open") return lcfNoGoods(o) ? "⚪ ບໍ່ໄດ້ເຄື່ອງ" : (o.payment_mode==="cod" ? "💵 COD" : "🕒 ລໍສະລິບ");
   return {slip_attached:"🧾 ກວດສະລິບ", handed_off:"✅ ສົ່ງ POS ແລ້ວ", cancelled:"❌ ປິດ/ໝົດເວລາ", expired:"❌ ປິດ/ໝົດເວລາ"}[o.status] || o.status;
 }
 function lcfOrderSearchHits(){
@@ -16954,11 +16962,12 @@ function renderLcfTabs(){
   const hits = lcfOrderSearchHits(); if(hits && !L.fbNamesBusy) lcfLoadFbNames();
   const by = st => L.orders.filter(o=>st.includes(o.status));
   const TABS = [
-    {key:"open", label:"🕒 ລໍສະລິບ", list:L.orders.filter(o=>o.status==="open" && o.payment_mode!=="cod")},
-    {key:"cod", label:"💵 COD (ເກັບປາຍທາງ)", list:L.orders.filter(o=>o.status==="open" && o.payment_mode==="cod")},
+    {key:"open", label:"🕒 ລໍສະລິບ", list:L.orders.filter(o=>o.status==="open" && o.payment_mode!=="cod" && !lcfNoGoods(o))},
+    {key:"cod", label:"💵 COD (ເກັບປາຍທາງ)", list:L.orders.filter(o=>o.status==="open" && o.payment_mode==="cod" && !lcfNoGoods(o))},
     {key:"slip", label:"🧾 ກວດສະລິບ", list:by(["slip_attached"])},
     {key:"handed", label:"✅ ສົ່ງ POS ແລ້ວ", list:by(["handed_off"])},
-    {key:"closed", label:"❌ ປິດ/ໝົດເວລາ", list:by(["cancelled","expired"])}
+    {key:"closed", label:"❌ ປິດ/ໝົດເວລາ", list:by(["cancelled","expired"])},
+    {key:"nogoods", label:"⚪ ບໍ່ໄດ້ເຄື່ອງ", list:L.orders.filter(lcfNoGoods)}
   ];
   const cur = TABS.find(t=>t.key===L.tab);
   const totalCfKip = L.orders.filter(o=>o.status!=="cancelled"&&o.status!=="expired").reduce((a,o)=>a+(Number(o.total_kip)||0),0);
@@ -16974,6 +16983,7 @@ function renderLcfTabs(){
       ${TABS.map(t=>`<div class="tab ${L.tab===t.key?'active':''}" data-lcf-tab="${t.key}">${t.label} (${fmt(t.list.length)})</div>`).join("")}
       <div class="tab ${L.tab==="comments"?'active':''}" data-lcf-tab="comments">💬 ຄອມເມັ້ນບໍ່ຮູ້ສິນຄ້າ (${fmt(L.comments.length)})</div>
     </div>
+    ${L.tab==="nogoods" ? `<div class="small-muted" style="margin:-4px 0 10px;">⚪ ລູກຄ້າ CF ແລ້ວ ແຕ່ເຄື່ອງໝົດ / ຖືກຍົກເລີກ ຈຶ່ງບໍ່ມີຍອດໃຫ້ໂອນ ແລະລະບົບບໍ່ສົ່ງບິນ. ຖ້າມີເຄື່ອງເຂົ້າມາ ກົດ "ຈອງຄືນ" ຫຼື "➕ ເພີ່ມສິນຄ້າ". ຖ້າບໍ່ມີ ກົດ "❌ ຍົກເລີກອໍເດີ".</div>` : ""}
     ${L.tab==="comments" ? renderLcfComments() : (cur && cur.list.length ? cur.list.slice().reverse().map(renderLcfOrder).join("") : `<div class="card"><p class="small-muted">🎉 ບໍ່ມີລາຍການ</p></div>`)}`}
   `;
 }
