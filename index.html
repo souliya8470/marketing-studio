@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "9.96"; // v9.96 NEW (Tar 2026-12-16, "a Live CF customer comes to collect at the shop, never typed name/phone/address in the chat, so ✅ ຢືນຢັນສະລິບ → ສົ່ງ POS fails"): Live CF order card gets "🏪 ຮັບເອງໜ້າຮ້ານ" (RPC cf_set_pickup -> live_cf_orders.delivery_mode = pickup, undo "🚚 ປ່ຽນເປັນສົ່ງຂົນສົ່ງ") with a blue banner. cf_handoff_to_online for a pick-up order needs only the name (phone optional, no address/courier) and marks the online order notes "[ຮັບເອງໜ້າຮ້ານ]"; confirmOnlineOrder then creates the POS bill + stock cut as usual but NO shipping label (nothing to print/pack), bill note " · 🏪 ຮັບເອງໜ້າຮ້ານ CFxxxx". The missing-phone error now tells staff to use 🏪 when the customer collects.
+const APP_VERSION = "9.97"; // v9.97 NEW (Tar 2026-12-16, "add a search by Facebook name — a keyword, not the full name — e.g. Mork Kpy, to see which state the order is in; now I must scroll bill by bill"): 🧾 ອໍເດີ / ສະລິບ view of Live CF gets a search box above the tabs. It matches a piece of the Facebook name (all names the customer used in this Live's comments, loaded once per Live), the recipient name, CF number, phone, FB id or a product code, ignoring spaces and upper/lower case, across ALL tabs; each hit shows "📍 ຢູ່ແຖບ: …" (which tab / state) above the normal order card. ✕ ລ້າງ goes back to the tabs. Display only, no DB change.
+// (previous text of this slot, kept) const APP_VERSION = "9.96"; // v9.96 NEW (Tar 2026-12-16, "a Live CF customer comes to collect at the shop, never typed name/phone/address in the chat, so ✅ ຢືນຢັນສະລິບ → ສົ່ງ POS fails"): Live CF order card gets "🏪 ຮັບເອງໜ້າຮ້ານ" (RPC cf_set_pickup -> live_cf_orders.delivery_mode = pickup, undo "🚚 ປ່ຽນເປັນສົ່ງຂົນສົ່ງ") with a blue banner. cf_handoff_to_online for a pick-up order needs only the name (phone optional, no address/courier) and marks the online order notes "[ຮັບເອງໜ້າຮ້ານ]"; confirmOnlineOrder then creates the POS bill + stock cut as usual but NO shipping label (nothing to print/pack), bill note " · 🏪 ຮັບເອງໜ້າຮ້ານ CFxxxx". The missing-phone error now tells staff to use 🏪 when the customer collects.
 // (previous text of this slot, kept) const APP_VERSION = "9.95"; // v9.95 NEW (Tar 2026-12-16, "if there is no stock the approve button must not be pressable (grey or whatever) to avoid misunderstanding, and above all on the label print page a label that is not approved must NEVER print"): (1) ✅ ອະນຸມັດບິນ POS page: when a pending card is short of stock (product stock < qty needed; products without stock info are ignored) the approve button is replaced by a grey disabled "🚫 ສະຕັອກບໍ່ພໍ — ອະນຸມັດບໍ່ໄດ້" and a red hint says to reject (reason) or add stock then 🔄 reload; ❌ reject stays. The server still refuses a short approval (ms_label_pos_approve). (2) Label print preview: when a label in it is pending / rejected the sheet gets the no-print class (also blocks Ctrl+P), a red banner "🚫 ພິມບໍ່ໄດ້ …" shows and the print button is grey + disabled (checkAllBarcodesReady keeps it disabled); on opening the preview the DB is asked once for the current pos_approval and the preview re-renders if it differs from the browser copy; the print click asks the DB again and, if the DB cannot be reached, REFUSES to print (fail closed) instead of trusting the browser copy.
 // (previous text of this slot, kept) const APP_VERSION = "9.94"; // v9.94 FIX (Tar 2026-12-16, "labels still waiting for approval can still be printed"): the print guard of v9.64 read the approval state from the copy kept in the browser, and that copy was EMPTY for every label loaded when the page opened (3 row mappers had no pos_approval field) and for a label saved a few seconds ago (polled only every 5 s), so a label waiting for the stock checker printed normally (6 labels T109474..T109490 were printed that way the night of 12-15 with stock 0). Now (1) the 3 mappers (page load, scan-out refresh, fetch-by-id) also read pos_approval / pos_change / pos_reject_reason / pos_decided_by, (2) the ພິມ button asks the DB for the CURRENT pos_approval of the labels in the preview before window.print() and refuses pending / rejected (local copy only if the DB cannot be reached). DB side (same day, no index.html): ms_label_stock_check now counts stock reserved by other labels waiting for approval, like the Live CF reservation.
 // (previous text of this slot, kept) const APP_VERSION = "9.93"; // v9.93 NEW (Tar 2026-12-16, "when I type B in the code search I want the numbers in order, with a choice small→big or big→small, so I can see which codes are used; the letter is not fixed: A, B, C …"): the 📋 product list of the Live CF setup is sorted NATURALLY by code (B1, B2 … B9, B10 — not B1, B10, B2) with a select "↑ ລະຫັດ ນ້ອຍ→ໃຫຍ່" (default) / "↓ ໃຫຍ່→ນ້ອຍ" / "ລຳດັບທີ່ເພີ່ມ" (old order), remembered per device (localStorage lcf_cfp_sort). Typing only a letter prefix (B, or B12) shows under the search: how many B codes exist, the highest (B9) and the next code (B10), plus the first unused number below it. Display only, no DB change.
@@ -1853,7 +1854,7 @@ const APP_VERSION = "9.96"; // v9.96 NEW (Tar 2026-12-16, "a Live CF customer co
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.95"; // (v9.95 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "9.96"; // (v9.96 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.93"; // (v9.93 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.92"; // (v9.92 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.81"; // (v9.81 text kept in the history comment lines of APP_VERSION above)
@@ -2043,7 +2044,7 @@ const APP_VERSION_PREV = "9.95"; // (v9.95 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.94"; // (v9.94 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.95"; // (v9.95 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.92"; // (v9.92 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.91"; // (v9.91 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.80"; // (v9.80 text kept in the history comment lines above)
@@ -13924,7 +13925,7 @@ const LCF_ITEM_STATUS = {reserved:"ຈອງແລ້ວ", oos:"❌ ສະຕັ
 function renderLiveCf(){
   const L = lcf();
   const s = lcfSession();
-  try{ const ae = document.activeElement; L.prodFocus = !!(ae && ae.id==="lcf-prod-q"); L.cfpFocus = !!(ae && ae.id==="cfp-q"); L.ovlFocus = !!(ae && ae.id==="ovl-q"); }catch(e){} // v9.21: keep the product search box focused across a redraw
+  try{ const ae = document.activeElement; L.prodFocus = !!(ae && ae.id==="lcf-prod-q"); L.cfpFocus = !!(ae && ae.id==="cfp-q"); L.ovlFocus = !!(ae && ae.id==="ovl-q"); L.ordFocus = !!(ae && ae.id==="lcf-ord-q"); }catch(e){} // v9.21: keep the product search box focused across a redraw
   return `
     <div class="page-head">
       <h1>🔴 Live CF <a href="live/" target="_blank" rel="noopener" class="btn btn-sm" style="margin-left:10px; vertical-align:middle; background:#e53935; border-color:#e53935; color:#fff; text-decoration:none;">🚀 ເປີດແອັບ Live CF</a></h1>
@@ -16836,8 +16837,36 @@ function lcfOrdersTodo(){
   const n = (L.orders||[]).filter(o=>o.status==="open"||o.status==="slip_attached").length;
   return n + ((L.comments||[]).length||0);
 }
+// v9.97 (Tar 2026-12-16): search the orders of this Live by a piece of the Facebook name / recipient name / order no / phone / product code,
+// across ALL tabs; each hit shows which tab it is in. Facebook names come from the Live's comments (loaded once per Live on first search).
+const lcfNorm = v => String(v||"").toLowerCase().normalize("NFC").replace(/\s+/g, "");
+async function lcfLoadFbNames(){
+  const L = lcf(); const sid = L.sessionId || (L.session && L.session.id); if(!sid || L.fbNamesFor===sid || L.fbNamesBusy) return;
+  L.fbNamesBusy = true; L.fbNamesFor = sid; // set first: a failed load is not retried on every redraw
+  try{
+    const {data, error} = await sb.from("live_comments").select("fb_user_id,fb_user_name").eq("session_id", sid).limit(10000);
+    if(error) throw error;
+    const m = {}; (data||[]).forEach(c=>{ if(c.fb_user_id && c.fb_user_name){ (m[c.fb_user_id] = m[c.fb_user_id] || new Set()).add(c.fb_user_name); } });
+    L.fbNames = {}; Object.keys(m).forEach(k=>{ L.fbNames[k] = [...m[k]].join(" "); });
+  }catch(e){ console.warn("lcfLoadFbNames", e); }
+  L.fbNamesBusy = false;
+  if(String(L.ordQ||"").trim()) render();
+}
+function lcfOrderTabOf(o){
+  if(o.status==="open") return o.payment_mode==="cod" ? "💵 COD" : "🕒 ລໍສະລິບ";
+  return {slip_attached:"🧾 ກວດສະລິບ", handed_off:"✅ ສົ່ງ POS ແລ້ວ", cancelled:"❌ ປິດ/ໝົດເວລາ", expired:"❌ ປິດ/ໝົດເວລາ"}[o.status] || o.status;
+}
+function lcfOrderSearchHits(){
+  const L = lcf(); const q = lcfNorm(L.ordQ); if(!q) return null;
+  return (L.orders||[]).filter(o=>{
+    const codes = (L.items||[]).filter(i=>i.order_id===o.id).map(lcfItemCode).join(" ");
+    const hay = lcfNorm([o.order_no, o.customer_name, (L.fbNames||{})[o.fb_user_id]||"", o.phone, o.fb_user_id, codes].join(" "));
+    return hay.includes(q);
+  });
+}
 function renderLcfTabs(){
   const L = lcf();
+  const hits = lcfOrderSearchHits(); if(hits && !L.fbNamesBusy) lcfLoadFbNames();
   const by = st => L.orders.filter(o=>st.includes(o.status));
   const TABS = [
     {key:"open", label:"🕒 ລໍສະລິບ", list:L.orders.filter(o=>o.status==="open" && o.payment_mode!=="cod")},
@@ -16850,11 +16879,17 @@ function renderLcfTabs(){
   const totalCfKip = L.orders.filter(o=>o.status!=="cancelled"&&o.status!=="expired").reduce((a,o)=>a+(Number(o.total_kip)||0),0);
   return `
     <div class="small-muted" style="margin-bottom:8px;">ລູກຄ້າທີ່ CF: ${fmt(L.orders.length)} ຄົນ · ຍອດລວມ (ບໍ່ນັບທີ່ປິດ): ${fmt(totalCfKip)} ກີບ</div>
+    <div style="display:flex; gap:8px; margin-bottom:10px; align-items:center;">
+      <input type="text" id="lcf-ord-q" value="${esc(L.ordQ||"")}" placeholder="🔍 ຊອກລູກຄ້າ: ພິມບາງສ່ວນຂອງຊື່ Facebook / ຊື່ຜູ້ຮັບ / ເລກ CF / ເບີໂທ / ລະຫັດສິນຄ້າ" autocomplete="off" style="flex:1; min-width:0;">
+      ${L.ordQ ? `<button type="button" class="btn btn-sm btn-outline" id="lcf-ord-q-clear">✕ ລ້າງ</button>` : ""}
+    </div>
+    ${hits ? `<div class="small-muted" style="margin-bottom:10px;">ພົບ <b>${fmt(hits.length)}</b> ອໍເດີ (ຊອກທຸກແຖບ)${L.fbNamesBusy?" · ກຳລັງໂຫຼດຊື່ Facebook...":""}</div>
+      ${hits.length ? hits.slice().reverse().map(o=>`<div style="margin:0 0 4px; font-weight:700; color:#8a4a2c;">📍 ຢູ່ແຖບ: ${lcfOrderTabOf(o)}${(L.fbNames||{})[o.fb_user_id] && lcfNorm((L.fbNames||{})[o.fb_user_id])!==lcfNorm(o.customer_name) ? ` <span class="small-muted" style="font-weight:400;">· ຊື່ Facebook: ${esc((L.fbNames||{})[o.fb_user_id])}</span>` : ""}</div>${renderLcfOrder(o)}`).join("") : `<div class="card"><p class="small-muted">ບໍ່ພົບລູກຄ້າທີ່ຊອກ</p></div>`}` : `
     <div class="tabs" style="margin-bottom:14px;">
       ${TABS.map(t=>`<div class="tab ${L.tab===t.key?'active':''}" data-lcf-tab="${t.key}">${t.label} (${fmt(t.list.length)})</div>`).join("")}
       <div class="tab ${L.tab==="comments"?'active':''}" data-lcf-tab="comments">💬 ຄອມເມັ້ນບໍ່ຮູ້ສິນຄ້າ (${fmt(L.comments.length)})</div>
     </div>
-    ${L.tab==="comments" ? renderLcfComments() : (cur && cur.list.length ? cur.list.slice().reverse().map(renderLcfOrder).join("") : `<div class="card"><p class="small-muted">🎉 ບໍ່ມີລາຍການ</p></div>`)}
+    ${L.tab==="comments" ? renderLcfComments() : (cur && cur.list.length ? cur.list.slice().reverse().map(renderLcfOrder).join("") : `<div class="card"><p class="small-muted">🎉 ບໍ່ມີລາຍການ</p></div>`)}`}
   `;
 }
 function renderLcfComments(){
@@ -17643,6 +17678,13 @@ function attachLiveCfEvents(){
     if(L.cfpFocus){ try{ cfpq.focus(); cfpq.setSelectionRange(cfpq.value.length, cfpq.value.length); }catch(e){} }
   }
   on("cfp-q-clear", ()=>{ L.cfpQ = ""; if(cfpq) cfpq.value = ""; lcfCfpApply(); });
+  // v9.97: order search (redraw after a short pause; focus kept by L.ordFocus)
+  const ordq = $("lcf-ord-q");
+  if(ordq){
+    ordq.addEventListener("input", e=>{ L.ordQ = e.target.value; clearTimeout(L.ordQT); L.ordQT = setTimeout(()=>{ L.ordFocus = true; render(); }, 250); });
+    if(L.ordFocus){ try{ ordq.focus(); ordq.setSelectionRange(ordq.value.length, ordq.value.length); }catch(e){} }
+  }
+  on("lcf-ord-q-clear", ()=>{ L.ordQ = ""; L.ordFocus = false; render(); });
   const cfps = $("cfp-sort"); if(cfps) cfps.addEventListener("change", ()=>{ try{ localStorage.setItem("lcf_cfp_sort", cfps.value); }catch(e){} render(); }); // v9.93
   document.querySelectorAll("[data-cfp-f]").forEach(el=>el.addEventListener("click", ()=>{ L.cfpF = el.getAttribute("data-cfp-f"); lcfCfpApply(); }));
   // v9.39: setup view step tabs
