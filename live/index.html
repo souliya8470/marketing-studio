@@ -102,7 +102,7 @@
 "use strict";
 const SUPABASE_URL = "https://swrijpkkufarddsyqhrh.supabase.co";
 const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3cmlqcGtrdWZhcmRkc3lxaHJoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI5MDQ4ODYsImV4cCI6MjA5ODQ4MDg4Nn0.GoGsR4Z4u4UiCJ03-jZkJAgjJtjD8J4MosiBh4cpths";
-const APP_VERSION = "1.2";
+const APP_VERSION = "1.3";
 const MS = "../";                                   // Marketing Studio (same site, relative: works on marketing.touktashop.online/ and souliya8470.github.io/marketing-studio/)
 const TOKEN = (()=>{ try{ return localStorage.getItem("ms_token_v1")||""; }catch(e){ return ""; } })();
 // same session header as Marketing Studio (ms_ok() policy) — REST gets x-ms-token, Edge Functions get ?t=
@@ -156,13 +156,15 @@ async function loadSessions(){
 }
 async function loadData(){
   const s = sess(); if(!s) return;
-  const [sr, pr, or, ir] = await Promise.all([
+  const [sr, pr, or, fr, ir] = await Promise.all([
     sb.from("live_sessions").select("*").eq("id", s.id).maybeSingle(),
     sb.rpc("cf_session_products", {p_session_id: s.id}),
     sb.from("live_cf_orders").select("*, payments:live_cf_payments(id,slip_url,amount_kip,verified,voided_at)").eq("session_id", s.id).order("created_at", {ascending:false}),
+    s.shop_id ? sb.from("live_cf_flags").select("id,fb_user_id,customer_name,level,reason,created_at").eq("shop_id", s.shop_id).is("cleared_at", null) : Promise.resolve({data:[]}),
     sb.from("live_cf_items").select("id,order_id,product_id,product_name,qty,unit_price_kip,line_total_kip,status,session_product_id,created_at,updated_at,cancel_reason,cancelled_at").eq("session_id", s.id),
   ]);
   for(const r of [sr, pr, or, ir]) if(r.error) throw r.error;
+  S.flags = (fr && !fr.error && fr.data) || [];
   if(sr.data){ Object.assign(s, sr.data); const i = S.sessions.findIndex(x=>x.id===s.id); if(i>=0) S.sessions[i] = s; }
   S.lsp = pr.data || []; S.orders = or.data || []; S.items = ir.data || []; S.loadedAt = Date.now(); trackMoves();
 }
@@ -274,8 +276,8 @@ function feedHtml(){
   const fail = S.orders.filter(o=>bucketOf(o)==="nochat");
   return (fail.length ? `<div style="background:var(--badbg); border-radius:10px; padding:8px; margin-bottom:8px; font-size:13px;"><b style="color:var(--bad);">📩 ສົ່ງບິນບໍ່ໄດ້ ${fail.length} ຄົນ</b> — ໃຫ້ທັກແຊັດມາຫາເພຈ:<br>${fail.map(o=>esc(o.customer_name||"?")).join(", ")}</div>` : "")
     + rows.slice(0,60).map(c=>{ const st = c.parse_status||"";
-      const bd = st==="cf_ok" ? `<span class="badge bd-ok">✅ ${esc(c.product_code||"")}${Number(c.qty)>1?" ×"+c.qty:""}</span>` : st==="cf_oos" ? `<span class="badge bd-oos">❌ ໝົດ ${esc(c.product_code||"")}</span>` : st==="cf_dup" ? `<span class="badge bd-dup">ຊ້ຳ</span>` : st==="cf_closed" ? `<span class="badge bd-cl">🔒 ${esc(c.product_code||"")} ປິດ</span>` : st==="cf_no_product" ? `<span class="badge bd-cl">? ${esc(c.product_code||"")}</span>` : "";
-      return `<div class="fd ${st==="cf_ok"?"cf":st==="cf_oos"?"oos":st==="cf_dup"?"dup":""}"><b>${esc(c.fb_user_name||"ລູກຄ້າ")}</b> ${esc(c.message||"")} ${bd}<span class="t">${ago(c.received_at)}</span></div>`; }).join("");
+      const bd = st==="cf_blocked" ? `<span class="badge bd-oos">🚫 ບໍ່ຮັບ CF ${esc(c.product_code||"")}</span>` : st==="cf_ok" ? `<span class="badge bd-ok">✅ ${esc(c.product_code||"")}${Number(c.qty)>1?" ×"+c.qty:""}</span>` : st==="cf_oos" ? `<span class="badge bd-oos">❌ ໝົດ ${esc(c.product_code||"")}</span>` : st==="cf_dup" ? `<span class="badge bd-dup">ຊ້ຳ</span>` : st==="cf_closed" ? `<span class="badge bd-cl">🔒 ${esc(c.product_code||"")} ປິດ</span>` : st==="cf_no_product" ? `<span class="badge bd-cl">? ${esc(c.product_code||"")}</span>` : "";
+      return `<div class="fd ${st==="cf_ok"?"cf":st==="cf_oos"||st==="cf_blocked"||(flagOf(c.fb_user_id)||{}).level==="block"?"oos":st==="cf_dup"?"dup":""}"><b>${esc(c.fb_user_name||"ລູກຄ້າ")}</b>${flagBadge(c.fb_user_id)} ${esc(c.message||"")} ${bd}<span class="t">${ago(c.received_at)}</span></div>`; }).join("");
 }
 function renderFeed(){ const el = $("feed"); if(el) el.innerHTML = feedHtml() || `<div class="muted">ຍັງບໍ່ມີຄອມເມັ້ນ</div>`; }
 function ctrlHtml(){
@@ -320,11 +322,13 @@ function plan(o){
     return {b:"todo", why:"ລູກຄ້າສົ່ງສະລິບມາແລ້ວ", todo:"ກວດສະລິບ ແລ້ວກົດສົ່ງຕໍ່ POS (ໃນ Marketing Studio ແຖບ ອໍເດີ / ສະລິບ)", slip:true};
   }
   // open
+  const fl = flagOf(o.fb_user_id);
+  if(fl && fl.level==="block" && o.status==="open") return {b:"todo", why:"ລູກຄ້າຢູ່ໃນລາຍຊື່ບລັອກ: "+(fl.reason||""), todo:"ກົດ ❌ ຍົກເລີກອໍເດີ ເພື່ອຄືນສະຕັອກ (ຫຼື ✅ ປົດອອກຈາກລາຍຊື່ ຖ້າລູກຄ້າທັກມາແລ້ວ)"};
   if(o.payment_msg_status==="failed"){
     const chatted = o.chat_synced_at && tms(o.chat_synced_at) > tms(o.auto_send_claimed_at);
     const old = sentAmt>0 && sentAmt!==total ? `ລູກຄ້າໄດ້ບິນເກົ່າ ${fmt(sentAmt)} ກີບແລ້ວ (ລິ້ງໃນບິນນັ້ນສະແດງຍອດໃໝ່ ${fmt(total)} ກີບ). ` : "";
     if(chatted) return {b:"todo", why:"ລູກຄ້າທັກແຊັດມາແລ້ວ ("+hhmm(o.chat_synced_at)+") — ລະບົບກຳລັງສົ່ງບິນໃຫ້", todo:"ລໍ 1 ນາທີ. ຖ້າຍັງຢູ່ລາຍການນີ້ ໃຫ້ກົດ 📤 ສົ່ງບິນ"};
-    return {b:"nochat", why: old + failWhy(o.payment_msg_error), todo:"ເຂົ້າ Pancake ຕອບຄອມເມັ້ນຂອງລູກຄ້າ: \"ກະລຸນາທັກແຊັດມາຫາເພຈ ເພື່ອຮັບຍອດໂອນເດີ້\". ພໍລູກຄ້າທັກມາ ລະບົບສົ່ງບິນເອງ ແລະ ອໍເດີຈະຍ້າຍອອກຈາກລາຍການນີ້"};
+    return {b:"nochat", why: old + failWhy(o.payment_msg_error), todo:"ເຂົ້າ Pancake ຕອບຄອມເມັ້ນຂອງລູກຄ້າ: \"ກະລຸນາທັກແຊັດມາຫາເພຈ ເພື່ອຮັບຍອດໂອນເດີ້\". ພໍລູກຄ້າທັກມາ ລະບົບສົ່ງບິນເອງ. ຖ້າເປີດແຊັດລູກຄ້າແລ້ວຂຶ້ນ \"ບໍ່ສາມາດຕິດຕໍ່ບຸກຄົນນີ້ໃນ Messenger ໄດ້\" = ລູກຄ້າບລັອກເພຈ → ກົດ 🚫 ລູກຄ້າບລັອກເພຈ"};
   }
   if(!o.payment_msg_status || sentAmt!==total){
     const lastItem = Math.max(0, ...S.items.filter(i=>i.order_id===o.id).map(i=>tms(i.created_at)));
@@ -358,6 +362,10 @@ function goneWhy(i){
 function goneHtml(i){
   return `<div class="it" style="color:#8d7f78;"><b style="min-width:52px; text-decoration:line-through;">${esc(codeOf(i))}</b><span style="flex:1; min-width:0;"><span style="text-decoration:line-through;">${esc(i.product_name||"")} × ${fmt(i.qty)}</span><br><span style="font-size:12.5px; color:${i.status==="oos"?"var(--bad)":"var(--warn)"};">${i.status==="oos"?"❌":i.status==="released"?"⏰":"🚫"} ${esc(goneWhy(i))}</span> <span style="font-size:11.5px;">· CF ${hhmm(i.created_at)}</span></span></div>`;
 }
+// v1.3 (Tar 2026-12-16): watch list (live_cf_flags, same list as Marketing Studio). level block = CF is refused (nothing reserved), warn = reserve as usual.
+const BLOCK_PAGE = "ລູກຄ້າບລັອກເພຈ (ສົ່ງຂໍ້ຄວາມຫາບໍ່ໄດ້)";
+const flagOf = uid => (S.flags||[]).find(f=>f.fb_user_id===uid) || null;
+function flagBadge(uid){ const f = flagOf(uid); if(!f) return ""; return f.level==="block" ? `<span class="badge bd-oos" title="${esc(f.reason||"")}">🚫 ${esc((f.reason||"ບໍ່ຮັບ CF").slice(0,40))}</span>` : `<span class="badge" style="background:var(--warn); color:#fff;" title="${esc(f.reason||"")}">⚠️ ${esc((f.reason||"ເຝົ້າລະວັງ").slice(0,40))}</span>`; }
 function lastChat(o){ const t = String(o.chat_text||"").trim(); if(!t) return ""; const l = t.split("\n").pop(); return l.length>120 ? l.slice(0,120)+"…" : l; }
 function ordHtml(o){
   const p = plan(o); const meta = OF.find(x=>x[0]===p.b) || OF[0];
@@ -368,7 +376,7 @@ function ordHtml(o){
   const isNew = S.moved && S.moved[o.id] && Date.now()-S.moved[o.id] < 90000;
   const chat = lastChat(o);
   return `<div class="ord" data-oid="${esc(o.id)}" style="${isNew?"box-shadow:0 0 0 3px #ffb74d;":""}">
-    <div class="hd"><b>${esc(o.order_no||"")}</b> <span>${esc(o.customer_name||"")}</span> <span class="st ${meta[2]}">${meta[1]}</span>${isNew?' <span class="st st-wait">🆕 ຍ້າຍມາ</span>':""}
+    <div class="hd"><b>${esc(o.order_no||"")}</b> <span>${esc(o.customer_name||"")}</span>${flagBadge(o.fb_user_id)} <span class="st ${meta[2]}">${meta[1]}</span>${isNew?' <span class="st st-wait">🆕 ຍ້າຍມາ</span>':""}
       <span style="margin-left:auto; font-weight:700;">${fmt(o.total_kip)} ກີບ</span></div>
     ${p.todo ? `<div style="margin:6px 0; padding:7px 10px; border-radius:10px; background:${p.b==="todo"?"var(--badbg)":p.b==="follow"?"var(--warnbg)":"#f1ece7"}; font-weight:600; font-size:14px;">👉 ${esc(p.todo)}</div>` : ""}
     <div class="muted" style="color:var(--ink); font-size:13.5px;">${esc(p.why)}</div>
@@ -384,6 +392,8 @@ function ordHtml(o){
       ${p.follow ? `<button class="sm ${p.b==="follow"?"pri":""}" data-act="followed">✅ ທວງແລ້ວ</button>` : ""}
       ${p.slip ? `<button class="sm pri" data-act="ms" data-view="orders">↗ ກວດສະລິບໃນ Marketing Studio</button>` : ""}
       ${o.status==="open" ? `<button class="sm" data-act="cancel" style="color:var(--bad);">❌ ຍົກເລີກອໍເດີ</button>` : ""}
+      ${o.fb_user_id && !(flagOf(o.fb_user_id)||{}).level ? `<button class="sm" data-act="blockpage" title="ກວດໃນ Messenger ກ່ອນ: ຖ້າຂຶ້ນ 'ບໍ່ສາມາດຕິດຕໍ່ບຸກຄົນນີ້ໃນ Messenger ໄດ້'">🚫 ລູກຄ້າບລັອກເພຈ</button>` : ""}
+      ${flagOf(o.fb_user_id) ? `<button class="sm" data-act="unflag">✅ ປົດອອກຈາກລາຍຊື່</button>` : ""}
       ${o.payment_msg_error ? `<details style="font-size:12px; color:var(--muted);"><summary style="cursor:pointer;">ລາຍລະອຽດ</summary>${esc(String(o.payment_msg_error).slice(0,400))}</details>` : ""}
     </div></div>`;
 }
@@ -574,6 +584,12 @@ document.addEventListener("click", async e=>{
     if(ok && !autoOn) await sendBill(oid); return; }
   if(a==="item-x"){ const it = S.items.find(i=>i.id===t.dataset.iid); const why = prompt("ເຫດຜົນທີ່ເອົາ "+(it?codeOf(it)+" ":"")+"ອອກ (ສະແດງໃນອໍເດີ):", "ລູກຄ້າບໍ່ເອົາແລ້ວ"); if(why==null) return; return act(()=>rpc("cf_cancel_item", {p_item_id:t.dataset.iid, p_reason:why}), "✕ ເອົາອອກແລ້ວ"); }
   if(a==="send") return sendBill(oid);
+  if(a==="blockpage"){ const o = S.orders.find(x=>x.id===oid); if(!o) return;
+    if(!confirm((o.customer_name||"ລູກຄ້າ")+" ບລັອກເພຈ?\n\n• ໃສ່ລາຍຊື່ 🚫: Live ຕໍ່ໄປ CF ຈະບໍ່ຕິດ (ບໍ່ຈອງເຄື່ອງ) ແລະ ຊື່ຂຶ້ນສີແດງໃນຈໍຄົນໄລຟ໌"+(o.status==="open"?"\n• ຍົກເລີກອໍເດີ "+o.order_no+" ແລະ ຄືນສະຕັອກ":"")+"\n\nປົດອອກໄດ້ພາຍຫຼັງ")) return;
+    return act(async()=>{ await rpc("cf_flag_set", {p_shop_id:sess().shop_id, p_fb_user_id:o.fb_user_id, p_name:o.customer_name||"", p_level:"block", p_reason:BLOCK_PAGE, p_by:"Live app", p_order_id:o.id});
+      if(o.status==="open") await rpc("cf_cancel_order", {p_order_id:o.id, p_reason:BLOCK_PAGE}); }, "🚫 ໃສ່ລາຍຊື່ບລັອກແລ້ວ"); }
+  if(a==="unflag"){ const o = S.orders.find(x=>x.id===oid); const f = o && flagOf(o.fb_user_id); if(!f) return; const note = prompt("ເຫດຜົນທີ່ປົດ "+(o.customer_name||"")+" ອອກຈາກລາຍຊື່:", "ລູກຄ້າທັກມາແລ້ວ"); if(note==null) return;
+    return act(()=>rpc("cf_flag_clear", {p_flag_id:f.id, p_by:"Live app", p_note:note}), "✅ ປົດອອກແລ້ວ"); }
   if(a==="followed") return act(()=>rpc("cf_mark_followed", {p_order_id:oid, p_on:true}), "✅ ບັນທຶກວ່າທວງແລ້ວ");
   if(a==="paylink"){ const o = S.orders.find(x=>x.id===oid); const url = "https://marketing.touktashop.online/pay?t=" + o.pay_token; try{ await navigator.clipboard.writeText(url); toast("🔗 ກ໊ອບລິ້ງແລ້ວ"); }catch(err){ prompt("ກ໊ອບລິ້ງນີ້:", url); } return; }
   if(a==="cancel"){ const o = S.orders.find(x=>x.id===oid); const why = prompt("ເຫດຜົນຍົກເລີກ "+(o.order_no||"")+":", "ລູກຄ້າຍົກເລີກ"); if(why==null) return; return act(()=>rpc("cf_cancel_order", {p_order_id:oid, p_reason:why}), "❌ ຍົກເລີກແລ້ວ"); }
@@ -606,7 +622,11 @@ async function tick(){
   try{ await loadData(); refreshParts(); }catch(e){ console.warn(e); }
   loading = false;
 }
-async function tickFeed(){ if(document.hidden || !sess() || S.tab!=="ctrl") return; try{ await loadFeed(); renderFeed(); }catch(e){} }
+async function tickFeed(){ if(document.hidden || !sess() || S.tab!=="ctrl") return; try{ await loadFeed(); renderFeed(); alertBlocked(); }catch(e){} }
+function alertBlocked(){ // v1.3: red toast once per comment of a blocked customer (not for comments already there when the page opened)
+  S.seenC = S.seenC || null; const ids = new Set(S.feed.map(c=>c.id));
+  if(S.seenC){ const hit = S.feed.filter(c=>!S.seenC.has(c.id) && (flagOf(c.fb_user_id)||{}).level==="block"); if(hit.length) toast("🚫 "+hit.map(c=>c.fb_user_name||"ລູກຄ້າ").join(", ")+" — "+((flagOf(hit[0].fb_user_id)||{}).reason||"ບໍ່ຮັບ CF"), true); }
+  S.seenC = ids; }
 async function boot(keep){
   try{
     if(!keep) await loadSessions();
