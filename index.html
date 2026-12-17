@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "10.00"; // v10.00 NEW (Tar 2026-12-16, screenshot of CF000275 with two A232 lines "ສະຕັອກບໍ່ພໍ" sitting in the "🕒 ລໍສະລິບ" tab: "why wait for a slip when we have nothing to give the customer?"): an OPEN order that has NO reserved / handed-off item (everything out of stock, cancelled or released, total 0, no bill is sent) is no longer shown under "🕒 ລໍສະລິບ" / "💵 COD". New tab "⚪ ບໍ່ໄດ້ເຄື່ອງ" (same name as the Live CF app bucket) holds them, with a hint line: if stock comes back press "ຈອງຄືນ" / "➕ ເພີ່ມສິນຄ້າ", otherwise "❌ ຍົກເລີກອໍເດີ". Search hits name the new tab. Nothing is cancelled automatically and no data changed. Helper lcfNoGoods(o). Script block syntax checked with node; not clicked in a real browser.
+const APP_VERSION = "10.01"; // v10.01 NEW (Tar 2026-12-17, "the stickers glued on the goods were printed in POS with the Excel price we added when another shop hosted our Live; now we sell at the POS price. We need BOTH prices kept, be able to choose which one is printed, and print right from the Live CF page without going out to POS"): the 📚 ຄັງສິນຄ້າ Live page has a new box "🖨️ ພິມປ້າຍ": choose the price on the sticker (🏪 POS price 1 = own live, default / 📄 Excel price = hired live; the choice is remembered in this browser), size preset (32x25 x3 per row like roll GG-9200BL / 40x30), quantity per code, left-right shift (mm), start slot; each catalog row has a tick box and shows the price that WILL be printed; buttons "print ticked" / "print all shown" (optional: only in-stock codes); new filter chip "💲 ລາຄາ Excel ≠ POS" = codes whose old sticker (Excel price) differs from the POS price = the ones to reprint. Same sticker layout as POS (code + price big on top, name below, no barcode). Nothing is written to the database: pos_live_labels.price (Excel) and POS price 1 stay as they are. Not test-printed on a real roll yet (HTML rendered to an image only).
+// (previous text of this slot, kept) const APP_VERSION = "10.00"; // v10.00 NEW (Tar 2026-12-16, screenshot of CF000275 with two A232 lines "ສະຕັອກບໍ່ພໍ" sitting in the "🕒 ລໍສະລິບ" tab: "why wait for a slip when we have nothing to give the customer?"): an OPEN order that has NO reserved / handed-off item (everything out of stock, cancelled or released, total 0, no bill is sent) is no longer shown under "🕒 ລໍສະລິບ" / "💵 COD". New tab "⚪ ບໍ່ໄດ້ເຄື່ອງ" (same name as the Live CF app bucket) holds them, with a hint line: if stock comes back press "ຈອງຄືນ" / "➕ ເພີ່ມສິນຄ້າ", otherwise "❌ ຍົກເລີກອໍເດີ". Search hits name the new tab. Nothing is cancelled automatically and no data changed. Helper lcfNoGoods(o). Script block syntax checked with node; not clicked in a real browser.
 // (previous text of this slot, kept) const APP_VERSION = "9.99"; // v9.99 NEW (Tar 2026-12-16, phone screenshot of the 📚 ຄັງສິນຄ້າ Live page: "staff upload the pictures on this page but ChatGPT does not cut them — why? must they upload somewhere else?"): the catalog page only stored the raw photo (path cat/...), it never made a ChatGPT job; only the ✨/📷 tab did. NOW every picture saved on this page is sent to ChatGPT automatically (DB trigger trg_catalog_image_packshot on live_catalog_images: any non-"ChatGPT" save of a cat/... picture inserts a live_packshot_jobs row carrying product_id; new column live_packshot_jobs.product_id, lsp_id nullable). pack_finish writes the ChatGPT result into live_catalog_images (updated_by "ChatGPT", skipped by the trigger = no loop) and into the job's Live row, so the packshot replaces the raw photo for EVERY Live. The page shows the raw photo until the result arrives (about 1-2 minutes per picture, one at a time). Text under the page title says so. Works for the old cached page too (it is all server side). Tested in a rolled-back simulation (job created with the code, finish replaces the catalog picture, no second job). 10 pictures of 15/12 (A299 A329 A345 A378 A561 A847 A931-A934) were processed by hand and their results now sit in the catalog too.
 // (previous text of this slot, kept) const APP_VERSION = "9.98"; // v9.98 NEW (Tar 2026-12-16, screenshot of order CF000209: the customer typed L933 instead of A933 and paid 39,000, the order total was 0 so the slip did not match. "the fix must be possible right on the order card, where we already change quantities and remove items, not by hunting the comment in the feed; add a product to the order there"): every editable Live CF order card (open / slip_attached) now has "➕ ເພີ່ມສິນຄ້າໃສ່ອໍເດີນີ້" under the item table. It opens a small window: type a code or a name (A933, 933, ສະຄັບ) -> the codes of THIS Live are listed with price and stock left -> pick quantity -> ➕. Server: new RPC cf_add_item_to_order(order, session_product, qty) = the same stock / promo-cap checks as a comment (cf_create_item), staff path (no per-person comment limit), item fb_comment_id "manual-<uuid>"; 2-minute repeat guard still answers cf_dup. After adding: open order -> the bill + QR is sent again (auto sender or the button); slip_attached order whose slip already covers the new total -> NO new payment message (cf_auto_send_payments skips total <= slip) and a toast says so; otherwise the remaining amount is shown. Tested in a rolled-back simulation on CF000209 (total 0 -> 39,000 = slip, status stays slip_attached, 2nd click = cf_dup). Script blocks syntax checked with node; not clicked in a real browser.
 // (previous text of this slot, kept) const APP_VERSION = "9.97"; // v9.97 NEW (Tar 2026-12-16, "add a search by Facebook name — a keyword, not the full name — e.g. Mork Kpy, to see which state the order is in; now I must scroll bill by bill"): 🧾 ອໍເດີ / ສະລິບ view of Live CF gets a search box above the tabs. It matches a piece of the Facebook name (all names the customer used in this Live's comments, loaded once per Live), the recipient name, CF number, phone, FB id or a product code, ignoring spaces and upper/lower case, across ALL tabs; each hit shows "📍 ຢູ່ແຖບ: …" (which tab / state) above the normal order card. ✕ ລ້າງ goes back to the tabs. Display only, no DB change.
@@ -1857,7 +1858,8 @@ const APP_VERSION = "10.00"; // v10.00 NEW (Tar 2026-12-16, screenshot of CF0002
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "9.99"; // (v9.99 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "10.00"; // (v10.00 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "9.99"; // (v9.99 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.98"; // (v9.98 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.97"; // (v9.97 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.96"; // (v9.96 text kept in the history comment lines of APP_VERSION above)
@@ -2050,7 +2052,8 @@ const APP_VERSION_PREV = "9.99"; // (v9.99 text kept in the history comment line
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "9.98"; // (v9.98 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "9.99"; // (v9.99 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.98"; // (v9.98 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.97"; // (v9.97 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.96"; // (v9.96 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.95"; // (v9.95 text kept in the history comment lines above)
@@ -13963,7 +13966,7 @@ function renderLiveCf(){
 /* ---------- v9.84: 📚 Live catalog (one place for code / name / picture / Excel price, shared by every Live) + per-Live price source ---------- */
 const LCF_PRICE_SRC = [["pos1","🏪 ລາຄາ 1 POS (ໜ້າຮ້ານ)"],["excel","📄 ລາຄາ Excel"]];
 function lcfShopId(){ const L = lcf(); const s = lcfSession(); return (s && s.shop_id) || ((L.sessions||[]).find(x=>x.shop_id)||{}).shop_id || null; }
-function lcfCat(){ const L = lcf(); if(!L.cat) L.cat = {rows:[], loading:false, loaded:false, err:"", q:"", f:"all", sel:new Set(), pq:"", pf:"all"}; return L.cat; }
+function lcfCat(){ const L = lcf(); if(!L.cat) L.cat = {rows:[], loading:false, loaded:false, err:"", q:"", f:"all", sel:new Set(), pq:"", pf:"all"}; if(!L.cat.lsel) L.cat.lsel = new Set(); return L.cat; }
 async function lcfCatLoad(force){
   const C = lcfCat(); if(C.loading || (C.loaded && !force)) return;
   const shop = lcfShopId(); if(!shop){ C.err = "ບໍ່ພົບຮ້ານ"; return; }
@@ -13978,11 +13981,12 @@ function lcfCatMatch(r, q){
 }
 function lcfCatFiltered(q, f){
   const C = lcfCat();
-  return (C.rows||[]).filter(r=>(f==="hidden" ? r.hidden : !r.hidden) && (f==="noimg" ? !r.image : f==="img" ? !!r.image : true) && lcfCatMatch(r, q));
+  return (C.rows||[]).filter(r=>(f==="hidden" ? r.hidden : !r.hidden) && (f==="noimg" ? !r.image : f==="img" ? !!r.image : f==="diff" ? lcfLblDiffers(r) : true) && lcfCatMatch(r, q));
 }
 function lcfCatChips(cur, attr){
   const C = lcfCat(); const vis = (C.rows||[]).filter(r=>!r.hidden);
   const opts = [["all","ທັງໝົດ "+fmt(vis.length)],["noimg","📷 ບໍ່ມີຮູບ "+fmt(vis.filter(r=>!r.image).length)],["img","🖼 ມີຮູບ "+fmt(vis.filter(r=>r.image).length)]];
+  if(attr==="data-cat-f") opts.push(["diff","💲 ລາຄາ Excel ≠ POS "+fmt(vis.filter(lcfLblDiffers).length)]);
   if(attr==="data-cat-f") opts.push(["hidden","🚫 ເຊື່ອງ "+fmt((C.rows||[]).filter(r=>r.hidden).length)]);
   return opts.map(([k,t])=>`<button type="button" class="btn btn-sm ${cur===k?"":"btn-outline"}" ${attr}="${k}">${t}</button>`).join("");
 }
@@ -13991,12 +13995,14 @@ function lcfCatRowsHtml(){
   if(!rows.length) return `<p class="small-muted">ບໍ່ມີລາຍການ</p>`;
   return rows.slice(0, max).map(r=>`
     <div class="cat-row" style="display:flex; gap:10px; align-items:center; padding:8px 0; border-bottom:1px solid var(--border,#eee);">
+      <input type="checkbox" data-cat-lck="${esc(r.label_id)}" ${C.lsel.has(r.label_id)?"checked":""} title="ເລືອກເພື່ອພິມປ້າຍ" style="width:20px; height:20px; flex:none;">
       <div style="width:64px; height:64px; flex:none; border-radius:10px; overflow:hidden; background:#f1ece4; display:flex; align-items:center; justify-content:center;">
         ${r.image ? lcfOvlThumbImg(r.image, 'style="width:100%; height:100%; object-fit:contain;"') : `<b style="font-size:13px; opacity:.6;">${esc(r.code)}</b>`}
       </div>
       <div style="flex:1; min-width:0;">
         <div><b>${esc(r.code)}</b> · ${esc(r.name||"")}</div>
-        <div class="small-muted">📄 Excel ${r.excel_price!=null?fmt(r.excel_price):"—"} · 🏪 ລາຄາ 1 ${fmt(r.price_1||0)} · ສະຕັອກ ${fmt(r.stock||0)}${r.image && !r.own_image ? " · ♻️ ຮູບຈາກ Live ກ່ອນ" : ""}</div>
+        <div class="small-muted">📄 Excel ${r.excel_price!=null?fmt(r.excel_price):"—"} · 🏪 ລາຄາ 1 ${fmt(r.price_1||0)} · ສະຕັອກ ${fmt(r.stock||0)}${lcfLblDiffers(r) ? " · ⚠️ ບໍ່ເທົ່າກັນ" : ""}${r.image && !r.own_image ? " · ♻️ ຮູບຈາກ Live ກ່ອນ" : ""}</div>
+        <div class="small-muted">🖨️ ປ້າຍຈະພິມ: <b>${lcfLblPrice(r, lcfLblCfg().src) ? fmt(lcfLblPrice(r, lcfLblCfg().src))+" ກີບ" : "— (ບໍ່ມີລາຄານີ້)"}</b></div>
       </div>
       <div style="display:flex; gap:4px; flex:none;">
         <label class="btn btn-sm btn-outline" style="cursor:pointer; margin:0;" title="ອັບຮູບ">📷<input type="file" accept="image/*" data-cat-up="${esc(r.product_id)}" style="display:none;"></label>
@@ -14004,6 +14010,114 @@ function lcfCatRowsHtml(){
         ${r.own_image ? `<button type="button" class="btn btn-sm btn-outline" data-cat-delimg="${esc(r.product_id)}" title="ລຶບຮູບ" style="color:#d63a45; border-color:#d63a45;">🗑</button>` : ""}
       </div>
     </div>`).join("") + (rows.length>max ? `<p class="small-muted">ສະແດງ ${max} ຈາກ ${fmt(rows.length)} — ພິມຄົ້ນຫາເພື່ອຊອກ</p>` : "");
+}
+/* ---------- v10.01: 🖨️ print CF stickers (code + price + name) right from the catalog page; the price shown is chosen: POS price 1 (own live) or Excel price (hired live) ---------- */
+const LCF_LBL_PRESETS = {p32:{cols:3, w:32, h:25, hgap:2, vgap:2}, p40:{cols:1, w:40, h:30, hgap:0, vgap:2}};
+function lcfLblCfg(){
+  let s = {}; try{ s = JSON.parse(localStorage.getItem("lcf_label_cfg")||"{}") || {}; }catch(e){}
+  const n = (v, d, a, b)=>{ v = parseFloat(v); return isFinite(v) ? Math.min(b, Math.max(a, v)) : d; };
+  return {preset: LCF_LBL_PRESETS[s.preset] ? s.preset : "p32", src: s.src==="excel" ? "excel" : "pos1", qty: Math.round(n(s.qty, 1, 1, 20)), stockOnly: s.stockOnly!==false, offx: n(s.offx, 0, -20, 20)};
+}
+function lcfLblSave(part){ const c = Object.assign(lcfLblCfg(), part); try{ localStorage.setItem("lcf_label_cfg", JSON.stringify(c)); }catch(e){} return c; }
+function lcfLblPrice(r, src){
+  const e = r.excel_price!=null ? Number(r.excel_price) : 0, p = Number(r.price_1)||0;
+  return src==="excel" ? (e>=1000 ? e : 0) : (p>0 ? p : 0);
+}
+function lcfLblDiffers(r){ const e = r.excel_price!=null ? Number(r.excel_price) : 0; return e>=1000 && e!==(Number(r.price_1)||0); }
+function lcfLblPanelHtml(){
+  const c = lcfLblCfg(); const pr = LCF_LBL_PRESETS[c.preset]; const C = lcfCat();
+  const sel = "height:34px; border:1px solid var(--border,#ccc); border-radius:8px; padding:0 8px; background:var(--card-bg,#fff); color:inherit;";
+  const slots = Array.from({length: pr.cols}, (_,i)=>`<option value="${i+1}">ຊ່ອງທີ ${i+1}${pr.cols===3 ? (i===0?" (ຊ້າຍ)":i===2?" (ຂວາ)":" (ກາງ)") : ""}</option>`).join("");
+  return `<div id="cat-lbl-panel" style="border:1px solid var(--border,#ddd); border-radius:12px; padding:10px; margin:0 0 10px;">
+    <div style="font-weight:800; margin-bottom:6px;">🖨️ ພິມປ້າຍ (ລະຫັດ CF + ລາຄາ + ຊື່ສິນຄ້າ)</div>
+    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px;">
+      <label class="small-muted" style="margin:0;">ລາຄາເທິງປ້າຍ</label>
+      <select id="cat-lbl-src" style="${sel}"><option value="pos1" ${c.src==="pos1"?"selected":""}>🏪 ລາຄາ 1 POS (ໄລຟ໌ເອງ)</option><option value="excel" ${c.src==="excel"?"selected":""}>📄 ລາຄາ Excel (ຈ້າງໄລຟ໌)</option></select>
+      <select id="cat-lbl-preset" style="${sel}"><option value="p32" ${c.preset==="p32"?"selected":""}>32x25 ມມ · 3 ປ້າຍຕໍ່ແຖວ</option><option value="p40" ${c.preset==="p40"?"selected":""}>40x30 ມມ · 1 ປ້າຍຕໍ່ແຖວ</option></select>
+      <select id="cat-lbl-start" style="${sel}" title="ເລີ່ມພິມຢູ່ຊ່ອງໃດ (ເມື່ອແຖວສຸດທ້າຍຄັ້ງກ່ອນເຫຼືອປ້າຍວ່າງ)">${slots}</select>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px;">
+      <label class="small-muted" style="margin:0;">ຈຳນວນປ້າຍຕໍ່ລະຫັດ</label><input type="number" id="cat-lbl-qty" min="1" max="20" value="${c.qty}" style="width:64px; text-align:center;">
+      <label class="small-muted" style="margin:0;">ເລື່ອນຊ້າຍ-ຂວາ (ມມ)</label><input type="number" id="cat-lbl-offx" min="-20" max="20" step="0.5" value="${c.offx}" style="width:70px; text-align:center;">
+      <label style="margin:0; display:flex; gap:6px; align-items:center;"><input type="checkbox" id="cat-lbl-stock" ${c.stockOnly?"checked":""}> ສະເພາະທີ່ມີສະຕັອກ (ໃຊ້ກັບປຸ່ມ "ພິມທັງໝົດທີ່ກອງຢູ່")</label>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+      <button type="button" class="btn btn-sm btn-outline" id="cat-lsel-all">☑️ ເລືອກທັງໝົດທີ່ກອງຢູ່</button>
+      <button type="button" class="btn btn-sm btn-outline" id="cat-lsel-none">⬜ ລ້າງທີ່ເລືອກ</button>
+      <button type="button" class="btn btn-sm" id="cat-lbl-print-sel">🖨️ ພິມທີ່ເລືອກ (${fmt(C.lsel.size)})</button>
+      <button type="button" class="btn btn-sm" id="cat-lbl-print-all">🖨️ ພິມທັງໝົດທີ່ກອງຢູ່ (${fmt(lcfCatFiltered(C.q, C.f).length)})</button>
+    </div>
+    <div class="small-muted" style="margin-top:6px;">ເປີດ "💲 ລາຄາ Excel ≠ POS" ຈະເຫັນສະເພາະລະຫັດທີ່ປ້າຍເກົ່າ (ລາຄາ Excel) ບໍ່ກົງກັບລາຄາ POS — ເຫຼົ່ານັ້ນຄືປ້າຍທີ່ຕ້ອງພິມໃໝ່. ການພິມບໍ່ປ່ຽນລາຄາທີ່ເກັບໄວ້ (ທັງ 2 ລາຄາຍັງຢູ່).</div>
+  </div>`;
+}
+// builds the list of labels [{code,name,price}] — returns {labels, skipNoPrice, rowsUsed}
+function lcfLblCollect(scope){
+  const C = lcfCat(); const c = lcfLblCfg();
+  let rows = scope==="sel" ? (C.rows||[]).filter(r=>C.lsel.has(r.label_id)) : lcfCatFiltered(C.q, C.f);
+  if(scope!=="sel" && c.stockOnly) rows = rows.filter(r=>Number(r.stock)>0);
+  const labels = []; let skipNoPrice = 0, used = 0;
+  rows.forEach(r=>{
+    const price = lcfLblPrice(r, c.src);
+    if(!price){ skipNoPrice++; return; }
+    used++;
+    for(let i=0; i<c.qty; i++) labels.push({code:r.code, name:r.name||"", price});
+  });
+  return {labels, skipNoPrice, used};
+}
+function lcfLblCellHtml(l){
+  if(!l) return '<div class="bcl bcl-empty"></div>';
+  return `<div class="bcl bcl-live"><div class="bcl-lr"><span class="bcl-code">${esc(l.code)}</span><span class="bcl-lp">${fmt(l.price)} <small>ກີບ</small></span></div><div class="bcl-nw"><div class="bcl-n">${esc(l.name)}</div></div></div>`;
+}
+function lcfLblCss(pr, offx){
+  const k = Math.max(0.7, Math.min(pr.w/32, pr.h/25)).toFixed(3);
+  const pgw = pr.cols*pr.w + (pr.cols-1)*pr.hgap, pgh = pr.h + pr.vgap;
+  return `@page{size:${pgw}mm ${pgh}mm;margin:0}
+    html,body{margin:0;padding:0;background:#fff;font-family:'Phetsarath OT','Phetsarath','Saysettha OT','Noto Sans Lao',sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .bcr{display:flex;gap:${pr.hgap}mm;width:${pgw}mm;height:${(pgh-0.3).toFixed(2)}mm;overflow:hidden;position:relative;left:${offx}mm;page-break-after:always;break-after:page}
+    .bcr:last-child{page-break-after:auto;break-after:auto}
+    .bcl{width:${pr.w}mm;height:${pr.h}mm;box-sizing:border-box;--k:${k};padding:calc(0.8mm*var(--k)) calc(1mm*var(--k));overflow:hidden;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;text-align:center;flex:none;background:#fff;color:#000}
+    .bcl-n{font-size:calc(3.4mm*var(--k));line-height:1.3;font-weight:700;max-height:calc(8.5mm*var(--k));overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word;width:100%}
+    .bcl-nw{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+    .bcl-lr{display:flex;align-items:baseline;justify-content:space-between;gap:1mm;white-space:nowrap;margin-bottom:calc(0.6mm*var(--k))}
+    .bcl-code{font-size:calc(7mm*var(--k)*var(--f,1));line-height:1.15;font-weight:700}
+    .bcl-lp{font-size:calc(5.2mm*var(--k)*var(--f,1));line-height:1.15;font-weight:700;margin-left:auto}
+    .bcl-lp small{font-size:calc(2.8mm*var(--k)*var(--f,1))}`;
+}
+function lcfLblDocHtml(labels, pr, offx, startSlot){
+  const arr = new Array(Math.max(0, Math.min(pr.cols, startSlot)-1)).fill(null).concat(labels);
+  const rows = [];
+  for(let i=0; i<arr.length; i+=pr.cols){ const row = arr.slice(i, i+pr.cols); while(row.length<pr.cols) row.push(null); rows.push(row); }
+  return `<html><head><meta charset="utf-8"><title>ພິມປ້າຍ CF</title>
+    <link href="https://fonts.googleapis.com/css2?family=Phetsarath:wght@400;700&display=swap" rel="stylesheet">
+    <style>${lcfLblCss(pr, offx)}</style></head><body>${rows.map(r=>`<div class="bcr">${r.map(lcfLblCellHtml).join("")}</div>`).join("")}</body></html>`;
+}
+// shrink the "code + price" line step by step only on labels that overflow
+function lcfLblFit(doc){
+  doc.querySelectorAll(".bcl-lr").forEach(r=>{
+    let f = 1, n = 0; r.style.setProperty("--f", "1");
+    while(r.scrollWidth > r.clientWidth + 0.5 && f > 0.45 && n < 40){ f -= 0.03; r.style.setProperty("--f", f.toFixed(2)); n++; }
+  });
+}
+async function lcfLblPrint(scope){
+  const c = lcfLblCfg(); const pr = LCF_LBL_PRESETS[c.preset];
+  const {labels, skipNoPrice, used} = lcfLblCollect(scope);
+  if(!labels.length){ showToast(scope==="sel" ? "⚠️ ຍັງບໍ່ໄດ້ຕິກເລືອກລະຫັດ (ຫຼືບໍ່ມີລາຄານີ້)" : "⚠️ ບໍ່ມີລະຫັດໃຫ້ພິມ", "error"); return; }
+  if(labels.length > 1500){ showToast("⚠️ ຈະໄດ້ "+fmt(labels.length)+" ປ້າຍ — ຫຼາຍເກີນ (ສູງສຸດ 1,500 ຕໍ່ເທື່ອ). ຕິກເລືອກໜ້ອຍລົງ ຫຼືແບ່ງພິມ", "error"); return; }
+  const srcTxt = c.src==="excel" ? "ລາຄາ Excel" : "ລາຄາ 1 POS";
+  if(!await customConfirm("ພິມ "+fmt(labels.length)+" ປ້າຍ ("+fmt(used)+" ລະຫັດ) ດ້ວຍ "+srcTxt+(skipNoPrice ? "\n(ຂ້າມ "+fmt(skipNoPrice)+" ລະຫັດທີ່ບໍ່ມີລາຄານີ້)" : "")+"\nຂະໜາດ "+pr.w+"x"+pr.h+" ມມ ຕໍ່ໄປ?")) return;
+  const slotEl = document.getElementById("cat-lbl-start");
+  const start = Math.max(1, Math.min(pr.cols, parseInt(slotEl && slotEl.value, 10) || 1));
+  const win = window.open("", "_blank");
+  if(!win){ showToast("⚠️ ເປີດໜ້າຕ່າງພິມບໍ່ໄດ້ — ອະນຸຍາດ popup ໃນ browser ກ່ອນ", "error"); return; }
+  win.document.write(lcfLblDocHtml(labels, pr, c.offx, start)); win.document.close();
+  win.onload = ()=>{
+    const fr = (win.document.fonts && win.document.fonts.ready) ? win.document.fonts.ready : Promise.resolve();
+    Promise.race([fr, new Promise(r=>setTimeout(r, 1500))]).then(()=>setTimeout(()=>{ try{ lcfLblFit(win.document); }catch(e){} try{ win.focus(); win.print(); }catch(e){} }, 300));
+  };
+}
+function lcfLblBarRefresh(){
+  const C = lcfCat(); const b = document.getElementById("cat-lbl-print-sel"); if(b) b.textContent = "🖨️ ພິມທີ່ເລືອກ ("+fmt(C.lsel.size)+")";
+  const a = document.getElementById("cat-lbl-print-all"); if(a) a.textContent = "🖨️ ພິມທັງໝົດທີ່ກອງຢູ່ ("+fmt(lcfCatFiltered(C.q, C.f).length)+")";
 }
 function renderLcfCatalog(){
   const C = lcfCat();
@@ -14017,6 +14131,7 @@ function renderLcfCatalog(){
       <button type="button" class="btn btn-sm btn-outline" id="cat-reload">🔄</button>
     </div>
     <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;">${lcfCatChips(C.f, "data-cat-f")}</div>
+    ${lcfLblPanelHtml()}
     ${C.err ? `<p style="color:var(--danger);">⚠️ ${esc(C.err)}</p>` : ""}
     <div id="cat-body">${C.loading && !C.loaded ? `<p class="small-muted">ກຳລັງໂຫຼດ...</p>` : lcfCatRowsHtml()}</div>
   </div>`;
@@ -14103,6 +14218,10 @@ function lcfCatHook(){
     const di = e.target.closest("[data-cat-delimg]"); if(di){ lcfCatDelImg(di.getAttribute("data-cat-delimg")); return; }
     const pf = e.target.closest("[data-catp-f]"); if(pf){ C.pf = pf.getAttribute("data-catp-f"); lcfCatPickRefresh(); return; }
     if(e.target.closest("#cat-reload")){ lcfCatLoad(true).then(render); return; }
+    if(e.target.closest("#cat-lsel-all")){ lcfCatFiltered(C.q, C.f).forEach(r=>C.lsel.add(r.label_id)); render(); return; }
+    if(e.target.closest("#cat-lsel-none")){ C.lsel.clear(); render(); return; }
+    if(e.target.closest("#cat-lbl-print-sel")){ lcfLblPrint("sel"); return; }
+    if(e.target.closest("#cat-lbl-print-all")){ lcfLblPrint("all"); return; }
     if(e.target.closest("#catp-all")){ lcfCatPickRows().forEach(r=>{ if(!r.inLive) C.sel.add(r.label_id); }); lcfCatPickRefresh(); return; }
     if(e.target.closest("#catp-none")){ C.sel.clear(); lcfCatPickRefresh(); return; }
     if(e.target.closest("#catp-add")){ lcfCatPickAdd(); return; }
@@ -14125,13 +14244,20 @@ function lcfCatHook(){
       return;
     }
     if(e.target.id==="cat-up-many"){ lcfCatUploadMany(e.target.files); return; }
+    const lck = e.target.getAttribute && e.target.getAttribute("data-cat-lck");
+    if(lck){ if(e.target.checked) C.lsel.add(lck); else C.lsel.delete(lck); lcfLblBarRefresh(); return; }
+    if(e.target.id==="cat-lbl-src"){ lcfLblSave({src: e.target.value}); render(); return; }
+    if(e.target.id==="cat-lbl-preset"){ lcfLblSave({preset: e.target.value}); render(); return; }
+    if(e.target.id==="cat-lbl-qty"){ lcfLblSave({qty: e.target.value}); return; }
+    if(e.target.id==="cat-lbl-offx"){ lcfLblSave({offx: e.target.value}); return; }
+    if(e.target.id==="cat-lbl-stock"){ lcfLblSave({stockOnly: e.target.checked}); lcfLblBarRefresh(); return; }
     const ck = e.target.getAttribute && e.target.getAttribute("data-catp-ck");
     if(ck){ if(e.target.checked) C.sel.add(ck); else C.sel.delete(ck); const b = document.getElementById("catp-add"); if(b) b.textContent = "➕ ເພີ່ມ "+C.sel.size+" ລະຫັດເຂົ້າ Live"; return; }
   });
   document.addEventListener("input", e=>{
     if(STATE.page!=="liveCf" || !e.target) return;
     const C = lcfCat();
-    if(e.target.id==="cat-q"){ C.q = e.target.value; const b = document.getElementById("cat-body"); if(b) b.innerHTML = lcfCatRowsHtml(); return; }
+    if(e.target.id==="cat-q"){ C.q = e.target.value; const b = document.getElementById("cat-body"); if(b) b.innerHTML = lcfCatRowsHtml(); lcfLblBarRefresh(); return; }
     if(e.target.id==="catp-q"){ C.pq = e.target.value; lcfCatPickRefresh(true); return; }
   });
 }
