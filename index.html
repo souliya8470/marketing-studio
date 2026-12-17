@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "10.02"; // v10.02 NEW (Tar 2026-12-17, phone photo of the print confirm saying "32x25": "pull ALL the sticker functions of POS so the size can be chosen, the sticker size really used is 40x30"): the 🖨️ ພິມປ້າຍ box now has the same sticker settings as POS: size select 40x30 (NEW DEFAULT, 1 per row) / 32x25 (3 per row) / ກຳນົດເອງ with fields labels per row, width, height, horizontal gap, vertical gap (mm), plus tick boxes "show name" / "show price", left-right shift, qty per code, start slot. Settings are kept in this browser under the new key lcf_label_cfg2 (the v10.01 key lcf_label_cfg is ignored, so everyone starts on 40x30). Printing code takes name/price flags into the sticker. Not test-printed on the real roll.
+const APP_VERSION = "10.03"; // v10.03 NEW (Tar 2026-12-17, photo of the 🖨️ box: "where do I choose the price, I do not see it"): the price choice was a small plain select that looked like an empty box and its label was faint. NOW step "① ເລືອກລາຄາທີ່ຈະພິມເທິງປ້າຍ" shows two big buttons (🏪 POS price 1 / 📄 Excel price) with ✅ on the chosen one, step "② size + start slot" below; the selects no longer stretch to full width. Same behaviour and storage as v10.02.
+// (previous text of this slot, kept) const APP_VERSION = "10.02"; // v10.02 NEW (Tar 2026-12-17, phone photo of the print confirm saying "32x25": "pull ALL the sticker functions of POS so the size can be chosen, the sticker size really used is 40x30"): the 🖨️ ພິມປ້າຍ box now has the same sticker settings as POS: size select 40x30 (NEW DEFAULT, 1 per row) / 32x25 (3 per row) / ກຳນົດເອງ with fields labels per row, width, height, horizontal gap, vertical gap (mm), plus tick boxes "show name" / "show price", left-right shift, qty per code, start slot. Settings are kept in this browser under the new key lcf_label_cfg2 (the v10.01 key lcf_label_cfg is ignored, so everyone starts on 40x30). Printing code takes name/price flags into the sticker. Not test-printed on the real roll.
 // (previous text of this slot, kept) const APP_VERSION = "10.01"; // v10.01 NEW (Tar 2026-12-17, "the stickers glued on the goods were printed in POS with the Excel price we added when another shop hosted our Live; now we sell at the POS price. We need BOTH prices kept, be able to choose which one is printed, and print right from the Live CF page without going out to POS"): the 📚 ຄັງສິນຄ້າ Live page has a new box "🖨️ ພິມປ້າຍ": choose the price on the sticker (🏪 POS price 1 = own live, default / 📄 Excel price = hired live; the choice is remembered in this browser), size preset (32x25 x3 per row like roll GG-9200BL / 40x30), quantity per code, left-right shift (mm), start slot; each catalog row has a tick box and shows the price that WILL be printed; buttons "print ticked" / "print all shown" (optional: only in-stock codes); new filter chip "💲 ລາຄາ Excel ≠ POS" = codes whose old sticker (Excel price) differs from the POS price = the ones to reprint. Same sticker layout as POS (code + price big on top, name below, no barcode). Nothing is written to the database: pos_live_labels.price (Excel) and POS price 1 stay as they are. Not test-printed on a real roll yet (HTML rendered to an image only).
 // (previous text of this slot, kept) const APP_VERSION = "10.00"; // v10.00 NEW (Tar 2026-12-16, screenshot of CF000275 with two A232 lines "ສະຕັອກບໍ່ພໍ" sitting in the "🕒 ລໍສະລິບ" tab: "why wait for a slip when we have nothing to give the customer?"): an OPEN order that has NO reserved / handed-off item (everything out of stock, cancelled or released, total 0, no bill is sent) is no longer shown under "🕒 ລໍສະລິບ" / "💵 COD". New tab "⚪ ບໍ່ໄດ້ເຄື່ອງ" (same name as the Live CF app bucket) holds them, with a hint line: if stock comes back press "ຈອງຄືນ" / "➕ ເພີ່ມສິນຄ້າ", otherwise "❌ ຍົກເລີກອໍເດີ". Search hits name the new tab. Nothing is cancelled automatically and no data changed. Helper lcfNoGoods(o). Script block syntax checked with node; not clicked in a real browser.
 // (previous text of this slot, kept) const APP_VERSION = "9.99"; // v9.99 NEW (Tar 2026-12-16, phone screenshot of the 📚 ຄັງສິນຄ້າ Live page: "staff upload the pictures on this page but ChatGPT does not cut them — why? must they upload somewhere else?"): the catalog page only stored the raw photo (path cat/...), it never made a ChatGPT job; only the ✨/📷 tab did. NOW every picture saved on this page is sent to ChatGPT automatically (DB trigger trg_catalog_image_packshot on live_catalog_images: any non-"ChatGPT" save of a cat/... picture inserts a live_packshot_jobs row carrying product_id; new column live_packshot_jobs.product_id, lsp_id nullable). pack_finish writes the ChatGPT result into live_catalog_images (updated_by "ChatGPT", skipped by the trigger = no loop) and into the job's Live row, so the packshot replaces the raw photo for EVERY Live. The page shows the raw photo until the result arrives (about 1-2 minutes per picture, one at a time). Text under the page title says so. Works for the old cached page too (it is all server side). Tested in a rolled-back simulation (job created with the code, finish replaces the catalog picture, no second job). 10 pictures of 15/12 (A299 A329 A345 A378 A561 A847 A931-A934) were processed by hand and their results now sit in the catalog too.
@@ -1859,7 +1860,8 @@ const APP_VERSION = "10.02"; // v10.02 NEW (Tar 2026-12-17, phone photo of the p
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "10.01"; // (v10.01 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "10.02"; // (v10.02 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "10.01"; // (v10.01 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "10.00"; // (v10.00 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.99"; // (v9.99 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.98"; // (v9.98 text kept in the history comment lines of APP_VERSION above)
@@ -2054,7 +2056,8 @@ const APP_VERSION_PREV = "10.01"; // (v10.01 text kept in the history comment li
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "10.00"; // (v10.00 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "10.01"; // (v10.01 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "10.00"; // (v10.00 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.99"; // (v9.99 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.98"; // (v9.98 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.97"; // (v9.97 text kept in the history comment lines above)
@@ -14035,13 +14038,19 @@ function lcfLblPrice(r, src){
 function lcfLblDiffers(r){ const e = r.excel_price!=null ? Number(r.excel_price) : 0; return e>=1000 && e!==(Number(r.price_1)||0); }
 function lcfLblPanelHtml(){
   const c = lcfLblCfg(); const pr = lcfLblGeom(c); const C = lcfCat();
-  const sel = "height:34px; border:1px solid var(--border,#ccc); border-radius:8px; padding:0 8px; background:var(--card-bg,#fff); color:inherit;";
+  const sel = "height:34px; width:auto; max-width:260px; border:1px solid var(--border,#ccc); border-radius:8px; padding:0 8px; background:var(--card-bg,#fff); color:inherit;";
   const slots = Array.from({length: pr.cols}, (_,i)=>`<option value="${i+1}">ຊ່ອງທີ ${i+1}${pr.cols===3 ? (i===0?" (ຊ້າຍ)":i===2?" (ຂວາ)":" (ກາງ)") : ""}</option>`).join("");
   return `<div id="cat-lbl-panel" style="border:1px solid var(--border,#ddd); border-radius:12px; padding:10px; margin:0 0 10px;">
     <div style="font-weight:800; margin-bottom:6px;">🖨️ ພິມປ້າຍ (ລະຫັດ CF + ລາຄາ + ຊື່ສິນຄ້າ)</div>
+    <div style="margin-bottom:10px;">
+      <div style="font-weight:800; margin-bottom:4px;">① ເລືອກລາຄາທີ່ຈະພິມເທິງປ້າຍ</div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        <button type="button" class="btn ${c.src==="pos1"?"":"btn-outline"}" data-cat-src="pos1" style="font-size:15px; padding:10px 16px;">${c.src==="pos1"?"✅ ":""}🏪 ລາຄາ 1 POS (ໄລຟ໌ເອງ)</button>
+        <button type="button" class="btn ${c.src==="excel"?"":"btn-outline"}" data-cat-src="excel" style="font-size:15px; padding:10px 16px;">${c.src==="excel"?"✅ ":""}📄 ລາຄາ Excel (ຈ້າງໄລຟ໌)</button>
+      </div>
+    </div>
+    <div style="font-weight:800; margin-bottom:4px;">② ຂະໜາດປ້າຍ ແລະ ຊ່ອງເລີ່ມພິມ</div>
     <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px;">
-      <label class="small-muted" style="margin:0;">ລາຄາເທິງປ້າຍ</label>
-      <select id="cat-lbl-src" style="${sel}"><option value="pos1" ${c.src==="pos1"?"selected":""}>🏪 ລາຄາ 1 POS (ໄລຟ໌ເອງ)</option><option value="excel" ${c.src==="excel"?"selected":""}>📄 ລາຄາ Excel (ຈ້າງໄລຟ໌)</option></select>
       <select id="cat-lbl-preset" style="${sel}"><option value="p40" ${c.preset==="p40"?"selected":""}>40x30 ມມ · 1 ປ້າຍຕໍ່ແຖວ</option><option value="p32" ${c.preset==="p32"?"selected":""}>32x25 ມມ · 3 ປ້າຍຕໍ່ແຖວ</option><option value="custom" ${c.preset==="custom"?"selected":""}>ກຳນົດເອງ</option></select>
       <select id="cat-lbl-start" style="${sel}" title="ເລີ່ມພິມຢູ່ຊ່ອງໃດ (ເມື່ອແຖວສຸດທ້າຍຄັ້ງກ່ອນເຫຼືອປ້າຍວ່າງ)">${slots}</select>
     </div>
@@ -14232,6 +14241,7 @@ function lcfCatHook(){
     const di = e.target.closest("[data-cat-delimg]"); if(di){ lcfCatDelImg(di.getAttribute("data-cat-delimg")); return; }
     const pf = e.target.closest("[data-catp-f]"); if(pf){ C.pf = pf.getAttribute("data-catp-f"); lcfCatPickRefresh(); return; }
     if(e.target.closest("#cat-reload")){ lcfCatLoad(true).then(render); return; }
+    const sb = e.target.closest("[data-cat-src]"); if(sb){ lcfLblSave({src: sb.getAttribute("data-cat-src")}); render(); return; }
     if(e.target.closest("#cat-lsel-all")){ lcfCatFiltered(C.q, C.f).forEach(r=>C.lsel.add(r.label_id)); render(); return; }
     if(e.target.closest("#cat-lsel-none")){ C.lsel.clear(); render(); return; }
     if(e.target.closest("#cat-lbl-print-sel")){ lcfLblPrint("sel"); return; }
