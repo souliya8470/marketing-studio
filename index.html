@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "10.04"; // v10.04 FIX (Tar 2026-12-17, "the logo background is still not cut although ✂️ is ticked"): the ✂️ checkbox only acts when a logo is UPLOADED; the logo in use (uploaded 11/12 as JPG, before auto-cut existed) was never cut. ✨ ລູກຫຼິ້ນໃນໄລຟ໌ → 🖼️ ໂລໂກ້ຮ້ານ now has an orange button "✂️ ຕັດພື້ນຫຼັງໂລໂກ້ນີ້": it downloads the current logo, runs the same background cut (lcfFxLogoPrep) and uploads it as a new PNG, then the OBS fx page shows the new one (lcfFxCutCurrentLogo -> lcfFxUploadLogo(file, forceCut)). Checkbox label now says "(ຕອນອັບໂຫຼດ)".
+const APP_VERSION = "10.05"; // v10.05 NEW (Tar 2026-12-17, "can each of the 5 live extras be placed freely? I want to move the logo higher — one OBS source each?"): overlay/fx.html v1.2 takes &only=logo|cd|pop|frame|screen|guide and &no=…; with &only=logo the logo fills its own Browser source, so it is moved/sized freely in OBS. ✨ ລູກຫຼິ້ນໃນໄລຟ໌ header gets 🔗 ລິ້ງແຍກ buttons 🖼️ ໂລໂກ້ / ⏱️ ນັບຖອຍຫຼັງ / 🎉 ແຈ້ງ CF that copy the OBS link + &fx=1&only=<part> (toast reminds to add &no=<part> to the big fx source).
+// (previous text of this slot, kept) const APP_VERSION = "10.04"; // v10.04 FIX (Tar 2026-12-17, "the logo background is still not cut although ✂️ is ticked"): the ✂️ checkbox only acts when a logo is UPLOADED; the logo in use (uploaded 11/12 as JPG, before auto-cut existed) was never cut. ✨ ລູກຫຼິ້ນໃນໄລຟ໌ → 🖼️ ໂລໂກ້ຮ້ານ now has an orange button "✂️ ຕັດພື້ນຫຼັງໂລໂກ້ນີ້": it downloads the current logo, runs the same background cut (lcfFxLogoPrep) and uploads it as a new PNG, then the OBS fx page shows the new one (lcfFxCutCurrentLogo -> lcfFxUploadLogo(file, forceCut)). Checkbox label now says "(ຕອນອັບໂຫຼດ)".
 // (previous text of this slot, kept) const APP_VERSION = "10.03"; // v10.03 NEW (Tar 2026-12-17, photo of the 🖨️ box: "where do I choose the price, I do not see it"): the price choice was a small plain select that looked like an empty box and its label was faint. NOW step "① ເລືອກລາຄາທີ່ຈະພິມເທິງປ້າຍ" shows two big buttons (🏪 POS price 1 / 📄 Excel price) with ✅ on the chosen one, step "② size + start slot" below; the selects no longer stretch to full width. Same behaviour and storage as v10.02.
 // (previous text of this slot, kept) const APP_VERSION = "10.02"; // v10.02 NEW (Tar 2026-12-17, phone photo of the print confirm saying "32x25": "pull ALL the sticker functions of POS so the size can be chosen, the sticker size really used is 40x30"): the 🖨️ ພິມປ້າຍ box now has the same sticker settings as POS: size select 40x30 (NEW DEFAULT, 1 per row) / 32x25 (3 per row) / ກຳນົດເອງ with fields labels per row, width, height, horizontal gap, vertical gap (mm), plus tick boxes "show name" / "show price", left-right shift, qty per code, start slot. Settings are kept in this browser under the new key lcf_label_cfg2 (the v10.01 key lcf_label_cfg is ignored, so everyone starts on 40x30). Printing code takes name/price flags into the sticker. Not test-printed on the real roll.
 // (previous text of this slot, kept) const APP_VERSION = "10.01"; // v10.01 NEW (Tar 2026-12-17, "the stickers glued on the goods were printed in POS with the Excel price we added when another shop hosted our Live; now we sell at the POS price. We need BOTH prices kept, be able to choose which one is printed, and print right from the Live CF page without going out to POS"): the 📚 ຄັງສິນຄ້າ Live page has a new box "🖨️ ພິມປ້າຍ": choose the price on the sticker (🏪 POS price 1 = own live, default / 📄 Excel price = hired live; the choice is remembered in this browser), size preset (32x25 x3 per row like roll GG-9200BL / 40x30), quantity per code, left-right shift (mm), start slot; each catalog row has a tick box and shows the price that WILL be printed; buttons "print ticked" / "print all shown" (optional: only in-stock codes); new filter chip "💲 ລາຄາ Excel ≠ POS" = codes whose old sticker (Excel price) differs from the POS price = the ones to reprint. Same sticker layout as POS (code + price big on top, name below, no barcode). Nothing is written to the database: pos_live_labels.price (Excel) and POS price 1 stay as they are. Not test-printed on a real roll yet (HTML rendered to an image only).
@@ -1861,7 +1862,7 @@ const APP_VERSION = "10.04"; // v10.04 FIX (Tar 2026-12-17, "the logo background
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "10.03"; // (v10.03 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "10.04"; // (v10.04 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "10.01"; // (v10.01 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "10.00"; // (v10.00 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.99"; // (v9.99 text kept in the history comment lines of APP_VERSION above)
@@ -2057,7 +2058,7 @@ const APP_VERSION_PREV = "10.03"; // (v10.03 text kept in the history comment li
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "10.02"; // (v10.02 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "10.03"; // (v10.03 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "10.00"; // (v10.00 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.99"; // (v9.99 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.98"; // (v9.98 text kept in the history comment lines above)
@@ -16609,6 +16610,10 @@ function lcfFxHtml(s){
     <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding-bottom:8px;">
       <b>✨ ລູກຫຼິ້ນໃນໄລຟ໌</b>
       <button type="button" class="btn btn-sm btn-outline" data-fx-act="copy">📋 ກ໊ອບລິ້ງລູກຫຼິ້ນ (OBS)</button>
+      <span class="small-muted" title="ແຕ່ລະອັນເປັນ Browser ແຍກໃນ OBS: ລາກ ຍ້າຍ ຂະຫຍາຍໄດ້ອິດສະຫຼະ">🔗 ລິ້ງແຍກ (ຍ້າຍ/ຂະຫຍາຍເອງໃນ OBS):</span>
+      <button type="button" class="btn btn-sm btn-outline" data-fx-act="copy-logo">🖼️ ໂລໂກ້</button>
+      <button type="button" class="btn btn-sm btn-outline" data-fx-act="copy-cd">⏱️ ນັບຖອຍຫຼັງ</button>
+      <button type="button" class="btn btn-sm btn-outline" data-fx-act="copy-pop">🎉 ແຈ້ງ CF</button>
       <span class="small-muted">ໃນ OBS: Browser ໃໝ່ 1 ອັນ, ຂະໜາດເທົ່າຈໍ (1080 × 1920 ແນວຕັ້ງ), ໄວ້ເທິງສຸດ. ທຸກຢ່າງລຸ່ມນີ້ຂຶ້ນຜ່ານ Browser ດຽວນີ້.</span>
     </div>
     <div style="${row}"><b>📐 ເສັ້ນຂອບປອດໄພ</b> ${onb("guide", f.guide.on, f.guide.on ? "ເປີດຢູ່ — ⚠️ ລູກຄ້າເຫັນນຳ, ປິດກ່ອນໄລຟ໌" : "ປິດ")}
@@ -16671,6 +16676,10 @@ async function lcfFxAct(kind, arg){
   if(kind==="cd") return lcfFxSave(f=>{ lcfFxReadForm(f); f.cd.on = true; f.cd.end = Date.now() + Number(arg)*60000; }, "⏱️ ເລີ່ມນັບຖອຍຫຼັງ "+arg+" ນາທີ");
   if(kind==="cdstop") return lcfFxSave(f=>{ f.cd.on = false; }, "⏹ ຢຸດນັບຖອຍຫຼັງແລ້ວ");
   if(kind==="logocut") return lcfFxCutCurrentLogo(); // v10.04
+  // v10.05: one part per OBS Browser source (fx.html &only=); the full-screen fx source then needs &no=<part> so it is not drawn twice
+  if(kind==="copy-logo" || kind==="copy-cd" || kind==="copy-pop"){ const part = kind.slice(5);
+    copyText(lcfOvlUrl(s) + "&fx=1&only=" + part);
+    showToast("📋 ກ໊ອບລິ້ງແຍກ " + ({logo:"ໂລໂກ້", cd:"ນັບຖອຍຫຼັງ", pop:"ແຈ້ງ CF"}[part]) + " ແລ້ວ — ໃນ OBS ເພີ່ມ Browser ໃໝ່. ແລະ ໃນ Browser ລູກຫຼິ້ນອັນໃຫຍ່ ຕື່ມ &no=" + part + " ທ້າຍລິ້ງ ບໍ່ໃຫ້ຂຶ້ນຊ້ຳ"); return; }
   if(kind==="scr") return lcfFxSave(f=>{ lcfFxReadForm(f); f.screen.mode = arg; }, arg==="none" ? "❌ ປິດໜ້າຈໍເຕັມແລ້ວ" : "📺 ສະແດງໜ້າຈໍເຕັມແລ້ວ");
   if(["pop","stock","logo","frame","guide"].includes(kind)) return lcfFxSave(f=>{ lcfFxReadForm(f);
     if(kind==="logo" && !f.logo.path && !f.logo.on){ showToast("⚠️ ອັບໂຫຼດໂລໂກ້ກ່ອນ", "error"); throw new Error("nologo"); }
