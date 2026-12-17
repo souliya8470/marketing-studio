@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "10.03"; // v10.03 NEW (Tar 2026-12-17, photo of the 🖨️ box: "where do I choose the price, I do not see it"): the price choice was a small plain select that looked like an empty box and its label was faint. NOW step "① ເລືອກລາຄາທີ່ຈະພິມເທິງປ້າຍ" shows two big buttons (🏪 POS price 1 / 📄 Excel price) with ✅ on the chosen one, step "② size + start slot" below; the selects no longer stretch to full width. Same behaviour and storage as v10.02.
+const APP_VERSION = "10.04"; // v10.04 FIX (Tar 2026-12-17, "the logo background is still not cut although ✂️ is ticked"): the ✂️ checkbox only acts when a logo is UPLOADED; the logo in use (uploaded 11/12 as JPG, before auto-cut existed) was never cut. ✨ ລູກຫຼິ້ນໃນໄລຟ໌ → 🖼️ ໂລໂກ້ຮ້ານ now has an orange button "✂️ ຕັດພື້ນຫຼັງໂລໂກ້ນີ້": it downloads the current logo, runs the same background cut (lcfFxLogoPrep) and uploads it as a new PNG, then the OBS fx page shows the new one (lcfFxCutCurrentLogo -> lcfFxUploadLogo(file, forceCut)). Checkbox label now says "(ຕອນອັບໂຫຼດ)".
+// (previous text of this slot, kept) const APP_VERSION = "10.03"; // v10.03 NEW (Tar 2026-12-17, photo of the 🖨️ box: "where do I choose the price, I do not see it"): the price choice was a small plain select that looked like an empty box and its label was faint. NOW step "① ເລືອກລາຄາທີ່ຈະພິມເທິງປ້າຍ" shows two big buttons (🏪 POS price 1 / 📄 Excel price) with ✅ on the chosen one, step "② size + start slot" below; the selects no longer stretch to full width. Same behaviour and storage as v10.02.
 // (previous text of this slot, kept) const APP_VERSION = "10.02"; // v10.02 NEW (Tar 2026-12-17, phone photo of the print confirm saying "32x25": "pull ALL the sticker functions of POS so the size can be chosen, the sticker size really used is 40x30"): the 🖨️ ພິມປ້າຍ box now has the same sticker settings as POS: size select 40x30 (NEW DEFAULT, 1 per row) / 32x25 (3 per row) / ກຳນົດເອງ with fields labels per row, width, height, horizontal gap, vertical gap (mm), plus tick boxes "show name" / "show price", left-right shift, qty per code, start slot. Settings are kept in this browser under the new key lcf_label_cfg2 (the v10.01 key lcf_label_cfg is ignored, so everyone starts on 40x30). Printing code takes name/price flags into the sticker. Not test-printed on the real roll.
 // (previous text of this slot, kept) const APP_VERSION = "10.01"; // v10.01 NEW (Tar 2026-12-17, "the stickers glued on the goods were printed in POS with the Excel price we added when another shop hosted our Live; now we sell at the POS price. We need BOTH prices kept, be able to choose which one is printed, and print right from the Live CF page without going out to POS"): the 📚 ຄັງສິນຄ້າ Live page has a new box "🖨️ ພິມປ້າຍ": choose the price on the sticker (🏪 POS price 1 = own live, default / 📄 Excel price = hired live; the choice is remembered in this browser), size preset (32x25 x3 per row like roll GG-9200BL / 40x30), quantity per code, left-right shift (mm), start slot; each catalog row has a tick box and shows the price that WILL be printed; buttons "print ticked" / "print all shown" (optional: only in-stock codes); new filter chip "💲 ລາຄາ Excel ≠ POS" = codes whose old sticker (Excel price) differs from the POS price = the ones to reprint. Same sticker layout as POS (code + price big on top, name below, no barcode). Nothing is written to the database: pos_live_labels.price (Excel) and POS price 1 stay as they are. Not test-printed on a real roll yet (HTML rendered to an image only).
 // (previous text of this slot, kept) const APP_VERSION = "10.00"; // v10.00 NEW (Tar 2026-12-16, screenshot of CF000275 with two A232 lines "ສະຕັອກບໍ່ພໍ" sitting in the "🕒 ລໍສະລິບ" tab: "why wait for a slip when we have nothing to give the customer?"): an OPEN order that has NO reserved / handed-off item (everything out of stock, cancelled or released, total 0, no bill is sent) is no longer shown under "🕒 ລໍສະລິບ" / "💵 COD". New tab "⚪ ບໍ່ໄດ້ເຄື່ອງ" (same name as the Live CF app bucket) holds them, with a hint line: if stock comes back press "ຈອງຄືນ" / "➕ ເພີ່ມສິນຄ້າ", otherwise "❌ ຍົກເລີກອໍເດີ". Search hits name the new tab. Nothing is cancelled automatically and no data changed. Helper lcfNoGoods(o). Script block syntax checked with node; not clicked in a real browser.
@@ -1860,7 +1861,7 @@ const APP_VERSION = "10.03"; // v10.03 NEW (Tar 2026-12-17, photo of the 🖨️
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "10.02"; // (v10.02 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "10.03"; // (v10.03 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "10.01"; // (v10.01 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "10.00"; // (v10.00 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.99"; // (v9.99 text kept in the history comment lines of APP_VERSION above)
@@ -2056,7 +2057,7 @@ const APP_VERSION_PREV = "10.02"; // (v10.02 text kept in the history comment li
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "10.01"; // (v10.01 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "10.02"; // (v10.02 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "10.00"; // (v10.00 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.99"; // (v9.99 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.98"; // (v9.98 text kept in the history comment lines above)
@@ -16631,7 +16632,8 @@ function lcfFxHtml(s){
     <div style="${row}"><b>🖼️ ໂລໂກ້ຮ້ານ</b> ${onb("logo", f.logo.on, f.logo.on ? "ເປີດ" : "ປິດ")}
       ${f.logo.path ? `<img src="${esc(lcfOvlPublicUrl(f.logo.path))}" alt="" style="height:44px; border-radius:6px; background:repeating-conic-gradient(#c9ccd8 0% 25%, #fff 0% 50%) 50% / 10px 10px;" title="ພື້ນຕາໝາກຮຸກ = ໂປ່ງໃສ">` : `<span class="small-muted">ຍັງບໍ່ມີໂລໂກ້</span>`}
       <label class="btn btn-sm btn-outline" style="cursor:pointer;">📤 ອັບໂຫຼດໂລໂກ້<input type="file" accept="image/png,image/jpeg,image/webp" id="fx-logofile" hidden></label>
-      <label style="display:flex; gap:4px; align-items:center; cursor:pointer;"><input type="checkbox" id="fx-logocut" ${lcfFxLogoCutOn()?"checked":""}> ✂️ ຕັດພື້ນຫຼັງອັດຕະໂນມັດ</label>
+      <label style="display:flex; gap:4px; align-items:center; cursor:pointer;"><input type="checkbox" id="fx-logocut" ${lcfFxLogoCutOn()?"checked":""}> ✂️ ຕັດພື້ນຫຼັງອັດຕະໂນມັດ (ຕອນອັບໂຫຼດ)</label>
+      ${f.logo.path ? `<button type="button" class="btn btn-sm" data-fx-act="logocut" style="background:#e8590c; border-color:#e8590c; color:#fff;" title="ລຶບພື້ນຫຼັງຂອງໂລໂກ້ທີ່ໃຊ້ຢູ່ຕອນນີ້ (ບໍ່ຕ້ອງອັບໂຫຼດໃໝ່)">✂️ ຕັດພື້ນຫຼັງໂລໂກ້ນີ້</button>` : ""}
       ${sel("fx-logopos", [["tl","ເທິງຊ້າຍ"],["tr","ເທິງຂວາ"],["bl","ລຸ່ມຊ້າຍ"],["br","ລຸ່ມຂວາ"]], f.logo.pos)}
       ${sel("fx-logosize", [[1,"ນ້ອຍ"],[2,"ກາງ"],[3,"ໃຫຍ່"]], f.logo.size)}
     </div>
@@ -16668,6 +16670,7 @@ async function lcfFxAct(kind, arg){
   if(kind==="save") return lcfFxSave(f=>lcfFxReadForm(f), "💾 ບັນທຶກແລ້ວ");
   if(kind==="cd") return lcfFxSave(f=>{ lcfFxReadForm(f); f.cd.on = true; f.cd.end = Date.now() + Number(arg)*60000; }, "⏱️ ເລີ່ມນັບຖອຍຫຼັງ "+arg+" ນາທີ");
   if(kind==="cdstop") return lcfFxSave(f=>{ f.cd.on = false; }, "⏹ ຢຸດນັບຖອຍຫຼັງແລ້ວ");
+  if(kind==="logocut") return lcfFxCutCurrentLogo(); // v10.04
   if(kind==="scr") return lcfFxSave(f=>{ lcfFxReadForm(f); f.screen.mode = arg; }, arg==="none" ? "❌ ປິດໜ້າຈໍເຕັມແລ້ວ" : "📺 ສະແດງໜ້າຈໍເຕັມແລ້ວ");
   if(["pop","stock","logo","frame","guide"].includes(kind)) return lcfFxSave(f=>{ lcfFxReadForm(f);
     if(kind==="logo" && !f.logo.path && !f.logo.on){ showToast("⚠️ ອັບໂຫຼດໂລໂກ້ກ່ອນ", "error"); throw new Error("nologo"); }
@@ -16719,11 +16722,22 @@ async function lcfFxLogoPrep(file){
   const blob = await new Promise(r=>oc.toBlob(r, "image/png"));
   return {blob, how};
 }
-async function lcfFxUploadLogo(file){
+// v9.98: ✂️ cut the background of the logo already in use (the checkbox only works at upload time; older logos were never cut)
+async function lcfFxCutCurrentLogo(){
+  const s = lcfSession(); const f = lcfFx(s); if(!s || !f.logo || !f.logo.path) return;
+  try{
+    showToast("✂️ ກຳລັງໂຫຼດໂລໂກ້...");
+    const r = await fetch(lcfOvlPublicUrl(f.logo.path) + (lcfOvlPublicUrl(f.logo.path).includes("?") ? "&" : "?") + "cut=" + Date.now());
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    const b = await r.blob();
+    await lcfFxUploadLogo(new File([b], "logo", {type: b.type || "image/jpeg"}), true);
+  }catch(e){ showToast("⚠️ ຕັດພື້ນຫຼັງບໍ່ໄດ້: " + lcfErr(e), "error"); }
+}
+async function lcfFxUploadLogo(file, forceCut){
   const s = lcfSession(); if(!s || !file) return;
   let blob = file, type = file.type || "image/png", how = null;
   try{
-    if(lcfFxLogoCutOn()){ showToast("✂️ ກຳລັງຕັດພື້ນຫຼັງໂລໂກ້..."); const r = await lcfFxLogoPrep(file); blob = r.blob; type = "image/png"; how = r.how; }
+    if(forceCut || lcfFxLogoCutOn()){ showToast("✂️ ກຳລັງຕັດພື້ນຫຼັງໂລໂກ້..."); const r = await lcfFxLogoPrep(file); blob = r.blob; type = "image/png"; how = r.how; }
   }catch(e){ showToast("⚠️ ຕັດພື້ນຫຼັງບໍ່ໄດ້ ("+lcfErr(e)+") — ໃຊ້ຮູບເດີມ", "error"); blob = file; type = file.type || "image/png"; how = null; }
   const ext = (type==="image/png" ? "png" : type==="image/webp" ? "webp" : "jpg");
   const path = "brand/" + s.id + "/logo-" + Date.now() + "." + ext;
