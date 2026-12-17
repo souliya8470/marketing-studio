@@ -1323,6 +1323,12 @@ Tar (18:35): "go fix the PC scripts so it handles what happened today and can ne
 - NOT touched: `package_scans.recipient_phone` (74 history copies), `crm_purchases` (1), odd formats that are not this pattern (L00522 14 digits, L00500 16 digits, 8/9/10-digit numbers, "-" or empty). Fixing the storefront form itself still needs the live checkout/store file from Tar (Cloudflare direct upload).
 - Note: Supabase `apply_migration` asked the user for confirmation when the migration contained `drop trigger if exists`; it timed out. Re-run without drop statements worked.
 
+## 2026-12-17 14:05 "why are Anousith bills not in the system yet?" - NOT a fault (read-only check, nothing changed, NO index.html bump)
+- Finding: Anousith's own bill list (`app.anousith.express/nextday/item_bill/bill_item`) is EMPTY for today until the parcels are deposited. Today `deposit_at` of all 94 Anousith pages = 13:03-13:38 (Laos time, stored with +00 label). The hourly export at 12:00 and 13:00 ended in ~5 s with `none_today` (correct, no cards yet); the 14:00 run downloaded 18 (port 9222) + 76 (port 9223) cards and the pages were created 14:00-14:05. Same pattern on earlier days (first Anousith import 10:00-16:00; 12-16 deposits 13:48-16:17).
+- Checked: bridge `/health` ok, `openCircuits=[]`; no `tab_busy` / MS_TAB_LOCK_TIMEOUT / UPLOAD_NOT_VERIFIED; diag JSON 14:00: 9222 cardCount 18 downloaded 18, 9223 cardCount 76 downloaded 76 (skippedKnown 0). All 94 bills are in `courier_bill_import_pages`.
+- Sending after import: wa-bill-sender is limited to 3 per minute (job 41), so ~55 normal bills need ~18 min (done about 14:25). By hand (system cannot send): 3 online_store `chat_not_found`, 2 pancake `pk_chat_old`, 1 no match, 1 low confidence.
+- Waiting time = deposit time -> next full hour (up to 60 min). Possible improvement (NOT done, Tar must decide): run the bill export every 15-20 min between ~12:00 and 18:00 (n8n schedule on Tar's PC); the lock/`tab_busy` logic already protects the shared tab, and known bills are skipped, so extra runs are cheap.
+
 ## v10.01 — print CF stickers from the Live catalog page (2026-12-17, Claude, Live CF chat)
 - Tar: stickers glued on goods carry the Excel price (added when another shop hosted the Live); now he sells at POS price 1. Needs BOTH prices kept, choose which is printed, and print inside the Live CF page (not POS).
 - Data check: Live 63fb4dce (price_source pos1): 869 codes, 153 sticker price = POS price 1, 716 differ (685 sticker higher, 31 lower, avg gap ~5,600 kip). Only those 716 need reprinting.
