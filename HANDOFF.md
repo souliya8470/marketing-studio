@@ -1337,6 +1337,12 @@ Tar (18:35): "go fix the PC scripts so it handles what happened today and can ne
 - Rollback: unpublish that workflow in n8n (nothing else depends on it).
 - Why: 12-17 Anousith bills were deposited 13:03-13:38 but imported at 14:00 (next full hour); worst wait was up to 60 min.
 
+## False red banner "Token Pancake dead" at 15:45 = Pancake HTTP 429, not a dead token (2026-12-17 16:00-16:15 Laos; edge function only, no index.html bump)
+- Tar sent a screenshot of the red banner for page 104702642412926 (Touk Shop). Checked `net._http_response` of cron job 38 (`pancake-token-health`, every 15 min): all 8 pages OK at 13:00-15:30 and 16:00; at 15:45:22 only that page answered `429 Too many requests`; `record:true` wrote it into `cf_poll_state.token_health.bad` -> banner. Real sends through that page worked at 15:44, 15:55, 16:02.
+- Likely cause (inferred from edge logs, not from Pancake): at 15:45 many jobs hit the same page together: Live CF was on air (`cf-live-views` 109 calls/10 min, `cf-pancake-poll`, `cf-chat-poll`, `cf-qr-on-reply`, `cf-send-bill`), bill senders (`wa-bill-sender` runs ~60 s each, `pancake-bill-sender`), `sync-pancake-crm` (2 runs of ~46 s), arrival senders; the 15-min health check starts at the same second as the */5 jobs.
+- Fix: `pancake-token-health` v4 (was v3/12; deployed as version 13): HTTP 429 is retried twice (4 s apart); still 429 -> page counts `ok:true, rate_limited:true` (unknown; next check decides). Real auth errors still show red. Test 16:08: all 8 pages 200. `user_token_ok:false` ("Invalid access_token" of the old PANCAKE_PAGES_ACCESS_TOKEN) is old and is not used by the banner.
+- Not done (idea): the senders could also be slowed/spread (e.g. wa-bill-sender takes ~60 s per run, runs overlap every minute). Only 1 bill row in 2 days had a 429-like note.
+
 ## v10.01 — print CF stickers from the Live catalog page (2026-12-17, Claude, Live CF chat)
 - Tar: stickers glued on goods carry the Excel price (added when another shop hosted the Live); now he sells at POS price 1. Needs BOTH prices kept, choose which is printed, and print inside the Live CF page (not POS).
 - Data check: Live 63fb4dce (price_source pos1): 869 codes, 153 sticker price = POS price 1, 716 differ (685 sticker higher, 31 lower, avg gap ~5,600 kip). Only those 716 need reprinting.
