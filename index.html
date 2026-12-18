@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "10.05"; // v10.05 NEW (Tar 2026-12-17, "can each of the 5 live extras be placed freely? I want to move the logo higher — one OBS source each?"): overlay/fx.html v1.2 takes &only=logo|cd|pop|frame|screen|guide and &no=…; with &only=logo the logo fills its own Browser source, so it is moved/sized freely in OBS. ✨ ລູກຫຼິ້ນໃນໄລຟ໌ header gets 🔗 ລິ້ງແຍກ buttons 🖼️ ໂລໂກ້ / ⏱️ ນັບຖອຍຫຼັງ / 🎉 ແຈ້ງ CF that copy the OBS link + &fx=1&only=<part> (toast reminds to add &no=<part> to the big fx source).
+const APP_VERSION = "10.06"; // v10.06 NEW (Tar 2026-12-18, photo of the Live CF app summary tab: "is this sales figure everyone who booked or only who paid? I want a page: how much is paid, how much is not yet paid, and use it with the ad cost to see profit or loss; only my own (owner) account needs to see it"): Marketing Studio → Live CF has a new OWNER-ONLY tab "💰 ສະຫຼຸບກຳໄລ" (isOwner()): (1) sales of the chosen Live split into ✅ paid + handed to POS, 🧾 slip waiting (counted as paid), ⏳ not yet paid, total (goods value of reserved/handed-off items, no shipping), each with bills and pieces; (2) ad cost in ກີບ from ad_spend_daily for chosen dates (default: Live creation date → today), per ad account tick boxes (untick = not counted), THB→LAK rate (shared STATE.profitExchangeRateThbToLak), extra costs typed by hand; (3) result sales − ad cost − extra as profit/loss, once from paid money and once if all unpaid bills pay. Cost of goods and shipping are NOT subtracted. Read-only, nothing written to the DB. Not opened in a logged-in browser yet.
+// (previous text of this slot, kept) const APP_VERSION = "10.05"; // v10.05 NEW (Tar 2026-12-17, "can each of the 5 live extras be placed freely? I want to move the logo higher — one OBS source each?"): overlay/fx.html v1.2 takes &only=logo|cd|pop|frame|screen|guide and &no=…; with &only=logo the logo fills its own Browser source, so it is moved/sized freely in OBS. ✨ ລູກຫຼິ້ນໃນໄລຟ໌ header gets 🔗 ລິ້ງແຍກ buttons 🖼️ ໂລໂກ້ / ⏱️ ນັບຖອຍຫຼັງ / 🎉 ແຈ້ງ CF that copy the OBS link + &fx=1&only=<part> (toast reminds to add &no=<part> to the big fx source).
 // (previous text of this slot, kept) const APP_VERSION = "10.04"; // v10.04 FIX (Tar 2026-12-17, "the logo background is still not cut although ✂️ is ticked"): the ✂️ checkbox only acts when a logo is UPLOADED; the logo in use (uploaded 11/12 as JPG, before auto-cut existed) was never cut. ✨ ລູກຫຼິ້ນໃນໄລຟ໌ → 🖼️ ໂລໂກ້ຮ້ານ now has an orange button "✂️ ຕັດພື້ນຫຼັງໂລໂກ້ນີ້": it downloads the current logo, runs the same background cut (lcfFxLogoPrep) and uploads it as a new PNG, then the OBS fx page shows the new one (lcfFxCutCurrentLogo -> lcfFxUploadLogo(file, forceCut)). Checkbox label now says "(ຕອນອັບໂຫຼດ)".
 // (previous text of this slot, kept) const APP_VERSION = "10.03"; // v10.03 NEW (Tar 2026-12-17, photo of the 🖨️ box: "where do I choose the price, I do not see it"): the price choice was a small plain select that looked like an empty box and its label was faint. NOW step "① ເລືອກລາຄາທີ່ຈະພິມເທິງປ້າຍ" shows two big buttons (🏪 POS price 1 / 📄 Excel price) with ✅ on the chosen one, step "② size + start slot" below; the selects no longer stretch to full width. Same behaviour and storage as v10.02.
 // (previous text of this slot, kept) const APP_VERSION = "10.02"; // v10.02 NEW (Tar 2026-12-17, phone photo of the print confirm saying "32x25": "pull ALL the sticker functions of POS so the size can be chosen, the sticker size really used is 40x30"): the 🖨️ ພິມປ້າຍ box now has the same sticker settings as POS: size select 40x30 (NEW DEFAULT, 1 per row) / 32x25 (3 per row) / ກຳນົດເອງ with fields labels per row, width, height, horizontal gap, vertical gap (mm), plus tick boxes "show name" / "show price", left-right shift, qty per code, start slot. Settings are kept in this browser under the new key lcf_label_cfg2 (the v10.01 key lcf_label_cfg is ignored, so everyone starts on 40x30). Printing code takes name/price flags into the sticker. Not test-printed on the real roll.
@@ -1862,7 +1863,8 @@ const APP_VERSION = "10.05"; // v10.05 NEW (Tar 2026-12-17, "can each of the 5 l
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "10.04"; // (v10.04 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "10.05"; // (v10.05 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "10.04"; // (v10.04 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "10.01"; // (v10.01 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "10.00"; // (v10.00 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "9.99"; // (v9.99 text kept in the history comment lines of APP_VERSION above)
@@ -2058,7 +2060,8 @@ const APP_VERSION_PREV = "10.04"; // (v10.04 text kept in the history comment li
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "10.03"; // (v10.03 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "10.04"; // (v10.04 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "10.03"; // (v10.03 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "10.00"; // (v10.00 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.99"; // (v9.99 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.98"; // (v9.98 text kept in the history comment lines above)
@@ -13737,8 +13740,8 @@ function attachOnlineOrdersEvents(){
    Data is loaded only on page open / manual reload (no polling); live updates are an opt-in Realtime toggle.
    Schema + functions: live_cf_migration.sql (tables live_sessions, live_cf_orders, live_cf_items, live_comments). */
 // v9.18: the Live CF page has two views: "setup" (page/video, product list + codes) and "monitor" (money, CF customers, live comments, AI questions, slips). The choice is remembered per device.
-function lcfViewPref(){ try{ const v = localStorage.getItem("lcf_view"); return (v==="monitor"||v==="orders"||v==="track"||v==="overlay"||v==="catalog") ? v : "setup"; }catch(e){ return "setup"; } }
-function lcfSetViewPref(v){ try{ localStorage.setItem("lcf_view", (v==="monitor"||v==="orders"||v==="track"||v==="overlay"||v==="catalog")?v:"setup"); }catch(e){} }
+function lcfViewPref(){ try{ const v = localStorage.getItem("lcf_view"); return (v==="monitor"||v==="orders"||v==="track"||v==="overlay"||v==="catalog"||(v==="profit" && typeof isOwner==="function" && isOwner())) ? v : "setup"; }catch(e){ return "setup"; } }
+function lcfSetViewPref(v){ try{ localStorage.setItem("lcf_view", (v==="monitor"||v==="orders"||v==="track"||v==="overlay"||v==="catalog"||v==="profit")?v:"setup"); }catch(e){} }
 function lcf(){
   if(!STATE.liveCf) STATE.liveCf = {
     view:lcfViewPref(),
@@ -13957,6 +13960,7 @@ function renderLiveCf(){
         <button type="button" class="btn btn-sm ${L.view==="monitor"?"":"btn-outline"}" id="lcf-view-monitor">📺 ຕິດຕາມ Live (ຍອດເງິນ / ລູກຄ້າ CF)</button>
         <button type="button" class="btn btn-sm ${L.view==="overlay"?"":"btn-outline"}" id="lcf-view-overlay">🎬 ຮູບໃນ Live (OBS)</button>
         <button type="button" class="btn btn-sm ${L.view==="catalog"?"":"btn-outline"}" id="lcf-view-catalog">📚 ຄັງສິນຄ້າ Live</button>
+        ${isOwner() ? `<button type="button" class="btn btn-sm ${L.view==="profit"?"":"btn-outline"}" id="lcf-view-profit">💰 ສະຫຼຸບກຳໄລ</button>` : ""}
         <button type="button" class="btn btn-sm ${L.view==="track"?"":"btn-outline"}" id="lcf-view-track">📦 ຕິດຕາມອໍເດີ CF</button>
         <button type="button" class="btn btn-sm ${L.view==="orders"?"":"btn-outline"}" id="lcf-view-orders">🧾 ອໍເດີ / ສະລິບ${lcfOrdersTodo()?` <span style="background:var(--danger,#c0392b); color:#fff; border-radius:10px; padding:0 7px; margin-left:4px; font-size:12px;">${fmt(lcfOrdersTodo())}</span>`:""}</button>
       </div>
@@ -13966,7 +13970,7 @@ function renderLiveCf(){
       </div>
     </div>
     ${L.showNew ? renderLcfNewForm() : ""}
-    ${L.view==="track" ? renderLcfTrack() : L.view==="catalog" && !L.loading ? renderLcfCatalog() : L.loading ? `<div class="card"><p class="small-muted">ກຳລັງໂຫຼດ...</p></div>` : (L.sessions.length===0
+    ${L.view==="track" ? renderLcfTrack() : L.view==="profit" && isOwner() && !L.loading ? renderLcfProfit() : L.view==="catalog" && !L.loading ? renderLcfCatalog() : L.loading ? `<div class="card"><p class="small-muted">ກຳລັງໂຫຼດ...</p></div>` : (L.sessions.length===0
       ? `<div class="card"><p class="small-muted">ຍັງບໍ່ມີ Live — ກົດ "➕ ເປີດ Live ໃໝ່"</p></div>`
       : renderLcfSession(s))}
   `;
@@ -14018,6 +14022,105 @@ function lcfCatRowsHtml(){
         ${r.own_image ? `<button type="button" class="btn btn-sm btn-outline" data-cat-delimg="${esc(r.product_id)}" title="ລຶບຮູບ" style="color:#d63a45; border-color:#d63a45;">🗑</button>` : ""}
       </div>
     </div>`).join("") + (rows.length>max ? `<p class="small-muted">ສະແດງ ${max} ຈາກ ${fmt(rows.length)} — ພິມຄົ້ນຫາເພື່ອຊອກ</p>` : "");
+}
+/* ---------- v10.04: 💰 owner-only profit summary of one Live: paid / not yet paid sales minus ad cost ---------- */
+function lcfPf(){
+  const L = lcf(); const s = lcfSession();
+  if(!L.pf){
+    let off = []; try{ off = JSON.parse(localStorage.getItem("lcf_pf_acc_off")||"[]") || []; }catch(e){}
+    L.pf = {from:"", to:"", off:new Set(off), extra:0, sid:null, key:""};
+  }
+  const P = L.pf; const laos = ms=>new Date(ms+7*3600e3).toISOString().slice(0,10);
+  if(s && P.sid!==s.id){ P.sid = s.id; P.from = laos(new Date(s.created_at||Date.now()).getTime()); P.to = laos(Date.now()); P.key = ""; }
+  return P;
+}
+function lcfPfSales(){
+  const L = lcf(); const byOrder = new Map();
+  (L.items||[]).filter(i=>i.status==="reserved"||i.status==="handed_off").forEach(i=>{
+    const x = byOrder.get(i.order_id) || {kip:0, pcs:0}; x.kip += Number(i.line_total_kip)||0; x.pcs += Number(i.qty)||0; byOrder.set(i.order_id, x);
+  });
+  const g = {paid:{n:0,pcs:0,kip:0}, slip:{n:0,pcs:0,kip:0}, open:{n:0,pcs:0,kip:0}};
+  (L.orders||[]).forEach(o=>{
+    const x = byOrder.get(o.id); if(!x) return;
+    const k = o.status==="handed_off" ? "paid" : o.status==="slip_attached" ? "slip" : o.status==="open" ? "open" : null; if(!k) return;
+    g[k].n++; g[k].pcs += x.pcs; g[k].kip += x.kip;
+  });
+  return g;
+}
+// ad cost in ກີບ for the chosen dates, only the ticked ad accounts (USD rows are already THB after load)
+function lcfPfAdCost(P){
+  const rate = Number(STATE.profitExchangeRateThbToLak)||0;
+  const camp = {}; (STATE.data.adCampaigns||[]).forEach(c=>{ camp[c.id] = c; });
+  const acc = {}; (STATE.data.adAccounts||[]).forEach(a=>{ acc[a.id] = a; });
+  let total = 0; const per = {};
+  (STATE.data.adSpendDaily||[]).forEach(r=>{
+    if(r.date<P.from || r.date>P.to) return;
+    const c = camp[r.campaignId]; const a = c ? acc[c.adAccountId] : null; const aid = a ? a.id : "?";
+    if(P.off.has(aid)) return;
+    const cur = ((a && a.currency)||"").toUpperCase();
+    const lak = (cur==="THB"||cur==="USD") ? (r.spend||0)*rate : (r.spend||0);
+    total += lak; per[aid] = (per[aid]||0) + lak;
+  });
+  return {total, per};
+}
+function renderLcfProfit(){
+  lcfPfHook();
+  const L = lcf(); const P = lcfPf(); const s = lcfSession();
+  if(!isOwner()) return `<div class="card"><p class="small-muted">ໜ້ານີ້ເຫັນສະເພາະເຈົ້າຂອງ (owner)</p></div>`;
+  if(!s) return `<div class="card"><p class="small-muted">ຍັງບໍ່ໄດ້ເລືອກ Live</p></div>`;
+  const key = P.from+"|"+P.to;
+  if(P.key!==key){ P.key = key; refreshAdSpendDailyForProfitRange(P.from, P.to).then(()=>{ if(STATE.page==="liveCf" && L.view==="profit") render(); }); }
+  const g = lcfPfSales(); const paidKip = g.paid.kip + g.slip.kip; const allKip = paidKip + g.open.kip;
+  const ad = lcfPfAdCost(P); const extra = Number(P.extra)||0; const cost = ad.total + extra;
+  const profit = paidKip - cost, profitAll = allKip - cost;
+  const accs = (STATE.data.adAccounts||[]);
+  const box = (t, o, c)=>`<div style="flex:1; min-width:150px; border:1px solid var(--border,#ddd); border-radius:12px; padding:10px; ${c||""}"><div class="small-muted">${t}</div><div style="font-size:20px; font-weight:800;">${fmt(o.kip)}</div><div class="small-muted">${fmt(o.n)} ບິນ · ${fmt(o.pcs)} ຊິ້ນ</div></div>`;
+  const col = v=>v>=0 ? "#1a7f37" : "#d63a45";
+  const inp = "height:34px; border:1px solid var(--border,#ccc); border-radius:8px; padding:0 8px; background:var(--card-bg,#fff); color:inherit;";
+  return `<div class="card" style="margin-bottom:14px;">${lcfPickerHtml(s, true)}</div>
+  <div class="card">
+    <h3 style="margin-top:0;">💰 ສະຫຼຸບກຳໄລ - ຂາດທຶນ ຂອງ Live ນີ້ <span class="small-muted" style="font-size:13px;">(ເຫັນສະເພາະເຈົ້າຂອງ)</span></h3>
+    <div style="font-weight:800; margin:8px 0 6px;">① ຍອດຂາຍ (ມູນຄ່າສິນຄ້າ ບໍ່ລວມຄ່າສົ່ງ)</div>
+    <div style="display:flex; flex-wrap:wrap; gap:8px;">
+      ${box("✅ ໂອນແລ້ວ ແລະສົ່ງ POS ແລ້ວ", g.paid.n||g.paid.kip ? g.paid : {kip:0,n:0,pcs:0}, "")}
+      ${g.slip.n ? box("🧾 ມີສະລິບ ລໍຢືນຢັນ (ນັບເປັນໂອນແລ້ວ)", g.slip, "") : ""}
+      ${box("⏳ ຍັງບໍ່ໂອນ", g.open, "")}
+      ${box("ລວມທັງໝົດ", {kip:allKip, n:g.paid.n+g.slip.n+g.open.n, pcs:g.paid.pcs+g.slip.pcs+g.open.pcs}, "background:rgba(0,0,0,.03);")}
+    </div>
+    <div style="font-weight:800; margin:14px 0 6px;">② ຄ່າໂຄສະນາ</div>
+    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:6px;">
+      <label class="small-muted" style="margin:0;">ແຕ່ວັນທີ</label><input type="date" id="lcf-pf-from" value="${esc(P.from)}" style="${inp}">
+      <label class="small-muted" style="margin:0;">ຮອດວັນທີ</label><input type="date" id="lcf-pf-to" value="${esc(P.to)}" style="${inp}">
+      <label class="small-muted" style="margin:0;">ບາດ → ກີບ</label><input type="number" id="lcf-pf-rate" value="${esc(STATE.profitExchangeRateThbToLak)}" step="1" style="${inp} width:90px;">
+    </div>
+    <div style="margin-bottom:6px;"><span class="small-muted">ບັນຊີໂຄສະນາທີ່ນັບ (ຕິກອອກ = ບໍ່ນັບ):</span>
+      ${accs.map(a=>`<label style="display:inline-flex; gap:5px; align-items:center; margin:0 12px 4px 0;"><input type="checkbox" data-pf-acc="${esc(a.id)}" ${P.off.has(a.id)?"":"checked"}> ${esc(a.name||a.id)} <span class="small-muted">${fmt(Math.round(ad.per[a.id]||0))}</span></label>`).join("") || `<span class="small-muted">ບໍ່ມີບັນຊີ</span>`}
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+      <b>ຄ່າໂຄສະນາ: ${fmt(Math.round(ad.total))} ກີບ</b>
+      <label class="small-muted" style="margin:0 0 0 12px;">ຄ່າອື່ນໆ ເພີ່ມເອງ (ກີບ)</label><input type="number" id="lcf-pf-extra" min="0" value="${extra||""}" placeholder="0" style="${inp} width:130px;">
+    </div>
+    <div style="font-weight:800; margin:14px 0 6px;">③ ຜົນ (ຍອດຂາຍ − ຄ່າໂຄສະນາ − ຄ່າອື່ນໆ)</div>
+    <div style="display:flex; flex-wrap:wrap; gap:8px;">
+      <div style="flex:1; min-width:210px; border:2px solid ${col(profit)}; border-radius:12px; padding:12px;"><div class="small-muted">ຈາກຍອດທີ່ໂອນແລ້ວ</div><div style="font-size:26px; font-weight:800; color:${col(profit)};">${profit>=0?"ກຳໄລ":"ຂາດທຶນ"} ${fmt(Math.abs(Math.round(profit)))}</div><div class="small-muted">${fmt(paidKip)} − ${fmt(Math.round(cost))}</div></div>
+      <div style="flex:1; min-width:210px; border:1px solid var(--border,#ddd); border-radius:12px; padding:12px;"><div class="small-muted">ຖ້າທຸກບິນທີ່ຍັງບໍ່ໂອນ ຈ່າຍຄົບ</div><div style="font-size:22px; font-weight:800; color:${col(profitAll)};">${profitAll>=0?"ກຳໄລ":"ຂາດທຶນ"} ${fmt(Math.abs(Math.round(profitAll)))}</div><div class="small-muted">${fmt(allKip)} − ${fmt(Math.round(cost))}</div></div>
+    </div>
+    <p class="small-muted" style="margin-top:10px;">ໝາຍເຫດ: ຍັງບໍ່ໄດ້ຫັກຕົ້ນທຶນສິນຄ້າ ແລະຄ່າສົ່ງ. ຄ່າໂຄສະນາມາຈາກຂໍ້ມູນທີ່ດຶງຈາກ Facebook ໄວ້ແລ້ວ (ຖ້າຍັງບໍ່ຄົບ ໃຫ້ກົດ "ດຶງຂໍ້ມູນລ່າສຸດ" ໃນໜ້າໂຄສະນາ). ຖ້າມີຫຼາຍ Live ໃນມື້ດຽວກັນ ໃຫ້ປັບວັນທີ ແລະບັນຊີໃຫ້ຕົງກັບ Live ນີ້.</p>
+  </div>`;
+}
+let lcfPfHooked = false;
+function lcfPfHook(){
+  if(lcfPfHooked) return; lcfPfHooked = true;
+  document.addEventListener("change", e=>{
+    if(STATE.page!=="liveCf" || lcf().view!=="profit" || !e.target) return;
+    const L = lcf(); const P = lcfPf(); const t = e.target;
+    if(t.id==="lcf-pf-from"){ if(t.value) P.from = t.value; render(); return; }
+    if(t.id==="lcf-pf-to"){ if(t.value) P.to = t.value; render(); return; }
+    if(t.id==="lcf-pf-rate"){ const v = Number(t.value); if(v>0) STATE.profitExchangeRateThbToLak = v; render(); return; }
+    if(t.id==="lcf-pf-extra"){ P.extra = Math.max(0, Number(t.value)||0); render(); return; }
+    const a = t.getAttribute && t.getAttribute("data-pf-acc");
+    if(a){ if(t.checked) P.off.delete(a); else P.off.add(a); try{ localStorage.setItem("lcf_pf_acc_off", JSON.stringify(Array.from(P.off))); }catch(err){} render(); return; }
+  });
 }
 /* ---------- v10.01: 🖨️ print CF stickers (code + price + name) right from the catalog page; the price shown is chosen: POS price 1 (own live) or Excel price (hired live) ---------- */
 const LCF_LBL_PRESETS = {p32:{cols:3, w:32, h:25, hgap:2, vgap:2}, p40:{cols:1, w:40, h:30, hgap:0, vgap:2}};
@@ -17883,6 +17986,7 @@ function attachLiveCfEvents(){
   on("lcf-view-monitor", ()=>{ L.view = "monitor"; lcfSetViewPref("monitor"); render(); });
   on("lcf-view-orders", ()=>{ L.view = "orders"; lcfSetViewPref("orders"); render(); });
   on("lcf-view-track", ()=>{ L.view = "track"; lcfSetViewPref("track"); render(); });
+  on("lcf-view-profit", ()=>{ L.view = "profit"; lcfSetViewPref("profit"); lcfPf().key = ""; render(); });
   on("lcf-view-catalog", ()=>{ L.view = "catalog"; lcfSetViewPref("catalog"); lcfCatLoad(true).then(render); render(); });
   on("lcf-view-overlay", ()=>{ L.view = "overlay"; lcfSetViewPref("overlay"); render(); });
   on("lcf-voice-open", ()=>{ lcfVoice.open = !lcfVoice.open; if(lcfVoice.open) lcfVoiceLoad(); render(); });
