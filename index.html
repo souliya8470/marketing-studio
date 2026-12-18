@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "10.06"; // v10.06 NEW (Tar 2026-12-18, photo of the Live CF app summary tab: "is this sales figure everyone who booked or only who paid? I want a page: how much is paid, how much is not yet paid, and use it with the ad cost to see profit or loss; only my own (owner) account needs to see it"): Marketing Studio → Live CF has a new OWNER-ONLY tab "💰 ສະຫຼຸບກຳໄລ" (isOwner()): (1) sales of the chosen Live split into ✅ paid + handed to POS, 🧾 slip waiting (counted as paid), ⏳ not yet paid, total (goods value of reserved/handed-off items, no shipping), each with bills and pieces; (2) ad cost in ກີບ from ad_spend_daily for chosen dates (default: Live creation date → today), per ad account tick boxes (untick = not counted), THB→LAK rate (shared STATE.profitExchangeRateThbToLak), extra costs typed by hand; (3) result sales − ad cost − extra as profit/loss, once from paid money and once if all unpaid bills pay. Cost of goods and shipping are NOT subtracted. Read-only, nothing written to the DB. Not opened in a logged-in browser yet.
+const APP_VERSION = "10.07"; // v10.07 NEW (Tar 2026-12-18, photo of the 💰 summary: "profit should be sales minus ad cost AND cost of goods, why did you not subtract the cost of goods?"): the 💰 ສະຫຼຸບກຳໄລ tab now subtracts COST OF GOODS: new step ② "ຕົ້ນທຶນສິນຄ້າ" = sum of qty × pos_products.avg_cost (ກີບ, the POS average cost now, an estimate) for the sold pieces, split paid / all; result = sales − cost of goods − ad cost − extra, for paid money and for all bills; warning when a product has no cost. Costs are read once per set of products (select id, avg_cost). Still not subtracted: shipping (type it in the extra box).
+// (previous text of this slot, kept) const APP_VERSION = "10.06"; // v10.06 NEW (Tar 2026-12-18, photo of the Live CF app summary tab: "is this sales figure everyone who booked or only who paid? I want a page: how much is paid, how much is not yet paid, and use it with the ad cost to see profit or loss; only my own (owner) account needs to see it"): Marketing Studio → Live CF has a new OWNER-ONLY tab "💰 ສະຫຼຸບກຳໄລ" (isOwner()): (1) sales of the chosen Live split into ✅ paid + handed to POS, 🧾 slip waiting (counted as paid), ⏳ not yet paid, total (goods value of reserved/handed-off items, no shipping), each with bills and pieces; (2) ad cost in ກີບ from ad_spend_daily for chosen dates (default: Live creation date → today), per ad account tick boxes (untick = not counted), THB→LAK rate (shared STATE.profitExchangeRateThbToLak), extra costs typed by hand; (3) result sales − ad cost − extra as profit/loss, once from paid money and once if all unpaid bills pay. Cost of goods and shipping are NOT subtracted. Read-only, nothing written to the DB. Not opened in a logged-in browser yet.
 // (previous text of this slot, kept) const APP_VERSION = "10.05"; // v10.05 NEW (Tar 2026-12-17, "can each of the 5 live extras be placed freely? I want to move the logo higher — one OBS source each?"): overlay/fx.html v1.2 takes &only=logo|cd|pop|frame|screen|guide and &no=…; with &only=logo the logo fills its own Browser source, so it is moved/sized freely in OBS. ✨ ລູກຫຼິ້ນໃນໄລຟ໌ header gets 🔗 ລິ້ງແຍກ buttons 🖼️ ໂລໂກ້ / ⏱️ ນັບຖອຍຫຼັງ / 🎉 ແຈ້ງ CF that copy the OBS link + &fx=1&only=<part> (toast reminds to add &no=<part> to the big fx source).
 // (previous text of this slot, kept) const APP_VERSION = "10.04"; // v10.04 FIX (Tar 2026-12-17, "the logo background is still not cut although ✂️ is ticked"): the ✂️ checkbox only acts when a logo is UPLOADED; the logo in use (uploaded 11/12 as JPG, before auto-cut existed) was never cut. ✨ ລູກຫຼິ້ນໃນໄລຟ໌ → 🖼️ ໂລໂກ້ຮ້ານ now has an orange button "✂️ ຕັດພື້ນຫຼັງໂລໂກ້ນີ້": it downloads the current logo, runs the same background cut (lcfFxLogoPrep) and uploads it as a new PNG, then the OBS fx page shows the new one (lcfFxCutCurrentLogo -> lcfFxUploadLogo(file, forceCut)). Checkbox label now says "(ຕອນອັບໂຫຼດ)".
 // (previous text of this slot, kept) const APP_VERSION = "10.03"; // v10.03 NEW (Tar 2026-12-17, photo of the 🖨️ box: "where do I choose the price, I do not see it"): the price choice was a small plain select that looked like an empty box and its label was faint. NOW step "① ເລືອກລາຄາທີ່ຈະພິມເທິງປ້າຍ" shows two big buttons (🏪 POS price 1 / 📄 Excel price) with ✅ on the chosen one, step "② size + start slot" below; the selects no longer stretch to full width. Same behaviour and storage as v10.02.
@@ -1863,7 +1864,8 @@ const APP_VERSION = "10.06"; // v10.06 NEW (Tar 2026-12-18, photo of the Live CF
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "10.05"; // (v10.05 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "10.06"; // (v10.06 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "10.05"; // (v10.05 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "10.04"; // (v10.04 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "10.01"; // (v10.01 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "10.00"; // (v10.00 text kept in the history comment lines of APP_VERSION above)
@@ -2060,7 +2062,8 @@ const APP_VERSION_PREV = "10.05"; // (v10.05 text kept in the history comment li
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "10.04"; // (v10.04 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "10.05"; // (v10.05 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "10.04"; // (v10.04 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "10.03"; // (v10.03 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "10.00"; // (v10.00 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "9.99"; // (v9.99 text kept in the history comment lines above)
@@ -14035,17 +14038,32 @@ function lcfPf(){
   return P;
 }
 function lcfPfSales(){
-  const L = lcf(); const byOrder = new Map();
-  (L.items||[]).filter(i=>i.status==="reserved"||i.status==="handed_off").forEach(i=>{
-    const x = byOrder.get(i.order_id) || {kip:0, pcs:0}; x.kip += Number(i.line_total_kip)||0; x.pcs += Number(i.qty)||0; byOrder.set(i.order_id, x);
-  });
-  const g = {paid:{n:0,pcs:0,kip:0}, slip:{n:0,pcs:0,kip:0}, open:{n:0,pcs:0,kip:0}};
-  (L.orders||[]).forEach(o=>{
-    const x = byOrder.get(o.id); if(!x) return;
-    const k = o.status==="handed_off" ? "paid" : o.status==="slip_attached" ? "slip" : o.status==="open" ? "open" : null; if(!k) return;
-    g[k].n++; g[k].pcs += x.pcs; g[k].kip += x.kip;
+  const L = lcf(); const P = lcfPf(); const ost = new Map((L.orders||[]).map(o=>[o.id, o.status]));
+  const g = {paid:{n:0,pcs:0,kip:0,cost:0}, slip:{n:0,pcs:0,kip:0,cost:0}, open:{n:0,pcs:0,kip:0,cost:0}, missing:0};
+  const seen = {paid:new Set(), slip:new Set(), open:new Set()};
+  (L.items||[]).forEach(i=>{
+    if(i.status!=="reserved" && i.status!=="handed_off") return;
+    const st = ost.get(i.order_id); const k = st==="handed_off" ? "paid" : st==="slip_attached" ? "slip" : st==="open" ? "open" : null; if(!k) return;
+    const q = Number(i.qty)||0; g[k].kip += Number(i.line_total_kip)||0; g[k].pcs += q;
+    const c = P.cost ? P.cost[i.product_id] : undefined; if(c==null) g.missing++; else g[k].cost += q*c;
+    if(!seen[k].has(i.order_id)){ seen[k].add(i.order_id); g[k].n++; }
   });
   return g;
+}
+// cost of goods = POS average cost (pos_products.avg_cost, ກີບ) of every piece sold; loaded once per set of products
+function lcfPfCostLoad(){
+  const L = lcf(); const P = lcfPf();
+  const ids = Array.from(new Set((L.items||[]).filter(i=>i.status==="reserved"||i.status==="handed_off").map(i=>i.product_id).filter(Boolean)));
+  const key = ids.slice().sort().join(","); if(P.costKey===key) return; P.costKey = key;
+  P.cost = P.cost || {}; const miss = ids.filter(id=>P.cost[id]==null); if(!miss.length) return;
+  (async()=>{
+    for(let i=0; i<miss.length; i+=100){
+      const {data, error} = await sb.from("pos_products").select("id, avg_cost").in("id", miss.slice(i, i+100));
+      if(error){ P.costErr = error.message; break; }
+      (data||[]).forEach(r=>{ P.cost[r.id] = Number(r.avg_cost)||0; });
+    }
+    if(STATE.page==="liveCf" && lcf().view==="profit") render();
+  })();
 }
 // ad cost in ກີບ for the chosen dates, only the ticked ad accounts (USD rows are already THB after load)
 function lcfPfAdCost(P){
@@ -14070,9 +14088,11 @@ function renderLcfProfit(){
   if(!s) return `<div class="card"><p class="small-muted">ຍັງບໍ່ໄດ້ເລືອກ Live</p></div>`;
   const key = P.from+"|"+P.to;
   if(P.key!==key){ P.key = key; refreshAdSpendDailyForProfitRange(P.from, P.to).then(()=>{ if(STATE.page==="liveCf" && L.view==="profit") render(); }); }
+  lcfPfCostLoad();
   const g = lcfPfSales(); const paidKip = g.paid.kip + g.slip.kip; const allKip = paidKip + g.open.kip;
-  const ad = lcfPfAdCost(P); const extra = Number(P.extra)||0; const cost = ad.total + extra;
-  const profit = paidKip - cost, profitAll = allKip - cost;
+  const paidCogs = g.paid.cost + g.slip.cost, allCogs = paidCogs + g.open.cost;
+  const ad = lcfPfAdCost(P); const extra = Number(P.extra)||0; const other = ad.total + extra;
+  const profit = paidKip - paidCogs - other, profitAll = allKip - allCogs - other;
   const accs = (STATE.data.adAccounts||[]);
   const box = (t, o, c)=>`<div style="flex:1; min-width:150px; border:1px solid var(--border,#ddd); border-radius:12px; padding:10px; ${c||""}"><div class="small-muted">${t}</div><div style="font-size:20px; font-weight:800;">${fmt(o.kip)}</div><div class="small-muted">${fmt(o.n)} ບິນ · ${fmt(o.pcs)} ຊິ້ນ</div></div>`;
   const col = v=>v>=0 ? "#1a7f37" : "#d63a45";
@@ -14087,7 +14107,13 @@ function renderLcfProfit(){
       ${box("⏳ ຍັງບໍ່ໂອນ", g.open, "")}
       ${box("ລວມທັງໝົດ", {kip:allKip, n:g.paid.n+g.slip.n+g.open.n, pcs:g.paid.pcs+g.slip.pcs+g.open.pcs}, "background:rgba(0,0,0,.03);")}
     </div>
-    <div style="font-weight:800; margin:14px 0 6px;">② ຄ່າໂຄສະນາ</div>
+    <div style="font-weight:800; margin:14px 0 6px;">② ຕົ້ນທຶນສິນຄ້າ (ຕົ້ນທຶນສະເລ່ຍໃນ POS ຕອນນີ້)</div>
+    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+      <div>ສິນຄ້າທີ່ໂອນແລ້ວ: <b>${fmt(Math.round(paidCogs))}</b> ກີບ <span class="small-muted">(ກຳໄລຂັ້ນຕົ້ນ ${fmt(Math.round(paidKip-paidCogs))})</span></div>
+      <div style="margin-left:14px;">ທັງໝົດ (ລວມຍັງບໍ່ໂອນ): <b>${fmt(Math.round(allCogs))}</b> ກີບ</div>
+    </div>
+    ${g.missing ? `<div style="color:#d63a45; font-size:13px;">⚠️ ${fmt(g.missing)} ລາຍການ ຍັງບໍ່ມີຕົ້ນທຶນ (ກຳລັງໂຫຼດ ຫຼື ບໍ່ມີໃນ POS)${P.costErr ? " — "+esc(P.costErr) : ""}</div>` : ""}
+    <div style="font-weight:800; margin:14px 0 6px;">③ ຄ່າໂຄສະນາ</div>
     <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:6px;">
       <label class="small-muted" style="margin:0;">ແຕ່ວັນທີ</label><input type="date" id="lcf-pf-from" value="${esc(P.from)}" style="${inp}">
       <label class="small-muted" style="margin:0;">ຮອດວັນທີ</label><input type="date" id="lcf-pf-to" value="${esc(P.to)}" style="${inp}">
@@ -14100,12 +14126,12 @@ function renderLcfProfit(){
       <b>ຄ່າໂຄສະນາ: ${fmt(Math.round(ad.total))} ກີບ</b>
       <label class="small-muted" style="margin:0 0 0 12px;">ຄ່າອື່ນໆ ເພີ່ມເອງ (ກີບ)</label><input type="number" id="lcf-pf-extra" min="0" value="${extra||""}" placeholder="0" style="${inp} width:130px;">
     </div>
-    <div style="font-weight:800; margin:14px 0 6px;">③ ຜົນ (ຍອດຂາຍ − ຄ່າໂຄສະນາ − ຄ່າອື່ນໆ)</div>
+    <div style="font-weight:800; margin:14px 0 6px;">④ ຜົນ (ຍອດຂາຍ − ຕົ້ນທຶນສິນຄ້າ − ຄ່າໂຄສະນາ − ຄ່າອື່ນໆ)</div>
     <div style="display:flex; flex-wrap:wrap; gap:8px;">
-      <div style="flex:1; min-width:210px; border:2px solid ${col(profit)}; border-radius:12px; padding:12px;"><div class="small-muted">ຈາກຍອດທີ່ໂອນແລ້ວ</div><div style="font-size:26px; font-weight:800; color:${col(profit)};">${profit>=0?"ກຳໄລ":"ຂາດທຶນ"} ${fmt(Math.abs(Math.round(profit)))}</div><div class="small-muted">${fmt(paidKip)} − ${fmt(Math.round(cost))}</div></div>
-      <div style="flex:1; min-width:210px; border:1px solid var(--border,#ddd); border-radius:12px; padding:12px;"><div class="small-muted">ຖ້າທຸກບິນທີ່ຍັງບໍ່ໂອນ ຈ່າຍຄົບ</div><div style="font-size:22px; font-weight:800; color:${col(profitAll)};">${profitAll>=0?"ກຳໄລ":"ຂາດທຶນ"} ${fmt(Math.abs(Math.round(profitAll)))}</div><div class="small-muted">${fmt(allKip)} − ${fmt(Math.round(cost))}</div></div>
+      <div style="flex:1; min-width:210px; border:2px solid ${col(profit)}; border-radius:12px; padding:12px;"><div class="small-muted">ຈາກຍອດທີ່ໂອນແລ້ວ</div><div style="font-size:26px; font-weight:800; color:${col(profit)};">${profit>=0?"ກຳໄລ":"ຂາດທຶນ"} ${fmt(Math.abs(Math.round(profit)))}</div><div class="small-muted">${fmt(paidKip)} − ${fmt(Math.round(paidCogs))} − ${fmt(Math.round(other))}</div></div>
+      <div style="flex:1; min-width:210px; border:1px solid var(--border,#ddd); border-radius:12px; padding:12px;"><div class="small-muted">ຖ້າທຸກບິນທີ່ຍັງບໍ່ໂອນ ຈ່າຍຄົບ</div><div style="font-size:22px; font-weight:800; color:${col(profitAll)};">${profitAll>=0?"ກຳໄລ":"ຂາດທຶນ"} ${fmt(Math.abs(Math.round(profitAll)))}</div><div class="small-muted">${fmt(allKip)} − ${fmt(Math.round(allCogs))} − ${fmt(Math.round(other))}</div></div>
     </div>
-    <p class="small-muted" style="margin-top:10px;">ໝາຍເຫດ: ຍັງບໍ່ໄດ້ຫັກຕົ້ນທຶນສິນຄ້າ ແລະຄ່າສົ່ງ. ຄ່າໂຄສະນາມາຈາກຂໍ້ມູນທີ່ດຶງຈາກ Facebook ໄວ້ແລ້ວ (ຖ້າຍັງບໍ່ຄົບ ໃຫ້ກົດ "ດຶງຂໍ້ມູນລ່າສຸດ" ໃນໜ້າໂຄສະນາ). ຖ້າມີຫຼາຍ Live ໃນມື້ດຽວກັນ ໃຫ້ປັບວັນທີ ແລະບັນຊີໃຫ້ຕົງກັບ Live ນີ້.</p>
+    <p class="small-muted" style="margin-top:10px;">ໝາຍເຫດ: ຕົ້ນທຶນເປັນຄ່າປະມານ (ຕົ້ນທຶນສະເລ່ຍໃນ POS ຕອນນີ້). ຍັງບໍ່ໄດ້ຫັກຄ່າສົ່ງ ແລະຄ່າອື່ນໆ (ໃສ່ເອງໄດ້). ຄ່າໂຄສະນາມາຈາກຂໍ້ມູນທີ່ດຶງຈາກ Facebook ໄວ້ແລ້ວ (ຖ້າຍັງບໍ່ຄົບ ໃຫ້ກົດ "ດຶງຂໍ້ມູນລ່າສຸດ" ໃນໜ້າໂຄສະນາ). ຖ້າມີຫຼາຍ Live ໃນມື້ດຽວກັນ ໃຫ້ປັບວັນທີ ແລະບັນຊີໃຫ້ຕົງກັບ Live ນີ້.</p>
   </div>`;
 }
 let lcfPfHooked = false;
