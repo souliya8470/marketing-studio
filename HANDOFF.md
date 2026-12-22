@@ -1366,7 +1366,7 @@ Tar (18:35): "go fix the PC scripts so it handles what happened today and can ne
 - Previous production deployment id (rollback target): 1b630f1a-8baf-4799-985e-559720304679. Wrangler said 8/8 files already uploaded for 7 of them = the mirrored files are byte-identical to what was live.
 - FUTURE storefront edits: edit the live file the same way (new patch file or edit the site-built copy), because the real source is NOT in GitHub. Change `LIVE_FILES` hashes in shop-deploy.js after each deploy (they are the "what live looked like when analysed" guard; after this deploy checkout.html is fd113b54dd... sha256 prefix / the sha1 prefix must be re-read from the live file).
 - Side effect of testing on the preview URL: order number L00789 was reserved (never used, expires by itself) -> there will be a gap in numbering.
-- Open: LDB is active again in `payment_banks` (checkout lists BCEL + LDB; HANDOFF 12-16 said LDB was switched off) - ask Tar if that is intended.
+- LDB is active again in `payment_banks` (checkout lists BCEL + LDB) - Tar confirmed 2026-12-22 10:01 that this is INTENDED (the 12-16 switch-off was reversed on purpose).
 
 ## v10.09 - ລົງໂມງ double tap = instant clock-out FIXED (2026-12-22 09:20 Laos, Claude; index.html v10.09 + DB trigger)
 - Tar: screenshot of Larnoy's ລົງໂມງ page, in 08:00:47 = out 08:00:47 = 0 h ("ກ່ອນໂມງ"). Row `att1797901247094`: clock_in 01:00:47.094Z, clock_out 01:00:47.768Z = 0.67 s. Cause: DOUBLE TAP. The first tap clocks in and the page re-renders at once; the red "ເລີກວຽກ" button sits in the same spot as the green "ເຂົ້າວຽກ" button, the 2nd tap hits it (cached GPS makes it instant). Same on 2026-08-28 for TAN (1.95 s). Other short rows in the table are July tests by Anna/Austin.
