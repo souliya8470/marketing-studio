@@ -1,7 +1,7 @@
 // shop-deploy.js (2026-11-18) -- deploys the storefront zip to Cloudflare Pages project "sykhaishoponline" (Direct Upload).
 // Usage (via bridge):  /run?script=shop-deploy&port=9999            -> deploy C:\n8n-data\deploy\shop.zip to PRODUCTION
 //                      /run?script=shop-deploy&port=9999&mode=check -> dry run: checks token, project, production branch, zip. Deploys NOTHING.
-// 2026-12-22 (Claude, order L00787 fix) NEW MODES (all manual, same bridge call, port=9999):
+// 2026-12-22 (Claude, order L00787 fix; LIVE_FILES hash of checkout.html = v1.37 -> patch makes v1.38) NEW MODES (all manual, same bridge call, port=9999):
 //   mode=build    -> downloads the 8 LIVE site files (hash-checked against what was analysed), patches checkout.html with shop-patch-checkout.js
 //                    (v1.37) and writes the result to C:\n8n-data\deploy\site-built. Deploys NOTHING.
 //   mode=preview  -> deploys site-built to a PREVIEW branch (not production): live site untouched; prints the preview URL.
@@ -32,9 +32,9 @@ const BUILT = path.join(DEPLOY_DIR, 'site-built');
 const PREV_PROD = path.join(DEPLOY_DIR, 'last-production-before.json');
 const PATCH_FILE = path.join(DIR, 'shop-patch-checkout.js');
 // the 8 files of the live site (found by crawling on 2026-12-22) and the first 10 hex chars of their SHA-1 at that time
-const LIVE_FILES = { 'index.html': 'e5505201eb', 'store.html': 'fb9a64445d', 'checkout.html': '856cc38af2', 'links.html': '043eec70ce',
+const LIVE_FILES = { 'index.html': 'e5505201eb', 'store.html': 'fb9a64445d', 'checkout.html': 'c0ceafeb64', 'links.html': '043eec70ce',
   'orders.html': '79387ae4f0', 'chat.html': '45860d5ced', 'festival-theme.js': 'b7c88ad722', 'festival-thatluang.jpg': '77822fa3cb' };
-const PREVIEW_BRANCH = 'preview-v137';
+const PREVIEW_BRANCH = 'preview-v138';
 
 const mode = process.argv[3] || '';
 const out = { status: 'error', when: new Date().toISOString(), mode: mode || 'deploy', steps: [] };
@@ -147,7 +147,7 @@ async function deploySite(env, proj, prodBranch, mode) {
   const q = isProd ? '?env=production&per_page=1' : '?env=preview&per_page=1';
   const before = await cf(env, 'GET', '/pages/projects/' + PROJECT + '/deployments' + q);
   const beforeId = before && before[0] && before[0].id;
-  const msg = 'claude-' + mode + ' v1.37 ' + new Date().toISOString();
+  const msg = 'claude-' + mode + ' v1.38 ' + new Date().toISOString();
   const d = await run('node', [WRANGLER, 'pages', 'deploy', BUILT, '--project-name', PROJECT, '--branch', branch, '--commit-dirty=true', '--commit-message', msg],
     { timeout: 10 * 60 * 1000, cwd: DEPLOY_DIR, env: Object.assign({}, process.env, { CLOUDFLARE_API_TOKEN: env.CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID: env.CLOUDFLARE_ACCOUNT_ID, WRANGLER_SEND_METRICS: 'false', CI: '1', NO_COLOR: '1' }) });
   out.wrangler_tail = (d.stdout + '\n' + d.stderr).trim().slice(-600);
@@ -174,7 +174,7 @@ async function deploySite(env, proj, prodBranch, mode) {
   }
   out.live_check = { file: 'checkout.html', matched, want: want.slice(0, 12), got: lastHash };
   if (!matched) fail('LIVE_MISMATCH', 'the live site is not the new version yet (maybe cache) - check again, or run mode=rollback');
-  try { fs.mkdirSync(HISTORY, { recursive: true }); fs.cpSync(BUILT, path.join(HISTORY, 'site-v137-' + new Date().toISOString().replace(/[:.]/g, '-')), { recursive: true }); } catch (e) {}
+  try { fs.mkdirSync(HISTORY, { recursive: true }); fs.cpSync(BUILT, path.join(HISTORY, 'site-v138-' + new Date().toISOString().replace(/[:.]/g, '-')), { recursive: true }); } catch (e) {}
   out.status = 'ok';
 }
 
