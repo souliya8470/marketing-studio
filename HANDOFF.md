@@ -1464,3 +1464,8 @@ Tar asked: are the chat tag changes after bill sent and after pickup correct? St
 - No pickup backlog: sent arrival msgs not yet pick-tagged = 138, all label status 2 (still in transit) since 12-14.
 - NOT covered: Pancake-POS bills (`pancake-bill-sender`, conv not stored), Live CF bills, manually sent bills (1,737 in 14 days).
 - Nothing was changed on any chat tag.
+
+## 2026-12-23 13:50 Ad-spend alert "token Facebook ສ່ວນຕົວບໍ່ມີ ຫຼື ໝົດອາຍຸແລ້ວ" (5 errors) — Claude, read-only, no change
+- Cause: personal Facebook login token (`fb_user_tokens` id `fbtok-Tar`, FB user "ຄຳປ່ຽນ ຈັນທະມັງຄຸນ") expired 2026-12-19 15:21 UTC (22:21 Laos); last refreshed 2026-10-20 (60-day token). `sync-ad-spend` cannot read the 5 accounts with `ad_accounts.token_source='personal'`: Souliya Rich1, Souliya Rich2, ຮ້ານຕຸກຕາ100ລ້ານ, ຮ້ານຕິດໃຈ ສາຂາ1, ຮ້ານ1000ລ້ານ. System-token accounts (Yumiko Coffee, ເພສ ToukShop, USD) still sync fine (last 06:30 UTC today).
+- Impact: last successful sync of the 5 accounts was 2026-12-19 15:00 UTC; at that time 0 ACTIVE campaigns in all 5 and no spend rows after 12-09. Only a campaign started in these accounts after 12-19 would be missing from the profit dashboard.
+- Fix = Tar logs in again (card "🔵 Facebook ສ່ວນຕົວ" on #adSpend/accounts, "Login ໃໝ່", with the Facebook account "ຄຳປ່ຽນ ຈັນທະມັງຄຸນ"). Claude cannot do it (Facebook credentials). Offered: early-warning before expiry (7 days), or set the 5 accounts inactive if unused. Waiting for Tar.
