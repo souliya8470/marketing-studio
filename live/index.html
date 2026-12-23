@@ -102,7 +102,7 @@
 "use strict";
 const SUPABASE_URL = "https://swrijpkkufarddsyqhrh.supabase.co";
 const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3cmlqcGtrdWZhcmRkc3lxaHJoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI5MDQ4ODYsImV4cCI6MjA5ODQ4MDg4Nn0.GoGsR4Z4u4UiCJ03-jZkJAgjJtjD8J4MosiBh4cpths";
-const APP_VERSION = "1.7"; // 1.7 (2026-12-16, Tar: customer typed L933 for A933 and paid; fix on the order card): "➕ ເພີ່ມສິນຄ້າ" on open / slip_attached orders -> search the codes of this Live -> RPC cf_add_item_to_order. Same rules as Marketing Studio v9.98.
+const APP_VERSION = "1.8"; // 1.8 (2026-12-23, Tar: "ຈຳນວນຄົນເບິ່ງ ເອົາອອກຄືນເລຍກໍໄດ້"): removed the "👀 ຄົນເບິ່ງ" tile (the viewer-count poller cf-live-views was using the whole Facebook app request limit, error #4; cron job 47 is now disabled). (previous text of this slot, kept) 1.7 (2026-12-16, Tar: customer typed L933 for A933 and paid; fix on the order card): "➕ ເພີ່ມສິນຄ້າ" on open / slip_attached orders -> search the codes of this Live -> RPC cf_add_item_to_order. Same rules as Marketing Studio v9.98.
 const MS = "../";                                   // Marketing Studio (same site, relative: works on marketing.touktashop.online/ and souliya8470.github.io/marketing-studio/)
 const TOKEN = (()=>{ try{ return localStorage.getItem("ms_token_v1")||""; }catch(e){ return ""; } })();
 // same session header as Marketing Studio (ms_ok() policy) — REST gets x-ms-token, Edge Functions get ?t=
@@ -180,8 +180,7 @@ function kpis(){
   const live = S.items.filter(i=>i.status==="reserved"||i.status==="handed_off");
   const kip = live.reduce((a,i)=>a+(Number(i.line_total_kip)||0),0), pcs = live.reduce((a,i)=>a+(Number(i.qty)||0),0);
   const buyers = new Set(live.map(i=>i.order_id)).size;
-  const s = sess(); const views = s && s.status==="live" && s.live_views!=null && s.live_views_at && (Date.now()-new Date(s.live_views_at).getTime() < 120000) ? fmt(s.live_views) : "—";
-  return {kip, pcs, buyers, views};
+  return {kip, pcs, buyers};
 }
 function topHtml(){
   const s = sess(); const k = kpis();
@@ -195,12 +194,11 @@ function topHtml(){
       <div class="kpi"><b>${fmt(k.kip)}</b><span>ຍອດຂາຍ (ກີບ)</span></div>
       <div class="kpi"><b>${fmt(k.pcs)}</b><span>ຊິ້ນ</span></div>
       <div class="kpi"><b>${fmt(k.buyers)}</b><span>ຄົນຊື້</span></div>
-      <div class="kpi"><b>${k.views}</b><span>👀 ຄົນເບິ່ງ</span></div>
     </div>
   </div>
   <div class="tabs" id="tabs">${TABS.map(([k,t])=>`<button data-tab="${k}" class="${S.tab===k?"act":""}">${t}${k==="orders"?' <span id="todo-badge"></span>':""}</button>`).join("")}</div>`;
 }
-function renderTop(){ const tb = $("todo-badge"); if(tb){ const n = todoCount(); tb.innerHTML = n ? `<span style="background:var(--bad); color:#fff; border-radius:999px; padding:0 7px; font-size:12px;">${n}</span>` : ""; } const k = kpis(); const el = $("kpis"); if(!el) return; el.innerHTML = `<div class="kpi"><b>${fmt(k.kip)}</b><span>ຍອດຂາຍ (ກີບ)</span></div><div class="kpi"><b>${fmt(k.pcs)}</b><span>ຊິ້ນ</span></div><div class="kpi"><b>${fmt(k.buyers)}</b><span>ຄົນຊື້</span></div><div class="kpi"><b>${k.views}</b><span>👀 ຄົນເບິ່ງ</span></div>`; }
+function renderTop(){ const tb = $("todo-badge"); if(tb){ const n = todoCount(); tb.innerHTML = n ? `<span style="background:var(--bad); color:#fff; border-radius:999px; padding:0 7px; font-size:12px;">${n}</span>` : ""; } const k = kpis(); const el = $("kpis"); if(!el) return; el.innerHTML = `<div class="kpi"><b>${fmt(k.kip)}</b><span>ຍອດຂາຍ (ກີບ)</span></div><div class="kpi"><b>${fmt(k.pcs)}</b><span>ຊິ້ນ</span></div><div class="kpi"><b>${fmt(k.buyers)}</b><span>ຄົນຊື້</span></div>`; }
 
 /* ---------------- 2 control room ---------------- */
 const PF = [["all","ທັງໝົດ"],["sold","ຂາຍແລ້ວ"],["promo","🔥 ໂປຣ"],["closed","🔒 ປິດ"],["low","ໃກ້ໝົດ"],["img","ບໍ່ມີຮູບ"]];
