@@ -1484,3 +1484,12 @@ Tar asked: are the chat tag changes after bill sent and after pickup correct? St
 - Not changed: order #76517 itself stays at 2 in Pancake (Pancake rejects backward transitions). Old orders need no fix: after the bill is sent they are 2 anyway.
 - Step 2 (NOT done, later, bigger): merge the two scan pages into one. Optional: on-screen message after each scan ("ອໍເດີ Pancake → ລໍຖ້າຂົນສົ່ງ").
 - Tell staff meanwhile: Pancake orders go to the "ສະແກນອອກ Pancake" page.
+
+## 2026-12-24 14:30 Bill sent to a different Pancake page than the order's page (order 76507) — Claude, read-only diagnosis, NO code/function change
+- Pancake API facts: order 76507 (created 12-23 13:03 Laos by staff Elijah Hugo) belongs to page Touk Shop `104702642412926`, order conversation `104702642412926_37056458390636283`. `crm_purchases.conversation_link` = `pancake.vn/1500635843377256?customer_id=e2ba4352…` = page Titjai ຕິດໃຈ (the customer also chats there since 2026-03-30).
+- Cause: `pancake-bill-sender` v9 targets `crm_purchases.conversation_link`, which is Pancake's CUSTOMER-level link (`o.customer.conversation_link`): ONE page per customer, not the order's own chat. A customer with chats on 2 pages gets the bill on the "main" page. Bill went to Titjai conv `1500635843377256_26012092811746671` at 05:33:43 UTC (12:33 Laos); tags swapped there (ສົ່ງບິນແລ້ວ). The Touk Shop chat still has ສັ່ງຊື້ແລ້ວ and no bill.
+- Note: Tar's message said the opposite direction (ordered on Titjai, bill on Touk Shop); Pancake says order page = Touk Shop, bill page = Titjai. Same kind of mismatch either way.
+- Scale: last 14 days 203 bills sent via `pancake_api`; 202 went to the order's own page (by source_name ↔ link page), 1 to another page (this one). Rare, but real.
+- Proposed fix (NOT done, waiting for Tar's "ເຮັດ"): `pancake-bill-sender` v10: read the order from POS API (`GET pos.pages.fm/api/v1/shops/{shop}/orders/{id}`), use its `page_id` + `conversation_id` (the order's own chat); fall back to the current link logic if missing/no token. Also check the arrival-message sender (`pancake_arrival_msgs.page_id/conv_id`) for the same link logic.
+- Order 76507 itself: the customer got the bill in the Titjai Messenger thread, not in the Touk Shop thread. Resending in the Touk Shop chat needs Tar's OK.
+- Temp read-only function `bill-page-diag-tmp` was deployed for the check and replaced by a 410 stub (v2). Safe to delete with the other two stubs (`tag-audit-tmp`, `fb-usage-diag-tmp`).
