@@ -1,4 +1,4 @@
--- arrival_pickups_to_tag  PROPOSED 2026-12-28 (NOT applied yet - waiting for Tar's OK)
+-- arrival_pickups_to_tag  APPLIED 2026-12-28 09:10 Laos (migration arrival_pickups_skip_list_window_rollover, Tar said OK for step 1)
 -- Only change vs the live function (2026-12-22): one new guard in the scan-lane branch, marked "2026-12-28".
 -- Why: the courier "arrived" list is a rolling window (HAL / ຮຸ່ງອາລຸນ keeps 4 calendar days, Anousith 7). A bill that is still
 -- at the branch drops out of the list around 23:50 Laos on its 4th day (HAL). 30 min later (00:30) the tagger thought "bill gone = picked up"
@@ -55,7 +55,7 @@ AS $function$
    limit p_limit
 $function$;
 
--- AFTER the fix is applied (separate step, needs Tar's OK): put the 3 wrong tags of 12-28 back via edge function arrival-pickup-tagger
+-- DONE 2026-12-28 09:12 (revert of the 3 wrong tags, dry run then live; added+removed = true for all 3): put the 3 wrong tags of 12-28 back via edge function arrival-pickup-tagger
 -- (dry run first):  { "revert": true, "live": false, "extra": [
 --   {"bill_page_id":"cbp_1797838849307rp24g","page_id":"wa_c.us@8562055279515","conv_id":"wa_8562055279515@c.us_8562097597184@c.us","order_no":"T109816"},
 --   {"bill_page_id":"cbp_17978400351863tskj","page_id":"wa_c.us@8562055279515","conv_id":"wa_8562055279515@c.us_8562093248568@c.us","order_no":"T109811"},
