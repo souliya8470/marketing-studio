@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "10.11"; // v10.11 FIX (Tar 2026-12-24, order #76517: Pancake showed "ສົ່ງສິນຄ້າແລ້ວ" (2) at 11:05 although the bill was not sent yet. Cause: Larnoy scanned this Pancake order on the plain "ສະແກນສິນຄ້າອອກ" page, which always set status 2. Tar's normal flow: ກຳລັງຫຸ້ມຫໍ່ (8, purple) -> scan = ລໍຖ້າຂົນສົ່ງ (9, pink) -> bill sent = ສົ່ງສິນຄ້າແລ້ວ (2, yellow). Now the plain scan-out page treats a real Pancake order (source touk_pancake, or a purely numeric label number) like the "ສະແກນອອກ Pancake" page: status 9 (history reason "ສະແກນອອກອັດຕະໂນມັດ — ອໍເດີ Pancake (ລໍຖ້າຂົນສົ່ງ)"); a Pancake order already at 9 is left alone. Other labels (T-/L-/online/live ones) still go to 2 as before. The bill senders (UI, pancake-bill-sender, PC image sender) still push 2 after the bill is sent.)
+const APP_VERSION = "10.12"; // v10.12 NEW (Tar 2026-12-29, order L00850: a u-money slip showed "L00850" after the receiver name but nothing compared it with the order, and the page did not say clearly that the money was missing from OnePay Shop; "compare the order number on the slip with the money seen in OnePay and give ONE clear result"). OnePay Shop carries no description field (checked on the live list API and the detail popup), so the order number comes only from the slip image. Edge function online-slip-verify v12 now reads the order number printed anywhere on a QR-less slip (slip_check.slip_order_no, slip_check.order_check = match | mismatch | none) and combines it with the OnePay proof. This file: (1) NEW onlineSlipIsRed(o): red = slip check "fail" OR "money not seen in OnePay Shop although the sync is fresh" (slip_check.not_in_onepay) unless the live OnePay match has found the money since; the card border, the badge colour/heading and the confirm prompt all use it, so a not-seen payment now gets the same strong warning as a failed slip (staff still decide, nothing is blocked). (2) renderOnlineSlipBadge shows one line about the order number: match / mismatch / not visible on the slip (or "QR repeats the order number" for BCEL OneProof slips). No change to money, stock, POS or confirm logic.
+// (previous text of this slot, kept) const APP_VERSION = "10.11"; // v10.11 FIX (Tar 2026-12-24, order #76517: Pancake showed "ສົ່ງສິນຄ້າແລ້ວ" (2) at 11:05 although the bill was not sent yet. Cause: Larnoy scanned this Pancake order on the plain "ສະແກນສິນຄ້າອອກ" page, which always set status 2. Tar's normal flow: ກຳລັງຫຸ້ມຫໍ່ (8, purple) -> scan = ລໍຖ້າຂົນສົ່ງ (9, pink) -> bill sent = ສົ່ງສິນຄ້າແລ້ວ (2, yellow). Now the plain scan-out page treats a real Pancake order (source touk_pancake, or a purely numeric label number) like the "ສະແກນອອກ Pancake" page: status 9 (history reason "ສະແກນອອກອັດຕະໂນມັດ — ອໍເດີ Pancake (ລໍຖ້າຂົນສົ່ງ)"); a Pancake order already at 9 is left alone. Other labels (T-/L-/online/live ones) still go to 2 as before. The bill senders (UI, pancake-bill-sender, PC image sender) still push 2 after the bill is sent.)
 // (previous text of this slot, kept) const APP_VERSION = "10.10"; // v10.10 NEW (Tar 2026-12-22, order L00787: customer paid 1,211,000 but the order was only 226,000 because 4 stale cart lines (889,000+2x39,000+9,000+9,000) were removed AFTER she paid; "fix it and make sure it cannot happen again"): staff side of the fix. Table online_orders got qr_amount_kip (amount shown in the QR when the customer paid, sent by checkout.html v1.37), overpay_resolved_at, overpay_resolved_by. The 🛒 ອໍເດີອອນລາຍ cards now show an orange "💸 ລູກຄ້າໂອນເກີນ" banner when the paid amount (max of qr_amount_kip, slip OCR amount, OnePay/BCEL amount) is at least 1,000 above total_kip; pressing ✅ ຢືນຢັນ on such an order asks first ("refund / send more done or agreed with the customer?"); a button "✅ ຄືນເງິນ/ສົ່ງເພີ່ມແລ້ວ" marks it resolved (who + when). Nothing else changed (no change to confirm/POS/label logic).
 // (previous text of this slot, kept) const APP_VERSION = "10.09"; // v10.09 FIX (Tar 2026-12-22, screenshot of Larnoy's ລົງໂມງ page: in 08:00:47 and out 08:00:47 = 0 hours, "she pressed, then pressed again, maybe she thought it did not register; make it so this cannot happen"): cause found in the DB: attendance row att1797901247094 clock_in 01:00:47.094Z, clock_out 01:00:47.768Z = 0.67 s, i.e. a DOUBLE TAP: the first tap clocked in and the page re-rendered at once, the green "ເຂົ້າວຽກ" button was replaced by the red "ເລີກວຽກ" button in the same spot, and the second tap hit it (cached GPS made it instant). TAN had the same on 2026-08-28 (1.95 s). (1) the red button is LOCKED for the first 60 s after clock-in (disabled, label "🔒 ລໍຖ້າ N ວິນາທີ", updated by the live timer, then back to "🔴 ເລີກວຽກ"); (2) the clock-out handler refuses a tap < 60 s after clock-in with a toast (no GPS, no save) and asks "ເລີກວຽກແທ້ບໍ?" when it is < 10 min; (3) green toast "✅ ບັນທຶກເຂົ້າວຽກແລ້ວ HH:MM:SS" after the DB confirmed the clock-in, so nobody doubts it registered; (4) DB trigger trg_attendance_min_gap (migration attendance_min_gap_before_clock_out) refuses a normal clock-out < 60 s after clock-in with error ATT_TOO_SOON (not for owner manual edits manual_entry=true, not in testing mode), so old cached pages are protected too; the page drops such a pending clock-out instead of retrying it forever. Testing mode (owner) is not affected by 1-3.
 // (previous text of this slot, kept) const APP_VERSION = "10.08"; // v10.08 NEW (Tar 2026-12-18, "the ad cost must be choosable by CAMPAIGN inside each ad account, because only the campaigns shot for the live count"): in the 💰 ສະຫຼຸບກຳໄລ tab the ad-account tick boxes are replaced by a list of CAMPAIGNS that spent money in the chosen dates (name, ad account, status, cost in ກີບ) with a tick box each; only ticked ones are summed. Campaigns whose name contains "live" or "ໄລ" are ticked by default, every choice is remembered per Live in localStorage lcf_pf_camp_<session id>. Cost of goods already counts only the pieces of paid bills (🧾/✅) for the first result; the second result uses all booked pieces.
@@ -1868,7 +1869,8 @@ const APP_VERSION = "10.11"; // v10.11 FIX (Tar 2026-12-24, order #76517: Pancak
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "10.10"; // (v10.10 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "10.11"; // (v10.11 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "10.10"; // (v10.10 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "10.09"; // (v10.09 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "10.08"; // (v10.08 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "10.07"; // (v10.07 text kept in the history comment lines of APP_VERSION above)
@@ -2070,7 +2072,8 @@ const APP_VERSION_PREV = "10.10"; // (v10.10 text kept in the history comment li
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "10.09"; // (v10.09 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "10.10"; // (v10.10 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "10.09"; // (v10.09 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "10.08"; // (v10.08 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "10.07"; // (v10.07 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "10.06"; // (v10.06 text kept in the history comment lines above)
@@ -13396,6 +13399,17 @@ function renderOnlineOverpayBanner(o){
     <div style="margin-top:6px;"><button type="button" class="btn btn-sm btn-outline" data-oo-overpay-resolve="${esc(o.id)}">✅ ຄືນເງິນ/ສົ່ງເພີ່ມແລ້ວ</button></div>
   </div>`;
 }
+// v10.12: red = the slip check failed, OR the money was not seen in OnePay Shop although the OnePay sync was fresh (slip_check.not_in_onepay),
+// unless the live OnePay match (computeOnlinePaymentMatches) has found the money since. Only a warning level: staff are never blocked.
+function onlineSlipIsRed(o){
+  const sc = o && o.slipCheck; if(!sc) return false;
+  if(sc.verdict==="fail") return true;
+  if(sc.not_in_onepay===true){
+    const m = (STATE.onlinePayMatches||{})[o.id];
+    return !(m && (m.level==="exact" || m.level==="amount"));
+  }
+  return false;
+}
 // v8.49: slip auto-check of online orders (edge function online-slip-verify -> online_orders.slip_check).
 function renderOnlineSlipBadge(o){
   if(o.paymentMethod==="cod" || !o.paymentSlipUrl) return "";
@@ -13407,9 +13421,16 @@ function renderOnlineSlipBadge(o){
   const reasons = (sc.reasons||[]).map(r=>`<div>${esc(r)}</div>`).join("");
   const b = sc.bcel;
   const who = b ? `<div class="small-muted" style="margin-top:2px;">ຜູ້ໂອນ ${esc(b.source_name||"")} → ${esc(b.destination_name||"")} · ${fmt(b.amount)} ${esc(b.ccy||"")}${b.txtime_iso?" · "+esc(fmtOnlineOrderDateTime(b.txtime_iso)):""}</div>` : "";
-  const style = sc.verdict==="pass" ? "background:#EAF3DE; color:#2f6a1c;" : sc.verdict==="fail" ? "background:#FCEBEB; color:#a32020; font-weight:700;" : "background:#FAEEDA; color:#854F0B;";
-  const head = sc.verdict==="pass" ? "✅ ສະລິບຜ່ານ — BCEL ຢືນຢັນແລ້ວ" : sc.verdict==="fail" ? "🚨 ສະລິບບໍ່ຜ່ານ — ກວດໃຫ້ລະອຽດກ່ອນຢືນຢັນ" : "⚠️ ກວດອັດຕະໂນມັດບໍ່ໄດ້ — ໃຫ້ກວດດ້ວຍຕາ";
-  return `<div style="flex:1; min-width:220px; padding:8px 10px; border-radius:8px; ${style}"><div style="font-weight:700;">${head}</div>${reasons}${who}<div style="margin-top:6px;">${btn}</div></div>`;
+  const red = onlineSlipIsRed(o);
+  const style = sc.verdict==="pass" ? "background:#EAF3DE; color:#2f6a1c;" : red ? "background:#FCEBEB; color:#a32020; font-weight:700;" : "background:#FAEEDA; color:#854F0B;";
+  const head = sc.verdict==="pass" ? "✅ ສະລິບຜ່ານ — BCEL ຢືນຢັນແລ້ວ" : sc.verdict==="fail" ? "🚨 ສະລິບບໍ່ຜ່ານ — ກວດໃຫ້ລະອຽດກ່ອນຢືນຢັນ" : red ? "🚨 ບໍ່ເຫັນເງິນເຂົ້າ OnePay Shop — ກວດບັນຊີທະນາຄານກ່ອນຢືນຢັນ" : "⚠️ ກວດອັດຕະໂນມັດບໍ່ໄດ້ — ໃຫ້ກວດດ້ວຍຕາ";
+  // v10.12: which order does this slip belong to? (order number printed on the slip / repeated inside the BCEL QR)
+  let ordLine = "";
+  if(sc.order_check==="match") ordLine = `<div style="margin-top:2px;">🔢 ເລກອໍເດີໃນສະລິບ <b>${esc(sc.slip_order_no||"")}</b> — ກົງກັບອໍເດີນີ້ ✓</div>`;
+  else if(sc.order_check==="mismatch") ordLine = `<div style="margin-top:2px; font-weight:700;">🔢 ເລກອໍເດີໃນສະລິບ <b>${esc(sc.slip_order_no||"")}</b> ≠ ${esc(o.orderNo||"")} ✗</div>`;
+  else if(sc.order_check==="none") ordLine = `<div class="small-muted" style="margin-top:2px;">🔢 ບໍ່ເຫັນເລກອໍເດີໃນສະລິບ</div>`;
+  else if(sc.ref_match===true) ordLine = `<div style="margin-top:2px;">🔢 ເລກອໍເດີໃນ QR ຂອງສະລິບ ກົງກັບອໍເດີນີ້ ✓</div>`;
+  return `<div style="flex:1; min-width:220px; padding:8px 10px; border-radius:8px; ${style}"><div style="font-weight:700;">${head}</div>${reasons}${ordLine}${who}<div style="margin-top:6px;">${btn}</div></div>`;
 }
 async function runOnlineSlipCheck(orderId){
   STATE.ooSlipBusy = STATE.ooSlipBusy || {};
@@ -13685,7 +13706,7 @@ function renderOnlineOrdersList(rows, tab){
     const items = onlineOrderItemsFor(o.id);
     const courier = (STATE.data.couriers||[]).find(c=>c.id===o.courierId);
     return `
-    <div class="card" style="margin-bottom:14px;${o.slipCheck&&o.slipCheck.verdict==='fail'&&o.status==='pending_review'?' border:2px solid #c0392b;':''}">
+    <div class="card" style="margin-bottom:14px;${onlineSlipIsRed(o)&&o.status==='pending_review'?' border:2px solid #c0392b;':''}">
       <div style="display:flex; flex-wrap:wrap; gap:16px; justify-content:space-between; margin-bottom:10px;">
         <div>
           <div style="font-weight:700; font-size:15px;">${esc(o.orderNo)} ${o.isTest?'<span class="small-muted">🧪 ທົດລອງ</span>':''}</div>
@@ -13764,7 +13785,7 @@ function attachOnlineOrdersEvents(){
       const order = (STATE.data.onlineOrders||[]).find(o=>o.id===id);
       if(!order) return;
       if(action==="confirm"){
-        if(order.slipCheck && order.slipCheck.verdict==="fail" && !(await customConfirm("🚨 ສະລິບຂອງອໍເດີນີ້ບໍ່ຜ່ານການກວດ:\n"+(order.slipCheck.reasons||[]).join("\n")+"\n\n⚠️ ກ່ອນກົດຢືນຢັນ ຕ້ອງເປີດແອັບທະນາຄານຂອງຮ້ານ ແລ້ວກວດວ່າເງິນເຂົ້າບັນຊີແທ້ ແລະ ຍອດກົງກັນ.\nຖ້າກວດແລ້ວເງິນເຂົ້າແທ້ ຈຶ່ງກົດຢືນຢັນ. ຖ້າບໍ່ແນ່ໃຈ ໃຫ້ຍົກເລີກ ແລ້ວຖາມເຈົ້າຂອງຮ້ານ.", {danger:true}))) return;
+        if(onlineSlipIsRed(order) && !(await customConfirm((order.slipCheck.verdict==="fail" ? "🚨 ສະລິບຂອງອໍເດີນີ້ບໍ່ຜ່ານການກວດ:\n" : "🚨 ບໍ່ເຫັນເງິນເຂົ້າ OnePay Shop:\n")+(order.slipCheck.reasons||[]).join("\n")+"\n\n⚠️ ກ່ອນກົດຢືນຢັນ ຕ້ອງເປີດແອັບທະນາຄານຂອງຮ້ານ ແລ້ວກວດວ່າເງິນເຂົ້າບັນຊີແທ້ ແລະ ຍອດກົງກັນ.\nຖ້າກວດແລ້ວເງິນເຂົ້າແທ້ ຈຶ່ງກົດຢືນຢັນ. ຖ້າບໍ່ແນ່ໃຈ ໃຫ້ຍົກເລີກ ແລ້ວຖາມເຈົ້າຂອງຮ້ານ.", {danger:true}))) return;
         { const over = onlineOrderOverpaidKip(order);
           if(over && !order.overpayResolvedAt && !(await customConfirm("💸 ລູກຄ້າໂອນເກີນ "+fmt(over)+" ກີບ (ໂອນ "+fmt(onlineOrderPaidKip(order))+", ອໍເດີ "+fmt(order.totalKip)+").\n\nຕ້ອງຄືນເງິນສ່ວນເກີນ ຫຼື ສົ່ງເຄື່ອງເພີ່ມ ໃຫ້ລູກຄ້າ. ໄດ້ຕິດຕໍ່/ຕົກລົງກັບລູກຄ້າແລ້ວບໍ່?\n\nຖ້າຍັງ ໃຫ້ຍົກເລີກກ່ອນ ແລ້ວໂທຫາລູກຄ້າ.", {danger:true}))) return; }
         confirmOnlineOrder(order);
