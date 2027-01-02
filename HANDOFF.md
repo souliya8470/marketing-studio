@@ -1642,6 +1642,7 @@ Owner of this block: the chat that did slip-check v13. Trigger: Tar's order L010
 - Trigger `online_order_slip_autocheck_trg` (AFTER INSERT OR UPDATE OF payment_slip_url on `online_orders`): order arrives / slip attached -> check now. Only pending_review, non-test, non-COD, slip present, notes not `^Live CF`.
 - Trigger `onepay_txn_slip_autocheck_trg` (AFTER INSERT on `onepay_transactions`): money arrives -> re-check up to 3 waiting orders (pending_review, <24 h, same `round(total_kip) = amount_kip`, verdict null/unknown, last check >20 s ago). Money with no online order is just kept (customers also pay at the shop).
 - The existing cron job 45 (`recheck_online_slips`, every 3 min) stays as the safety net.
+- FIX 18:31 (migration `onepay_txn_autocheck_no_cooldown`): the money trigger first had a "checked <20 s ago -> skip" guard; L01087 was checked by cron at 18:30:03 and its money imported at 18:30:12, so it was skipped. Guard removed. Re-check by hand after the fix -> L01087 pass via OnePay ref BIAGINVIWHCU. The fixed trigger itself still has to be seen live with the next real payment.
 - Live proof so far: order side OK (L01087 created 18:26:08.90, checked 18:26:09.43, verdict unknown = "money not seen yet"). Money side NOT yet proven live: when L01087's 152,000 lands in `onepay_transactions`, its `slip_check.checked_at` should move to within ~20 s of `imported_at` (n8n imports about every 5 min). Manual call test on L01074 was HTTP 200.
 
 **App v10.15 (index.html, commit a3d237b, deployed Cloudflare Pages + GitHub Pages OK)**

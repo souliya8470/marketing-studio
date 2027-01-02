@@ -54,7 +54,6 @@ begin
       and o.created_at > now() - interval '24 hours'
       and round(o.total_kip) = new.amount_kip
       and (o.slip_check is null or o.slip_check->>'verdict' = 'unknown')
-      and coalesce((o.slip_check->>'checked_at')::timestamptz, '-infinity'::timestamptz) < now() - interval '20 seconds'
     order by o.created_at
     limit 3
   loop
@@ -73,3 +72,9 @@ create trigger onepay_txn_slip_autocheck_trg
 revoke all on function public.slip_autocheck_call(uuid) from public, anon, authenticated;
 revoke all on function public.trg_online_order_slip_autocheck() from public, anon, authenticated;
 revoke all on function public.trg_onepay_txn_slip_autocheck() from public, anon, authenticated;
+
+
+-- FIX 2027-01-02 18:31 (migration onepay_txn_autocheck_no_cooldown): the money trigger above originally had an extra guard
+-- "last checked_at older than 20 seconds". L01087: the 3-min cron checked it at 18:30:03, the money row was imported at 18:30:12,
+-- so the trigger skipped it and the order waited for the next cron. A check that finished before the money row existed cannot have
+-- seen it, so the guard was removed (line deleted from the function above). recheck:true reuses the saved OCR, so it is cheap.
