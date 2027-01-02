@@ -1633,3 +1633,23 @@ Tar asked: are the chat tag changes after bill sent and after pickup correct? St
 - Still unknown (20): 2 image unreadable, 1 not a bank slip, 2 money not seen in OnePay although synced, rest = money matched by amount+time but no order number printed on the slip (staff look). Only 1 is still pending_review (L01074, amount+time match, no order number on slip).
 - Ideas NOT done: save the OnePay result before the second opinion (a worker crash would not lose it); drop the BCEL second opinion completely while the endpoint is dead (saves up to 8 s on unknown slips); audit the 169 very old unverified orders against OnePay; test `bcel.la:8083` from the edge function to learn why it fails.
 - Still open from before: test row `ZZNOTIFY1` (id 77a2db69-2533-4c2c-9a49-437156c5373e, pending_review) inflates the online-orders menu badge by 1 until Tar says "ລຶບ".
+
+## 2027-01-02 18:50 Two-way slip auto-check (DB triggers) + app v10.15 (live online-orders list)
+Owner of this block: the chat that did slip-check v13. Trigger: Tar's order L01085 (slip real, order no. real) still showed "not checked" because nothing checked the order until a staff page rendered the online-orders page (7 min 44 s late) and the page did not refresh itself.
+
+**DB (migration `online_slip_autocheck_two_way`, SQL copy in `docs/sql/online_slip_autocheck.v2027-01-02.sql`)**
+- `public.slip_autocheck_call(order_id)` (security definer): `net.http_post` -> `online-slip-verify` with `{order_id, recheck:true}`, anon Bearer key, timeout 90 s, swallows errors. EXECUTE revoked from public/anon/authenticated.
+- Trigger `online_order_slip_autocheck_trg` (AFTER INSERT OR UPDATE OF payment_slip_url on `online_orders`): order arrives / slip attached -> check now. Only pending_review, non-test, non-COD, slip present, notes not `^Live CF`.
+- Trigger `onepay_txn_slip_autocheck_trg` (AFTER INSERT on `onepay_transactions`): money arrives -> re-check up to 3 waiting orders (pending_review, <24 h, same `round(total_kip) = amount_kip`, verdict null/unknown, last check >20 s ago). Money with no online order is just kept (customers also pay at the shop).
+- The existing cron job 45 (`recheck_online_slips`, every 3 min) stays as the safety net.
+- Live proof so far: order side OK (L01087 created 18:26:08.90, checked 18:26:09.43, verdict unknown = "money not seen yet"). Money side NOT yet proven live: when L01087's 152,000 lands in `onepay_transactions`, its `slip_check.checked_at` should move to within ~20 s of `imported_at` (n8n imports about every 5 min). Manual call test on L01074 was HTTP 200.
+
+**App v10.15 (index.html, commit a3d237b, deployed Cloudflare Pages + GitHub Pages OK)**
+- `applyOnlineOrderRealtime` now also calls `queueOnlineOrderLiveRefresh(id)`; one 0.7 s debounce (event-driven, NOT polling; PERMANENT RULE kept) -> `flushOnlineOrderLiveRefresh()` fetches only those orders + items (+ newest OnePay rows, dedupe by ref), merges into STATE keeping object identity, then `liveRenderOnlineOrders()` (skipped only while someone types in a textarea / non-empty text input).
+- Green box says "OnePay Shop ຢືນຢັນແລ້ວ" when `slip_check.onepay` exists; busy text no longer says BCEL.
+- Page-load `autoCheckOnlineSlips` skips orders younger than 90 s (DB triggers own those).
+- Mock test 17/17 (`/home/claude/work/app1015/mock.mjs`, sandbox only).
+
+**Gotchas**
+- Do not fire more than ~20 slip checks at once (HTTP 546 WORKER_RESOURCE_LIMIT).
+- Test row ZZNOTIFY1 (id 77a2db69-2533-4c2c-9a49-437156c5373e) still exists and inflates the menu badge by 1; needs Tar's "ລຶບ".
