@@ -1,4 +1,4 @@
-// online-slip-verify (v12): check the transfer slip of an ONLINE order (online_orders) against BCEL's OneProof service.
+// online-slip-verify (v13): check the transfer slip of an ONLINE order (online_orders): proved first with the shop's OnePay Shop records, BCEL OneProof only as a second opinion.
 // POST { order_id, recheck? } -> verdict saved in online_orders.slip_check and returned.
 // verdict: "pass" | "fail" (suspicious: reasons[]) | "unknown" (cannot auto-check -> staff checks by eye)
 // READ-ONLY toward BCEL (same unofficial OneProof endpoint as cf-slip-qr). Never changes order status; staff still confirm.
@@ -24,6 +24,12 @@
 //   - matched only by amount+time (no reference on the slip, e.g. u-money): pass only when the order number matches; no number visible -> unknown (staff check).
 //   - mismatch: fail when the vision reading is "high" confidence and the number is not an abandoned reservation; otherwise unknown. An abandoned reservation
 //     made <= 3 h before this order is accepted with a note (same rule as the QR path).
+// v13 (2027-01-02, Tar: "use OnePay Shop as the main proof (it is the account that receives the customer's money), do not depend on the slip QR"):
+//   the BCEL OneProof endpoint (bcel.la:8083) never answered again after 17 Dec 22:15 (95 of 95 checks since 18 Dec = "cannot reach BCEL"), and the QR path had no
+//   fallback, so real slips stayed "unknown" (e.g. L01083: OnePay Shop held the same reference BIJVDS8Z74B1, 180,000, 17:44:51). Now EVERY non-LDB slip is proved
+//   FIRST with OnePay Shop (vision reading + onepay_transactions, rules of v11/v12 unchanged). A pass/fail from OnePay is final. Only when OnePay cannot decide
+//   (unknown: waiting_sync, not seen, order number missing, unreadable image) the BCEL OneProof QR is tried as a SECOND opinion (timeout 8 s, was 15 s); if BCEL
+//   cannot be reached or there is no usable QR, the OnePay result is kept as it was (waiting_sync etc. stay, so the pg_cron recheck keeps working). LDB slips unchanged.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import jpeg from "npm:jpeg-js@0.4.4";
 import jsQR from "npm:jsqr@1.4.0";
@@ -194,10 +200,31 @@ Deno.serve(async (req) => {
       return await save();
     }
 
+    // v13: OnePay Shop first (every non-LDB slip). pass / fail from OnePay is final.
+    const opSnap: { res: Record<string, unknown> | null; reasons: string[] } = { res: null, reasons: [] };
+    if (!isLdb) {
+      await verifyByOnepay(o, orderId, res, reasons, false);
+      if (res.verdict === "pass" || res.verdict === "fail") return await save();
+      opSnap.res = { ...res }; opSnap.reasons = [...reasons];
+      // OnePay could not decide -> second opinion from the slip QR / BCEL. Start that path clean (OnePay result is kept in opSnap).
+      for (const k of ["waiting_sync", "not_in_onepay", "sync_last_data_at"]) delete res[k];
+      reasons.length = 0; res.verdict = "unknown";
+    }
+    // Give the OnePay result back when the second opinion is not possible (no QR / not OneProof / BCEL unreachable).
+    const keepOnepay = () => {
+      for (const k of Object.keys(res)) delete res[k];
+      Object.assign(res, opSnap.res || {}); res.reasons = reasons;
+      reasons.length = 0; reasons.push(...opSnap.reasons);
+      if (reasons.length === 0) reasons.push("ກວດບໍ່ໄດ້ — ກວດດ້ວຍຕາ");
+    };
+
     let qr: string | null = null;
-    try { qr = await decodeQr(url); } catch (e) { reasons.push("ໂຫຼດຮູບສະລິບບໍ່ໄດ້ — ກວດດ້ວຍຕາ"); return await save(); }
+    try { qr = await decodeQr(url); } catch (e) {
+      if (!isLdb) { keepOnepay(); return await save(); }
+      reasons.push("ໂຫຼດຮູບສະລິບບໍ່ໄດ້ — ກວດດ້ວຍຕາ"); return await save();
+    }
     if (!qr) {
-      if (!isLdb) { await verifyByOnepay(o, orderId, res, reasons, false); if (reasons.length === 0) reasons.push("ກວດບໍ່ໄດ້ — ກວດດ້ວຍຕາ"); return await save(); }
+      if (!isLdb) { keepOnepay(); return await save(); }
       reasons.push("ບໍ່ພົບ QR ໃນສະລິບ (ບໍ່ແມ່ນສະລິບ BCEL OnePay ຫຼື ຮູບບໍ່ຊັດ) — ກວດດ້ວຍຕາ"); return await save();
     }
     const top = tlv(qr); const m33 = top["33"] ? tlv(top["33"]) : {};
@@ -223,7 +250,7 @@ Deno.serve(async (req) => {
       return await save();
     }
     if (m33["01"] !== "ONEPROOF" || !ticket || !fccref) {
-      if (!isLdb) { await verifyByOnepay(o, orderId, res, reasons, false); if (reasons.length === 0) reasons.push("QR ບໍ່ແມ່ນ OneProof ຂອງ BCEL — ກວດດ້ວຍຕາ"); return await save(); }
+      if (!isLdb) { keepOnepay(); return await save(); }
       reasons.push("QR ບໍ່ແມ່ນ OneProof ຂອງ BCEL — ກວດດ້ວຍຕາ"); return await save();
     }
     const slipRef = String(m33["05"] || top["05"] || "").trim();
@@ -231,12 +258,15 @@ Deno.serve(async (req) => {
 
     let rec: any = null; let unreachable = false;
     try {
-      const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 15000);
+      const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 8000);
       const r = await fetch(`https://bcel.la:8083/onesure.php?fccref=${encodeURIComponent(fccref)}&ticket=${encodeURIComponent(ticket)}`, { headers: { "User-Agent": "Dart/2.10 (dart:io)" }, signal: ctl.signal });
       clearTimeout(to);
       if (r.ok) rec = await r.json().catch(() => null); else unreachable = true;
     } catch { unreachable = true; }
-    if (unreachable || !rec) { reasons.push("ຕິດຕໍ່ BCEL ບໍ່ໄດ້ຕອນນີ້ — ກວດດ້ວຍຕາ ຫຼື ກົດກວດໃໝ່"); return await save(); }
+    if (unreachable || !rec) {
+      if (!isLdb) { keepOnepay(); return await save(); }
+      reasons.push("ຕິດຕໍ່ BCEL ບໍ່ໄດ້ຕອນນີ້ — ກວດດ້ວຍຕາ ຫຼື ກົດກວດໃໝ່"); return await save();
+    }
     if (Number(rec.result) !== 0 || rec.amount == null) {
       res.verdict = "fail"; reasons.push("🚨 BCEL ບໍ່ພົບການໂອນນີ້ — ສົງໄສສະລິບປອມ"); return await save();
     }
