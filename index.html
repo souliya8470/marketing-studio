@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "10.13"; // v10.13 NEW (Tar 2026-12-31, New Year: nobody checks online orders, the web store reserves stock for orders waiting for review, but the confirm button did not look at stock): confirmOnlineOrder() now compares each product stock_qty with the order quantity BEFORE it creates the POS bill; when stock is short it shows the shortages (have / needed) and asks again, default cancel (staff can still confirm if the shelf really has the goods). Skipped for the Live CF hand-off (skipConfirm) which has its own cf_oos rule. Companion: POS v3.09 subtracts the web-reserved stock from what the shop floor can sell.
+const APP_VERSION = "10.14"; // v10.14 NEW (Tar 2027-01-02, "when a new online order waits for slip review I want a number on the menu, like the other badges, and a notification on my phone"): (1) sidebar badge on "🛒 ອໍເດີອອນລາຍ" = number of online orders in status pending_review (same set as the ⏳ tab), kept in STATE.onlinePendingIds: loaded once after login/boot, rebuilt by loadOnlineOrdersData(), kept live by a Realtime subscription on online_orders (no timer, per the PERMANENT RULE) and re-synced when the app comes back to the foreground (visibilitychange) and on refreshAll(); a toast shows when a new storefront order arrives while the app is open. (2) phone notification: new Web Push category "online_orders" (push_subscriptions.notify_online_orders, send-push-notification v5); a deferred DB trigger on online_orders fires at commit and pushes "🛒 new order Lxxxxx, amount, customer, N waiting" to every device that switched it on; storefront orders only (not test orders, not Live CF hand-offs). Enable button + test button = the standard push banner at the top of the online-orders page. sw.js: a tap on the notification focuses an open app window and opens #onlineOrders (same origin, works on marketing.touktashop.online).
+// (previous text of this slot, kept) const APP_VERSION = "10.13"; // v10.13 NEW (Tar 2026-12-31, New Year: nobody checks online orders, the web store reserves stock for orders waiting for review, but the confirm button did not look at stock): confirmOnlineOrder() now compares each product stock_qty with the order quantity BEFORE it creates the POS bill; when stock is short it shows the shortages (have / needed) and asks again, default cancel (staff can still confirm if the shelf really has the goods). Skipped for the Live CF hand-off (skipConfirm) which has its own cf_oos rule. Companion: POS v3.09 subtracts the web-reserved stock from what the shop floor can sell.
 // (previous text of this slot, kept) const APP_VERSION = "10.12"; // v10.12 NEW (Tar 2026-12-29, order L00850: a u-money slip showed "L00850" after the receiver name but nothing compared it with the order, and the page did not say clearly that the money was missing from OnePay Shop; "compare the order number on the slip with the money seen in OnePay and give ONE clear result"). OnePay Shop carries no description field (checked on the live list API and the detail popup), so the order number comes only from the slip image. Edge function online-slip-verify v12 now reads the order number printed anywhere on a QR-less slip (slip_check.slip_order_no, slip_check.order_check = match | mismatch | none) and combines it with the OnePay proof. This file: (1) NEW onlineSlipIsRed(o): red = slip check "fail" OR "money not seen in OnePay Shop although the sync is fresh" (slip_check.not_in_onepay) unless the live OnePay match has found the money since; the card border, the badge colour/heading and the confirm prompt all use it, so a not-seen payment now gets the same strong warning as a failed slip (staff still decide, nothing is blocked). (2) renderOnlineSlipBadge shows one line about the order number: match / mismatch / not visible on the slip (or "QR repeats the order number" for BCEL OneProof slips). No change to money, stock, POS or confirm logic.
 // (previous text of this slot, kept) const APP_VERSION = "10.11"; // v10.11 FIX (Tar 2026-12-24, order #76517: Pancake showed "ສົ່ງສິນຄ້າແລ້ວ" (2) at 11:05 although the bill was not sent yet. Cause: Larnoy scanned this Pancake order on the plain "ສະແກນສິນຄ້າອອກ" page, which always set status 2. Tar's normal flow: ກຳລັງຫຸ້ມຫໍ່ (8, purple) -> scan = ລໍຖ້າຂົນສົ່ງ (9, pink) -> bill sent = ສົ່ງສິນຄ້າແລ້ວ (2, yellow). Now the plain scan-out page treats a real Pancake order (source touk_pancake, or a purely numeric label number) like the "ສະແກນອອກ Pancake" page: status 9 (history reason "ສະແກນອອກອັດຕະໂນມັດ — ອໍເດີ Pancake (ລໍຖ້າຂົນສົ່ງ)"); a Pancake order already at 9 is left alone. Other labels (T-/L-/online/live ones) still go to 2 as before. The bill senders (UI, pancake-bill-sender, PC image sender) still push 2 after the bill is sent.)
 // (previous text of this slot, kept) const APP_VERSION = "10.10"; // v10.10 NEW (Tar 2026-12-22, order L00787: customer paid 1,211,000 but the order was only 226,000 because 4 stale cart lines (889,000+2x39,000+9,000+9,000) were removed AFTER she paid; "fix it and make sure it cannot happen again"): staff side of the fix. Table online_orders got qr_amount_kip (amount shown in the QR when the customer paid, sent by checkout.html v1.37), overpay_resolved_at, overpay_resolved_by. The 🛒 ອໍເດີອອນລາຍ cards now show an orange "💸 ລູກຄ້າໂອນເກີນ" banner when the paid amount (max of qr_amount_kip, slip OCR amount, OnePay/BCEL amount) is at least 1,000 above total_kip; pressing ✅ ຢືນຢັນ on such an order asks first ("refund / send more done or agreed with the customer?"); a button "✅ ຄືນເງິນ/ສົ່ງເພີ່ມແລ້ວ" marks it resolved (who + when). Nothing else changed (no change to confirm/POS/label logic).
@@ -1870,7 +1871,8 @@ const APP_VERSION = "10.13"; // v10.13 NEW (Tar 2026-12-31, New Year: nobody che
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "10.12"; // (v10.12 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "10.13"; // (v10.13 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "10.12"; // (v10.12 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "10.10"; // (v10.10 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "10.09"; // (v10.09 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "10.08"; // (v10.08 text kept in the history comment lines of APP_VERSION above)
@@ -2073,7 +2075,8 @@ const APP_VERSION_PREV = "10.12"; // (v10.12 text kept in the history comment li
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "10.11"; // (v10.11 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "10.12"; // (v10.12 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "10.11"; // (v10.11 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "10.09"; // (v10.09 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "10.08"; // (v10.08 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "10.07"; // (v10.07 text kept in the history comment lines above)
@@ -8418,6 +8421,7 @@ async function refreshAll(){
     // 6) v8.86: 🎬 ວິດີໂອສຳເລັດ library — only if it was already opened this session.
     if(STATE.editedVideosLoaded){ try{ await loadEditedVideos(true); }catch(e){} }
   }catch(e){}
+  loadOnlinePendingIds(); // v10.14 menu badge (not awaited)
   STATE.refreshing = false;
   render();
 }
@@ -8872,8 +8876,9 @@ const STATE = {
   attendanceClockInInput: null, attendanceClockOutInput: null, attendanceSettingsSaving: false, attendanceSettingsSaved: false,
   attendanceClockInWeekendInput: null, attendanceClockOutWeekendInput: null, // v3.47
   attendanceSummaryPeriod: "month", attendanceSummaryDateMode: "30d", attendanceSummaryDateFrom: "", attendanceSummaryDateTo: "",
-  pushSubStatus: { attendance: "unknown", campaign_control: "unknown", gate_alert: "unknown" }, // v5.106: split from a single flat value into per-category — see registerPushNotifications; gate_alert added v6.68
-  pushTestSending: { attendance: false, campaign_control: false, gate_alert: false },
+  pushSubStatus: { attendance: "unknown", campaign_control: "unknown", gate_alert: "unknown", online_orders: "unknown" }, // v10.14 online_orders; v5.106: split from a single flat value into per-category — see registerPushNotifications; gate_alert added v6.68
+  pushTestSending: { attendance: false, campaign_control: false, gate_alert: false, online_orders: false },
+  onlinePendingIds: {}, // v10.14: ids of online orders in status pending_review (menu badge) — NOT inside STATE.data on purpose (loadAllData replaces STATE.data)
   loginHistoryEmployeeFilter: "", loginHistorySortBy: "login_at", loginHistorySortDir: "desc",
   deletionLogSortBy: "deleted_at", deletionLogSortDir: "desc",
   viewingDeletionLog: null,
@@ -13651,6 +13656,7 @@ async function loadOnlineOrdersData(){
     if(ordersRes.error) throw ordersRes.error;
     if(itemsRes.error) throw itemsRes.error;
     STATE.data.onlineOrders = (ordersRes.data||[]).map(mapOnlineOrderRow);
+    STATE.onlinePendingIds = {}; STATE.data.onlineOrders.forEach(o=>{ if(o.status==="pending_review") STATE.onlinePendingIds[o.id] = true; }); // v10.14 menu badge
     STATE.onlinePayLoaded = false; // v8.51: reload OnePay list together with the orders
     STATE.data.onlineOrderItems = (itemsRes.data||[]).map(mapOnlineOrderItemRow);
   }catch(err){
@@ -13658,6 +13664,55 @@ async function loadOnlineOrdersData(){
     showToast("⚠️ ໂຫຼດອໍເດີອອນລາຍບໍ່ສຳເລັດ: " + (err.message||""), "error");
   }
   STATE.onlineOrdersLoading = false; render();
+}
+// v10.14 (Tar 2027-01-02): menu badge + live toast for online orders waiting for slip review.
+// No timer (PERMANENT RULE above refreshAll): one small query after login/boot, Realtime events after that,
+// and one more query when the app returns to the foreground (a phone PWA in the background loses its socket).
+async function loadOnlinePendingIds(){
+  if(!STATE.currentUser) return;
+  try{
+    const {data, error} = await sb.from("online_orders").select("id").eq("status","pending_review");
+    if(error) throw error;
+    const m = {};
+    (data||[]).forEach(r=>{ m[r.id] = true; });
+    STATE.onlinePendingIds = m;
+    updateNavHighlight();
+  }catch(e){ console.error("loadOnlinePendingIds failed:", e); }
+}
+function applyOnlineOrderRealtime(payload){
+  if(!STATE.onlinePendingIds) STATE.onlinePendingIds = {};
+  if(payload.eventType==="DELETE"){
+    if(payload.old && payload.old.id) delete STATE.onlinePendingIds[payload.old.id];
+  } else {
+    const row = payload.new || {};
+    if(!row.id) return;
+    if(row.status==="pending_review"){
+      const isNew = !STATE.onlinePendingIds[row.id];
+      STATE.onlinePendingIds[row.id] = true;
+      // storefront orders only: not test orders, not Live CF hand-offs (staff press those themselves)
+      if(isNew && payload.eventType==="INSERT" && STATE.currentUser && !row.is_test && !/^Live CF\b/.test(String(row.notes||""))){
+        showToast(`🛒 ມີອໍເດີອອນລາຍໃໝ່ ${row.order_no||""}`);
+      }
+    } else {
+      delete STATE.onlinePendingIds[row.id];
+    }
+  }
+  updateNavHighlight();
+}
+function subscribeToOnlineOrderUpdates(){
+  sb.channel("online_orders_live")
+    .on("postgres_changes", {event:"*", schema:"public", table:"online_orders"}, applyOnlineOrderRealtime)
+    .subscribe((status, err)=>{ console.log("online_orders realtime status:", status, err||""); });
+  document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && STATE.currentUser) loadOnlinePendingIds(); });
+  // tap on the phone notification: sw.js focuses this window and posts the url to open (same origin only)
+  if("serviceWorker" in navigator){
+    navigator.serviceWorker.addEventListener("message", (e)=>{
+      const d = e.data || {};
+      if(d.type!=="open-url" || !d.url || !STATE.currentUser) return;
+      try{ const u = new URL(d.url, location.href); if(u.origin===location.origin && u.hash) location.hash = u.hash; }catch(_e){}
+    });
+    try{ if(navigator.serviceWorker.startMessages) navigator.serviceWorker.startMessages(); }catch(_e){}
+  }
 }
 function onlineOrderItemsFor(orderId){
   return (STATE.data.onlineOrderItems||[]).filter(i=>i.orderId===orderId);
@@ -13682,6 +13737,7 @@ function renderOnlineOrders(){
       <h1>🛒 ອໍເດີອອນລາຍ</h1>
       <p>ອອເດີຈາກໜ້າຮ້ານອອນລາຍ (checkout.html) — ກວດຮູບສະລິບແລ້ວກົດຢືນຢັນ ຈຶ່ງຈະນັບເປັນຍອດຂາຍ+ຫັກສະຕັອກຈິງ</p>
     </div>
+    <div style="margin-bottom:14px;">${renderPushNotificationBanner("online_orders", {onText:"ແຈ້ງເຕືອນເມື່ອມີອໍເດີອອນລາຍໃໝ່ ເປີດຢູ່ໃນເຄື່ອງນີ້", offText:"ຍັງບໍ່ໄດ້ເປີດແຈ້ງເຕືອນເມື່ອມີອໍເດີອອນລາຍໃໝ່"})}</div>
     <div style="margin-bottom:14px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;">
       <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
         <span class="small-muted">📅 ວັນທີ</span>
@@ -34478,6 +34534,7 @@ function navBadgeCount(pageId){
   if(pageId==="whatsapp") return (STATE.data.waConversations||[]).reduce((s,c)=>s+(c.unreadCount||0), 0);
   if(pageId==="customerChat") return (STATE.data.customerChatConversations||[]).reduce((s,c)=>s+(c.unreadByAdmin||0), 0); // v5.82
   if(pageId==="labelApprovals") return (STATE.data.shippingLabels||[]).filter(l=>l.posApproval==="pending").length; // v9.64
+  if(pageId==="onlineOrders") return Object.keys(STATE.onlinePendingIds||{}).length; // v10.14: orders waiting for slip review (same set as the ⏳ tab), visible to every staff member
   if(!isOwner()) return 0;
   if(pageId==="insights") return STATE.data.insights.filter(x=>!x.readByOwner).length;
   if(pageId==="reports") return STATE.data.reports.filter(x=>!x.readByOwner).length;
@@ -34491,7 +34548,7 @@ function updateNavHighlight(){
   // (avoids needless DOM churn on every 8-second poll when nothing relevant changed) — the
   // badge signature is included so marking something read while staying on that same page
   // (state.page doesn't change) still updates the number immediately.
-  const badgeSignature = ["content","insights","reports","feedback","whatsapp","customerChat","labelApprovals"].map(navBadgeCount).join(",");
+  const badgeSignature = ["content","insights","reports","feedback","whatsapp","customerChat","labelApprovals","onlineOrders"].map(navBadgeCount).join(",");
   const skipKey = STATE.page+"|"+(STATE.currentUser?.role||"")+"|"+badgeSignature;
   if(navContainer.getAttribute("data-nav-key")===skipKey){
     return;
@@ -38108,6 +38165,7 @@ function pushNotificationsSupported(){
 function pushCategoryFlagCol(category){
   if(category==="campaign_control") return "notify_campaign_control";
   if(category==="gate_alert") return "notify_gate_alert"; // v6.68
+  if(category==="online_orders") return "notify_online_orders"; // v10.14
   return "notify_attendance";
 }
 async function checkPushSubscriptionStatus(category){
@@ -46231,6 +46289,8 @@ async function completeLogin(user, loc){
   checkPushSubscriptionStatus("attendance");
   checkPushSubscriptionStatus("campaign_control");
   checkPushSubscriptionStatus("gate_alert"); // v6.68
+  checkPushSubscriptionStatus("online_orders"); // v10.14
+  loadOnlinePendingIds(); // v10.14 menu badge right after a fresh login
   loadDailyChecklistStatus(); // v5.17: fresh login lands on "dashboard" without going through navigateToPage()
   // v3.95 fix: startIdleTracking() begins by checking elapsed time since LAST_ACTIVITY_KEY —
   // correct for RESTORING an existing session (init()'s own staleSession check does the same
@@ -48399,6 +48459,7 @@ lcfUnlBind(); // v9.68
   subscribeToCustomerChatConversationUpdates();
   subscribeToCustomerChatMessageUpdates();
   subscribeToWaDirectMessageUpdates(); // v7.47
+  subscribeToOnlineOrderUpdates(); // v10.14
 
   // Restore session if one was saved, but re-verify against DB for fresh role/approved
   const saved = loadSavedSession();
@@ -48430,7 +48491,7 @@ lcfUnlBind(); // v9.68
   } else if(restoredUserRow){
     STATE.currentUser = {id:restoredUserRow.id, name:restoredUserRow.name, display_name:restoredUserRow.display_name||"", role:restoredUserRow.role, approved: !!restoredUserRow.approved, exempt_from_auto_logout: !!restoredUserRow.exempt_from_auto_logout};
     saveSession(STATE.currentUser);
-    checkPushSubscriptionStatus("attendance"); checkPushSubscriptionStatus("campaign_control"); checkPushSubscriptionStatus("gate_alert"); // v6.68 — best-effort, non-blocking — just reflects current browser permission/subscription state in the UI banner
+    checkPushSubscriptionStatus("attendance"); checkPushSubscriptionStatus("campaign_control"); checkPushSubscriptionStatus("online_orders"); checkPushSubscriptionStatus("gate_alert"); // v6.68 — best-effort, non-blocking — just reflects current browser permission/subscription state in the UI banner
   } else if(saved && saved.id){
     clearSession();
   }
@@ -48480,6 +48541,7 @@ lcfUnlBind(); // v9.68
   // Fix: just always load it for any owner at boot — it's one lightweight query.
   if(STATE.currentUser && isOwner()){ loadUsersList(); loadLoginHistory(); }
   if(STATE.currentUser && STATE.page==="dashboard") loadDashboardShippingSummary();
+  if(STATE.currentUser) loadOnlinePendingIds(); // v10.14 menu badge for a restored session
   if(STATE.currentUser) loadDailyChecklistStatus(); // v5.17: covers a restored session with no URL hash (navigateToPage never runs in that case)
   if(STATE.currentUser) startIdleTracking();
   if(STATE.currentUser) checkForNewVersion();

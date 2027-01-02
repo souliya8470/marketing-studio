@@ -24,7 +24,14 @@ self.addEventListener("notificationclick", (event) => {
   event.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
-        if (client.url.includes("marketing-studio") && "focus" in client) return client.focus();
+        // v10.14: also match the custom domain (marketing.touktashop.online has no "marketing-studio" in its URL):
+        // focus the open window and tell the page which url to open (index.html handles the "open-url" message).
+        if ((client.url.includes("marketing-studio") || client.url.startsWith(self.location.origin)) && "focus" in client) {
+          return client.focus().then((focused) => {
+            try { (focused || client).postMessage({ type: "open-url", url }); } catch (_e) { /* ignore */ }
+            return focused;
+          });
+        }
       }
       if (clients.openWindow) return clients.openWindow(url);
     })
