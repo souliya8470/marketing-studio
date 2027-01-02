@@ -1097,7 +1097,8 @@ window.addEventListener("unhandledrejection", function(e){
 // Bump this string every time a new build is shipped to Tar. Shown in the
 // sidebar footer + login page so it's trivial to confirm GitHub Pages is
 // actually serving the latest upload (vs. an old cached copy).
-const APP_VERSION = "10.14"; // v10.14 NEW (Tar 2027-01-02, "when a new online order waits for slip review I want a number on the menu, like the other badges, and a notification on my phone"): (1) sidebar badge on "🛒 ອໍເດີອອນລາຍ" = number of online orders in status pending_review (same set as the ⏳ tab), kept in STATE.onlinePendingIds: loaded once after login/boot, rebuilt by loadOnlineOrdersData(), kept live by a Realtime subscription on online_orders (no timer, per the PERMANENT RULE) and re-synced when the app comes back to the foreground (visibilitychange) and on refreshAll(); a toast shows when a new storefront order arrives while the app is open. (2) phone notification: new Web Push category "online_orders" (push_subscriptions.notify_online_orders, send-push-notification v5); a deferred DB trigger on online_orders fires at commit and pushes "🛒 new order Lxxxxx, amount, customer, N waiting" to every device that switched it on; storefront orders only (not test orders, not Live CF hand-offs). Enable button + test button = the standard push banner at the top of the online-orders page. sw.js: a tap on the notification focuses an open app window and opens #onlineOrders (same origin, works on marketing.touktashop.online).
+const APP_VERSION = "10.15"; // v10.15 NEW (Tar 2027-01-02, order L01085 still showed "not checked" although its slip had passed; "check both ways, and update the screen by itself because admins do not sit reloading the page"): (1) the online-orders page now keeps itself up to date: a Realtime event on online_orders (new order, a slip-check result written by the server, a status change made by another admin) queues ONE debounced fetch of just those orders + their items (and the newest OnePay Shop rows) and re-renders; no timer polling and no full reload (PERMANENT RULE kept: the only timer is a one-shot 0.7 s debounce after an event). The re-render is skipped only while someone is typing in a text field. (2) the green slip box now says "OnePay Shop ຢືນຢັນແລ້ວ" when slip_check.onepay exists (it always said BCEL); the busy text no longer says BCEL. (3) the page-load auto-check skips orders younger than 90 s, because the DATABASE now checks them by itself: trigger online_order_slip_autocheck_trg (new order / slip attached) and onepay_txn_slip_autocheck_trg (money arrives in OnePay Shop -> re-check waiting orders of the same amount), both call edge function online-slip-verify v13 (OnePay Shop is the main proof); SQL in docs/sql/online_slip_autocheck.v2027-01-02.sql. Money with no online order is simply kept.
+// (previous text of this slot, kept) const APP_VERSION = "10.14"; // v10.14 NEW (Tar 2027-01-02, "when a new online order waits for slip review I want a number on the menu, like the other badges, and a notification on my phone"): (1) sidebar badge on "🛒 ອໍເດີອອນລາຍ" = number of online orders in status pending_review (same set as the ⏳ tab), kept in STATE.onlinePendingIds: loaded once after login/boot, rebuilt by loadOnlineOrdersData(), kept live by a Realtime subscription on online_orders (no timer, per the PERMANENT RULE) and re-synced when the app comes back to the foreground (visibilitychange) and on refreshAll(); a toast shows when a new storefront order arrives while the app is open. (2) phone notification: new Web Push category "online_orders" (push_subscriptions.notify_online_orders, send-push-notification v5); a deferred DB trigger on online_orders fires at commit and pushes "🛒 new order Lxxxxx, amount, customer, N waiting" to every device that switched it on; storefront orders only (not test orders, not Live CF hand-offs). Enable button + test button = the standard push banner at the top of the online-orders page. sw.js: a tap on the notification focuses an open app window and opens #onlineOrders (same origin, works on marketing.touktashop.online).
 // (previous text of this slot, kept) const APP_VERSION = "10.13"; // v10.13 NEW (Tar 2026-12-31, New Year: nobody checks online orders, the web store reserves stock for orders waiting for review, but the confirm button did not look at stock): confirmOnlineOrder() now compares each product stock_qty with the order quantity BEFORE it creates the POS bill; when stock is short it shows the shortages (have / needed) and asks again, default cancel (staff can still confirm if the shelf really has the goods). Skipped for the Live CF hand-off (skipConfirm) which has its own cf_oos rule. Companion: POS v3.09 subtracts the web-reserved stock from what the shop floor can sell.
 // (previous text of this slot, kept) const APP_VERSION = "10.12"; // v10.12 NEW (Tar 2026-12-29, order L00850: a u-money slip showed "L00850" after the receiver name but nothing compared it with the order, and the page did not say clearly that the money was missing from OnePay Shop; "compare the order number on the slip with the money seen in OnePay and give ONE clear result"). OnePay Shop carries no description field (checked on the live list API and the detail popup), so the order number comes only from the slip image. Edge function online-slip-verify v12 now reads the order number printed anywhere on a QR-less slip (slip_check.slip_order_no, slip_check.order_check = match | mismatch | none) and combines it with the OnePay proof. This file: (1) NEW onlineSlipIsRed(o): red = slip check "fail" OR "money not seen in OnePay Shop although the sync is fresh" (slip_check.not_in_onepay) unless the live OnePay match has found the money since; the card border, the badge colour/heading and the confirm prompt all use it, so a not-seen payment now gets the same strong warning as a failed slip (staff still decide, nothing is blocked). (2) renderOnlineSlipBadge shows one line about the order number: match / mismatch / not visible on the slip (or "QR repeats the order number" for BCEL OneProof slips). No change to money, stock, POS or confirm logic.
 // (previous text of this slot, kept) const APP_VERSION = "10.11"; // v10.11 FIX (Tar 2026-12-24, order #76517: Pancake showed "ສົ່ງສິນຄ້າແລ້ວ" (2) at 11:05 although the bill was not sent yet. Cause: Larnoy scanned this Pancake order on the plain "ສະແກນສິນຄ້າອອກ" page, which always set status 2. Tar's normal flow: ກຳລັງຫຸ້ມຫໍ່ (8, purple) -> scan = ລໍຖ້າຂົນສົ່ງ (9, pink) -> bill sent = ສົ່ງສິນຄ້າແລ້ວ (2, yellow). Now the plain scan-out page treats a real Pancake order (source touk_pancake, or a purely numeric label number) like the "ສະແກນອອກ Pancake" page: status 9 (history reason "ສະແກນອອກອັດຕະໂນມັດ — ອໍເດີ Pancake (ລໍຖ້າຂົນສົ່ງ)"); a Pancake order already at 9 is left alone. Other labels (T-/L-/online/live ones) still go to 2 as before. The bill senders (UI, pancake-bill-sender, PC image sender) still push 2 after the bill is sent.)
@@ -1871,7 +1872,8 @@ const APP_VERSION = "10.14"; // v10.14 NEW (Tar 2027-01-02, "when a new online o
 // enclosing functions were already async, so no other change was needed) -- searched the whole
 // file afterward for any remaining bare confirm(/alert(/prompt( and found none left outside this
 // comment block itself.
-const APP_VERSION_PREV = "10.13"; // (v10.13 text kept in the history comment lines of APP_VERSION above)
+const APP_VERSION_PREV = "10.14"; // (v10.14 text kept in the history comment lines of APP_VERSION above)
+// (previous text of this slot, kept) const APP_VERSION_PREV = "10.13"; // (v10.13 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "10.12"; // (v10.12 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "10.10"; // (v10.10 text kept in the history comment lines of APP_VERSION above)
 // (previous text of this slot, kept) const APP_VERSION_PREV = "10.09"; // (v10.09 text kept in the history comment lines of APP_VERSION above)
@@ -2075,7 +2077,8 @@ const APP_VERSION_PREV = "10.13"; // (v10.13 text kept in the history comment li
 // comment block above (this slot shifted from 8.10→8.11 now that 8.12 is current).
 // (previous text of this slot, kept) // v8.10 FIX (Tar 2026-09-30) — full note is in the APP_VERSION
 // comment block above (this slot shifted from 8.09→8.10 now that 8.11 is current).
-const APP_VERSION_PREV_OLDER = "10.12"; // (v10.12 text kept in the history comment lines above)
+const APP_VERSION_PREV_OLDER = "10.13"; // (v10.13 text kept in the history comment lines above)
+// (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "10.12"; // (v10.12 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "10.11"; // (v10.11 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "10.09"; // (v10.09 text kept in the history comment lines above)
 // (previous text of this slot, kept) const APP_VERSION_PREV_OLDER = "10.08"; // (v10.08 text kept in the history comment lines above)
@@ -13422,14 +13425,14 @@ function renderOnlineSlipBadge(o){
   const busy = (STATE.ooSlipBusy||{})[o.id];
   const sc = o.slipCheck;
   const btn = `<button type="button" class="btn btn-sm btn-outline" data-oo-recheck="${esc(o.id)}" ${busy?"disabled":""}>🔍 ກວດສະລິບໃໝ່</button>`;
-  if(busy) return `<div style="flex:1; min-width:220px;" class="small-muted">⏳ ກຳລັງກວດສະລິບກັບ BCEL...</div>`;
+  if(busy) return `<div style="flex:1; min-width:220px;" class="small-muted">⏳ ກຳລັງກວດສະລິບ...</div>`;
   if(!sc) return `<div style="flex:1; min-width:220px;"><span class="small-muted">ຍັງບໍ່ໄດ້ກວດສະລິບ</span> ${btn}</div>`;
   const reasons = (sc.reasons||[]).map(r=>`<div>${esc(r)}</div>`).join("");
   const b = sc.bcel;
   const who = b ? `<div class="small-muted" style="margin-top:2px;">ຜູ້ໂອນ ${esc(b.source_name||"")} → ${esc(b.destination_name||"")} · ${fmt(b.amount)} ${esc(b.ccy||"")}${b.txtime_iso?" · "+esc(fmtOnlineOrderDateTime(b.txtime_iso)):""}</div>` : "";
   const red = onlineSlipIsRed(o);
   const style = sc.verdict==="pass" ? "background:#EAF3DE; color:#2f6a1c;" : red ? "background:#FCEBEB; color:#a32020; font-weight:700;" : "background:#FAEEDA; color:#854F0B;";
-  const head = sc.verdict==="pass" ? "✅ ສະລິບຜ່ານ — BCEL ຢືນຢັນແລ້ວ" : sc.verdict==="fail" ? "🚨 ສະລິບບໍ່ຜ່ານ — ກວດໃຫ້ລະອຽດກ່ອນຢືນຢັນ" : red ? "🚨 ບໍ່ເຫັນເງິນເຂົ້າ OnePay Shop — ກວດບັນຊີທະນາຄານກ່ອນຢືນຢັນ" : "⚠️ ກວດອັດຕະໂນມັດບໍ່ໄດ້ — ໃຫ້ກວດດ້ວຍຕາ";
+  const head = sc.verdict==="pass" ? ("✅ ສະລິບຜ່ານ — "+(sc.onepay?"OnePay Shop":"BCEL")+" ຢືນຢັນແລ້ວ") : sc.verdict==="fail" ? "🚨 ສະລິບບໍ່ຜ່ານ — ກວດໃຫ້ລະອຽດກ່ອນຢືນຢັນ" : red ? "🚨 ບໍ່ເຫັນເງິນເຂົ້າ OnePay Shop — ກວດບັນຊີທະນາຄານກ່ອນຢືນຢັນ" : "⚠️ ກວດອັດຕະໂນມັດບໍ່ໄດ້ — ໃຫ້ກວດດ້ວຍຕາ";
   // v10.12: which order does this slip belong to? (order number printed on the slip / repeated inside the BCEL QR)
   let ordLine = "";
   if(sc.order_check==="match") ordLine = `<div style="margin-top:2px;">🔢 ເລກອໍເດີໃນສະລິບ <b>${esc(sc.slip_order_no||"")}</b> — ກົງກັບອໍເດີນີ້ ✓</div>`;
@@ -13458,7 +13461,7 @@ async function runOnlineSlipCheck(orderId){
 // Auto-check pending orders that have no result yet (once per order per page load, one at a time).
 function autoCheckOnlineSlips(){
   STATE.ooSlipTried = STATE.ooSlipTried || {};
-  const todo = (STATE.data.onlineOrders||[]).filter(o=>o.status==="pending_review" && o.paymentMethod!=="cod" && o.paymentSlipUrl && !o.slipCheck && !STATE.ooSlipTried[o.id]);
+  const todo = (STATE.data.onlineOrders||[]).filter(o=>o.status==="pending_review" && o.paymentMethod!=="cod" && o.paymentSlipUrl && !o.slipCheck && !STATE.ooSlipTried[o.id] && (Date.now()-new Date(o.createdAt).getTime())>90000); // v10.15: younger ones are checked by the database triggers
   if(!todo.length || STATE.ooSlipRunning) return;
   STATE.ooSlipRunning = true;
   (async()=>{
@@ -13697,8 +13700,61 @@ function applyOnlineOrderRealtime(payload){
       delete STATE.onlinePendingIds[row.id];
     }
   }
+  if(payload.eventType!=="DELETE" && payload.new && payload.new.id) queueOnlineOrderLiveRefresh(payload.new.id); // v10.15
   updateNavHighlight();
 }
+// ---- v10.15 live online-orders list (begin) ----
+// Event-driven (NOT polling): a Realtime event queues the order id; one 0.7 s debounce later we fetch only those orders + items
+// (+ the newest OnePay Shop rows) and re-render, so slip-check results / new orders / other admins' changes appear without pressing reload.
+function queueOnlineOrderLiveRefresh(id){
+  if(STATE.page!=="onlineOrders" || !STATE.currentUser) return; // opening the page always loads everything fresh
+  STATE.ooLiveQueue = STATE.ooLiveQueue || {};
+  STATE.ooLiveQueue[id] = true;
+  if(STATE.ooLiveTimer) return;
+  STATE.ooLiveTimer = setTimeout(flushOnlineOrderLiveRefresh, 700);
+}
+function liveRenderOnlineOrders(){
+  if(STATE.page!=="onlineOrders" || STATE.onlineOrdersLoading) return;
+  const ae = document.activeElement;
+  // do not wipe text somebody is typing; the data is already in STATE and shows on the next render
+  if(ae && (ae.tagName==="TEXTAREA" || (ae.tagName==="INPUT" && !/^(checkbox|radio|button|submit|file)$/.test(ae.type||"") && String(ae.value||"").length>0))) return;
+  render();
+}
+async function flushOnlineOrderLiveRefresh(){
+  STATE.ooLiveTimer = null;
+  const ids = Object.keys(STATE.ooLiveQueue||{}); STATE.ooLiveQueue = {};
+  if(!ids.length || STATE.page!=="onlineOrders" || !STATE.currentUser) return;
+  if(STATE.onlineOrdersLoading){ ids.forEach(i=>{ STATE.ooLiveQueue[i]=true; }); STATE.ooLiveTimer = setTimeout(flushOnlineOrderLiveRefresh, 1500); return; }
+  try{
+    const [oRes, iRes] = await Promise.all([
+      sb.from("online_orders").select("*").in("id", ids),
+      sb.from("online_order_items").select("*").in("order_id", ids)
+    ]);
+    if(oRes.error) throw oRes.error;
+    if(iRes.error) throw iRes.error;
+    if(!Array.isArray(STATE.data.onlineOrders)) STATE.data.onlineOrders = [];
+    (oRes.data||[]).forEach(r=>{
+      const m = mapOnlineOrderRow(r);
+      const cur = STATE.data.onlineOrders.find(x=>x.id===m.id);
+      if(cur) Object.assign(cur, m); else STATE.data.onlineOrders.unshift(m);
+    });
+    STATE.data.onlineOrderItems = (STATE.data.onlineOrderItems||[]).filter(it=>ids.indexOf(it.orderId)<0).concat((iRes.data||[]).map(mapOnlineOrderItemRow));
+    // newest OnePay Shop rows, so the "money found" line matches too (small query; dedupe by ref)
+    if(STATE.onlinePayLoaded && Array.isArray(STATE.onlinePayTxns) && STATE.onlinePayTxns.length){
+      const latest = STATE.onlinePayTxns.reduce((mx,t)=> (String(t.paid_at)>mx ? String(t.paid_at) : mx), "");
+      const since = new Date(new Date(latest).getTime() - 30*60000).toISOString();
+      const tx = await sb.from("onepay_transactions").select("*").gte("paid_at", since).order("paid_at",{ascending:false}).limit(500);
+      if(!tx.error && tx.data){
+        const have = {}; STATE.onlinePayTxns.forEach(t=>{ have[t.ref]=true; });
+        tx.data.forEach(t=>{ if(!have[t.ref]){ STATE.onlinePayTxns.push(t); have[t.ref]=true; } });
+        STATE.onlinePayTxns.sort((a,b)=>String(b.paid_at).localeCompare(String(a.paid_at)));
+        STATE.onlinePayLastDataAt = (STATE.onlinePayTxns[0] && STATE.onlinePayTxns[0].paid_at) || null;
+      }
+    }
+    liveRenderOnlineOrders();
+  }catch(e){ console.error("online orders live refresh failed:", e); }
+}
+// ---- v10.15 live online-orders list (end) ----
 function subscribeToOnlineOrderUpdates(){
   sb.channel("online_orders_live")
     .on("postgres_changes", {event:"*", schema:"public", table:"online_orders"}, applyOnlineOrderRealtime)
